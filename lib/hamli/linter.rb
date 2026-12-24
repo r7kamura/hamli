@@ -30,7 +30,7 @@ module Hamli
 
     class IdOrder
       def check(tag, id)
-        attributes = tag.attributes.grep(AttributeNode)
+        attributes = tag.attributes.grep(ShorthandAttributeNode)
         return if attributes.last == id
 
         span = Location.new(tag.location.source, id.location.start_offset, attributes.last.location.end_offset)
@@ -51,7 +51,7 @@ module Hamli
 
     class TagImplicitDiv
       def check(tag)
-        return unless tag.name == 'div' && !tag.implicit? && tag.attributes.first.is_a?(AttributeNode)
+        return unless tag.name == 'div' && !tag.implicit? && tag.attributes.first.is_a?(ShorthandAttributeNode)
 
         span = Location.new(tag.location.source, tag.operator_location.start_offset, tag.name_location.end_offset)
 
@@ -95,7 +95,7 @@ module Hamli
         case node
         when TagNode
           @findings << @div.check(node)
-          ids = node.attributes.grep(AttributeNode).select { |attribute| attribute.name == :id }
+          ids = node.attributes.grep(IdNode)
           if ids.one?
             @findings << @order.check(node, ids.first)
             @findings << @duplicates.check(ids.first) if unconditional

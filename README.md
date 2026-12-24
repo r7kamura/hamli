@@ -56,8 +56,14 @@ This is not a validator. A successful parse does not guarantee Haml compatibilit
 - Tag attributes can include shorthand nodes, an ObjectReferenceNode,
   a HashAttributesNode and an HtmlAttributesNode in source order. Each group
   spans its delimiters and content_location selects the interior.
-- HtmlAttributesNode exposes unquoted variables as AttributeExpressionNode
-  children and expressions in quoted strings as InterpolationNode children.
+- ClassNode and IdNode represent shorthand attributes such as .button and #home.
+- HtmlAttributesNode exposes an ordered list of HtmlAttributeNode objects via
+  attributes. Each attribute has a name, name_location, operator_location and
+  value. Boolean attributes have no operator or value.
+- Values are RubyExpressionNode, StringNode or InterpolatedStringNode objects.
+  String locations include the quotes. Use opening_location, content_location
+  and closing_location for the individual spans. InterpolationNode is a subtype
+  of RubyExpressionNode. Use content_location for the embedded Ruby.
   Hash attributes remain a single Ruby fragment.
   Prism.lex locates Ruby boundaries without evaluating the expressions.
 

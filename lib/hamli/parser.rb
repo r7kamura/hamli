@@ -304,50 +304,68 @@ module Hamli
 
     def parse_html_attributes
       start = @scanner.pos
-      expressions = []
+      attributes = []
       @scanner.skip(/\(/)
       loop do
         @scanner.skip(/\s*/)
-        return HtmlAttributesNode.new(location(start, @scanner.pos), expressions) if @scanner.skip(/\)/)
-        break unless @scanner.skip(/[-:@#\w.]+/)
-        next unless @scanner.skip(/\s*=\s*/)
+        return HtmlAttributesNode.new(location(start, @scanner.pos), attributes) if @scanner.skip(/\)/)
 
-        quote = @scanner.scan(/['"]/)
-        if quote
-          break unless consume_attribute_string?(quote, expressions)
-        else
-          first = @scanner.pos
-          break unless @scanner.skip(/(?:@@?|\$)?\w+/)
+        attribute = parse_html_attribute
+        break unless attribute
 
-          expressions << AttributeExpressionNode.new(location(first, @scanner.pos))
-        end
+        attributes << attribute
       end
 
       @scanner.pos = start
       nil
     end
 
-    def consume_attribute_string?(quote, expressions)
+    def parse_html_attribute
+      start = @scanner.pos
+      return unless @scanner.skip(/[-:@#\w.]+/)
+
+      name = location(start, @scanner.pos)
+      @scanner.skip(/\s*/)
+      return HtmlAttributeNode.new(name, nil, nil) unless @scanner.skip(/=/)
+
+      operator = location(@scanner.pos - 1, @scanner.pos)
+      @scanner.skip(/\s*/)
+      value = parse_attribute_value
+      HtmlAttributeNode.new(name, operator, value) if value
+    end
+
+    def parse_attribute_value
+      start = @scanner.pos
+      quote = @scanner.scan(/['"]/)
+      return parse_attribute_string(start, quote) if quote
+      return unless @scanner.skip(/(?:@@?|\$)?\w+/)
+
+      RubyExpressionNode.new(location(start, @scanner.pos))
+    end
+
+    def parse_attribute_string(start, quote)
+      expressions = []
       until @scanner.eos?
         if (delimiter = @scanner.scan(/['"]/))
-          return true if delimiter == quote
+          next unless delimiter == quote
 
-          next
+          span = location(start, @scanner.pos)
+          return expressions.empty? ? StringNode.new(span) : InterpolatedStringNode.new(span, expressions)
         end
         next if @scanner.skip(/\\./)
 
         if @scanner.skip(/#(?=\{)/)
           length = closing_brace_end(@scanner.check(/[^\r\n]*/))
-          return false unless length
+          return unless length
 
           first = @scanner.pos - 1
           @scanner.pos += length
           expressions << InterpolationNode.new(location(first, @scanner.pos))
         elsif !@scanner.skip(/[^'"\r\n\\#]+|#/)
-          return false
+          return
         end
       end
-      false
+      nil
     end
 
     def parse_object_reference
@@ -383,8 +401,8 @@ module Hamli
 
       attributes = []
       while @scanner.skip(/([.#])([\w:@-]+)/)
-        attributes << AttributeNode.new(location(@scanner.pos - @scanner.matched_size, @scanner.pos),
-                                        @scanner[1] == '.' ? :class : :id, @scanner[2])
+        type = @scanner[1] == '.' ? ClassNode : IdNode
+        attributes << type.new(location(@scanner.pos - @scanner.matched_size, @scanner.pos), @scanner[2])
       end
       parse_attribute_groups(attributes)
       whitespace_control = location(@scanner.pos - @scanner.matched_size, @scanner.pos) if @scanner.skip(/<>|><|[<>]/)

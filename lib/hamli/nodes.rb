@@ -169,11 +169,61 @@ module Hamli
   class ObjectReferenceNode < AttributesGroupNode
   end
 
-  class AttributeExpressionNode < Node
+  class RubyExpressionNode < Node
     alias content_location location
   end
 
   class HtmlAttributesNode < AttributesGroupNode
+    attr_reader :attributes
+
+    def initialize(location, attributes)
+      super(location)
+      @attributes = attributes
+    end
+
+    private
+
+    def each_direct_node(&)
+      attributes.each(&)
+    end
+  end
+
+  class HtmlAttributeNode < Node
+    attr_reader :name_location, :operator_location, :value
+
+    def initialize(name_location, operator_location, value)
+      super(value ? Location.new(name_location.source, name_location.start_offset, value.location.end_offset) : name_location)
+      @name_location = name_location
+      @operator_location = operator_location
+      @value = value
+    end
+
+    def name
+      name_location.slice
+    end
+
+    private
+
+    def each_direct_node
+      yield value if value
+    end
+  end
+
+  class StringNode < Node
+    def opening_location
+      Location.new(location.source, location.start_offset, location.start_offset + 1)
+    end
+
+    def closing_location
+      Location.new(location.source, location.end_offset - 1, location.end_offset)
+    end
+
+    def content_location
+      Location.new(location.source, location.start_offset + 1, location.end_offset - 1)
+    end
+  end
+
+  class InterpolatedStringNode < StringNode
     def initialize(location, expressions)
       super(location)
       @expressions = expressions
@@ -186,14 +236,19 @@ module Hamli
     end
   end
 
-  class AttributeNode < Node
-    attr_reader :name, :value
+  class ShorthandAttributeNode < Node
+    attr_reader :value
 
-    def initialize(location, name, value)
+    def initialize(location, value)
       super(location)
-      @name = name
       @value = value
     end
+  end
+
+  class ClassNode < ShorthandAttributeNode
+  end
+
+  class IdNode < ShorthandAttributeNode
   end
 
   class ScriptNode < ContainerNode
@@ -224,7 +279,7 @@ module Hamli
   class InterpolatedTextNode < ContainerNode
   end
 
-  class InterpolationNode < Node
+  class InterpolationNode < RubyExpressionNode
     def content_location
       Location.new(location.source, location.start_offset + 2, location.end_offset - 1)
     end

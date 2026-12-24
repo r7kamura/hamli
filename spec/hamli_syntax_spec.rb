@@ -35,7 +35,7 @@ RSpec.describe Hamli do
   it 'retains expressions inside HTML attributes in source order' do
     source = '%a(href=@url title="名前 #{user["name"]} \#{literal}" disabled lang=language)'
     group = described_class.parse(source).value.body.first.attributes.first
-    expect(group.children.map { |node| node.content_location.slice }).to eq(['@url', 'user["name"]', 'language'])
+    expect(group.each_descendant(type: Hamli::RubyExpressionNode).map { |node| node.content_location.slice }).to eq(['@url', 'user["name"]', 'language'])
   end
 
   it 'finds Ruby inside a JavaScript filter without interpreting its body as tags' do
