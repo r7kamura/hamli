@@ -340,6 +340,20 @@ RSpec.describe Hamli::Parser do
       end
     end
 
+    context 'with slash after space in tag text' do
+      let(:source) do
+        <<~HAML
+          %p /a
+        HAML
+      end
+
+      it 'returns expected S-expression' do
+        is_expected.to eq(
+          [:multi, [:html, :tag, 'p', %i[html attrs], [:hamli, :text, [:multi, [:hamli, :interpolate, 3, 5, '/a']]]], [:newline]]
+        )
+      end
+    end
+
     context 'with HTML comment' do
       let(:source) do
         <<~HAML
