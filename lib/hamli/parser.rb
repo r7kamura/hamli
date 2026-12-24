@@ -249,14 +249,11 @@ module Hamli
     def parse_html_style_attributes
       @scanner.pos += 1
       result = []
-      until @scanner.scan(')')
-        syntax_error!(Errors::UnexpectedEosError) if @scanner.eos?
+      loop do
+        @scanner.skip(/[ \t\r\n]+/)
+        break if @scanner.skip(/\)/)
 
-        @scanner.scan(/[ \t\r\n]+/)
-
-        if (attribute = parse_html_style_attribute)
-          result << attribute
-        end
+        result << parse_html_style_attribute
       end
       result
     end
@@ -264,9 +261,9 @@ module Hamli
     # Parse HTML-style attribute part.
     #   e.g. %div(key1=value1 key2="value2" key3)
     #             ^^^^^^^^^^^
-    # @return [Array, nil]
+    # @return [Array]
     def parse_html_style_attribute
-      return unless @scanner.scan(/[-:\w]+/)
+      invalid_attribute! unless @scanner.scan(/[-:@#\w.]+/)
 
       name = @scanner[1]
 
@@ -275,12 +272,16 @@ module Hamli
 
       @scanner.scan(/[ \t]*/)
       unless (quote = @scanner.scan(/["']/))
-        return unless (variable = @scanner.scan(/(@@?|\$)?\w+/))
-
+        variable = @scanner.scan(/(@@?|\$)?\w+/) || invalid_attribute!
         return [:html, :attr, name, [:dynamic, variable]]
       end
 
       [:html, :attr, name, parse_quoted_attribute_value(quote)]
+    end
+
+    # @raise [Hamli::Errors::HamlSyntaxError]
+    def invalid_attribute!
+      syntax_error!(@scanner.eos? ? Errors::UnexpectedEosError : Errors::InvalidAttributeError)
     end
 
     # Parse quoted attribute value part.
@@ -291,29 +292,11 @@ module Hamli
     # @return [Array]
     def parse_quoted_attribute_value(quote)
       begin_ = @scanner.charpos
-      end_ = nil
-      value = +''
-      count = 0
-      loop do
-        if @scanner.match?(/#{quote}/)
-          if count.zero?
-            end_ = @scanner.charpos
-            @scanner.pos += @scanner.matched_size
-            break
-          else
-            @scanner.pos += @scanner.matched_size
-            value << @scanner.matched
-          end
-        elsif @scanner.skip(/\{/)
-          count += 1
-          value << @scanner.matched
-        elsif @scanner.skip(/\}/)
-          count -= 1
-          value << @scanner.matched
-        else
-          value << @scanner.scan(/[^{}#{quote}]*/)
-        end
-      end
+      value = @scanner.scan(/(?>(?:\#(?<braces>\{(?:[^{}]|\g<braces>)*\})|\\.|[^#{quote}])*)(?=#{quote})/m)
+      syntax_error!(Errors::UnexpectedEosError) unless value
+
+      end_ = @scanner.charpos
+      @scanner.pos += 1
       [:hamli, :interpolate, begin_, end_, value]
     end
 
@@ -332,6 +315,8 @@ module Hamli
           )
         /x
       )
+      syntax_error!(Errors::UnexpectedEosError) unless value
+
       [:hamli, :object_reference, [:hamli, :position, begin_, @scanner.charpos, value]]
     end
 
@@ -350,6 +335,8 @@ module Hamli
           )
         /x
       )
+      syntax_error!(Errors::UnexpectedEosError) unless value
+
       [:hamli, :ruby_attributes, [:hamli, :position, begin_, @scanner.charpos, value]]
     end
 
