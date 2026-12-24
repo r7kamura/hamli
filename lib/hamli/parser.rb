@@ -107,6 +107,10 @@ module Hamli
         @unit ||= spaces - indent
         break if spaces < indent + @unit
 
+        width = indent + @unit
+        first = @scanner.pos - spaces
+        prefix = @source.text.byteslice(first, width)
+        @errors << Diagnostic.new(location(first, first + width), 'unexpected indentation') unless prefix == (@tabs ? "\t" : ' ') * width
         @scanner.skip(/[^\r\n]*/)
         finish = @scanner.pos
       end
@@ -161,7 +165,7 @@ module Hamli
       first = @scanner.pos
       @scanner.skip(/[^\r\n]*/)
       last = @scanner.pos
-      if marker && first == last
+      if marker && marker != '-' && first == last
         @errors << Diagnostic.new(location(operator_offset, operator_offset + marker.bytesize), 'expected Ruby expression')
         return
       end
@@ -174,7 +178,16 @@ module Hamli
 
       if marker
         body.rstrip!
-        joined = continue_script(body) if body.end_with?(',', ' |')
+        if marker == '-' && body == 'end'
+          @errors << Diagnostic.new(location(first, last), 'explicit end')
+          return
+        end
+
+        joined = if body == '|' && first > operator_offset + marker.bytesize
+                   continue_script(' |').lstrip
+                 elsif body.end_with?(',', ' |')
+                   continue_script(body)
+                 end
         span = location(first, @scanner.pos)
         node = (marker == '-' ? ControlNode : OutputNode).new(span, new_body, operator_offset, marker.bytesize, joined)
         parent.body << node
@@ -187,17 +200,17 @@ module Hamli
 
     def consume_text_prefix?(tag)
       return true if !tag && @scanner.skip(/\\/)
-      return false unless @scanner.skip(/[!&]?==|[!&](?= |#\{)/)
+      return false unless @scanner.skip(/[!&]?==|[!&](?= |#\{)/) || (tag && @scanner.skip(/[!&](?![=~])/))
 
       @scanner.skip(/[ \t]*/)
       true
     end
 
     def unsupported?(body, marker, tag, spaced)
-      return body.start_with?('=') || (marker != '-' && body.start_with?('#')) if marker
+      return body.start_with?('=') if marker
 
-      return !spaced if tag
-      return true if body.start_with?('%', ':')
+      return !spaced && body.start_with?('{', '(', '[', '.', '#') if tag
+      return true if body.start_with?('%', ':', '.')
 
       body.empty? || body.start_with?("\t")
     end
@@ -360,7 +373,7 @@ module Hamli
       return HtmlAttributeNode.new(name, nil, nil) unless @scanner.skip(/=/)
 
       operator = location(@scanner.pos - 1, @scanner.pos)
-      @scanner.skip(/\s*/)
+      @scanner.skip(/[ \t]*/)
       value = parse_attribute_value
       HtmlAttributeNode.new(name, operator, value) if value
     end

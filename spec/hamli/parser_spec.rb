@@ -57,8 +57,8 @@ RSpec.describe Hamli::Parser do
   end
 
   it 'points to the marker of a missing expression without consuming the next line' do
-    result = Hamli.parse("%p=  \r\n= title\r\n-")
-    expect(result.errors.map { |error| error.location.slice }).to eq(%w[= -])
+    result = Hamli.parse("%p=  \r\n= title\r\n~")
+    expect(result.errors.map { |error| error.location.slice }).to eq(%w[= ~])
     expect(result.value.each_descendant(type: Hamli::ScriptNode).map(&:slice)).to eq(['title'])
   end
 
