@@ -272,8 +272,9 @@ module Hamli
 
       @scanner.scan(/[ \t]*/)
       unless (quote = @scanner.scan(/["']/))
+        begin_ = @scanner.charpos
         variable = @scanner.scan(/(@@?|\$)?\w+/) || invalid_attribute!
-        return [:html, :attr, name, [:dynamic, variable]]
+        return [:html, :attr, name, [:hamli, :position, begin_, @scanner.charpos, [:dynamic, variable]]]
       end
 
       [:html, :attr, name, parse_quoted_attribute_value(quote)]

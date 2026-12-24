@@ -207,7 +207,7 @@ RSpec.describe Hamli::Parser do
 
       it 'returns expected S-expression' do
         is_expected.to eq(
-          [:multi, [:html, :tag, 'div', [:html, :attrs, [:html, :attr, nil, [:dynamic, 'b']]], [:multi, [:newline]]]]
+          [:multi, [:html, :tag, 'div', [:html, :attrs, [:html, :attr, nil, [:hamli, :position, 7, 8, [:dynamic, 'b']]]], [:multi, [:newline]]]]
         )
       end
     end
@@ -221,7 +221,7 @@ RSpec.describe Hamli::Parser do
 
       it 'returns expected S-expression' do
         is_expected.to eq(
-          [:multi, [:html, :tag, 'div', [:html, :attrs, [:html, :attr, nil, [:dynamic, '@@b']]], [:multi, [:newline]]]]
+          [:multi, [:html, :tag, 'div', [:html, :attrs, [:html, :attr, nil, [:hamli, :position, 7, 10, [:dynamic, '@@b']]]], [:multi, [:newline]]]]
         )
       end
     end
@@ -235,7 +235,7 @@ RSpec.describe Hamli::Parser do
 
       it 'returns expected S-expression' do
         is_expected.to eq(
-          [:multi, [:html, :tag, 'div', [:html, :attrs, [:html, :attr, nil, [:dynamic, '@b']]], [:multi, [:newline]]]]
+          [:multi, [:html, :tag, 'div', [:html, :attrs, [:html, :attr, nil, [:hamli, :position, 7, 9, [:dynamic, '@b']]]], [:multi, [:newline]]]]
         )
       end
     end
@@ -249,7 +249,7 @@ RSpec.describe Hamli::Parser do
 
       it 'returns expected S-expression' do
         is_expected.to eq(
-          [:multi, [:html, :tag, 'div', [:html, :attrs, [:html, :attr, nil, [:dynamic, '$b']]], [:multi, [:newline]]]]
+          [:multi, [:html, :tag, 'div', [:html, :attrs, [:html, :attr, nil, [:hamli, :position, 7, 9, [:dynamic, '$b']]]], [:multi, [:newline]]]]
         )
       end
     end
@@ -263,7 +263,7 @@ RSpec.describe Hamli::Parser do
 
       it 'returns expected S-expression' do
         is_expected.to eq(
-          [:multi, [:html, :tag, 'div', [:html, :attrs, [:html, :attr, nil, [:dynamic, 'value1']], [:html, :attr, nil, [:dynamic, 'value2']]], [:multi, [:newline]]]]
+          [:multi, [:html, :tag, 'div', [:html, :attrs, [:html, :attr, nil, [:hamli, :position, 10, 16, [:dynamic, 'value1']]], [:html, :attr, nil, [:hamli, :position, 22, 28, [:dynamic, 'value2']]]], [:multi, [:newline]]]]
         )
       end
     end
@@ -278,7 +278,7 @@ RSpec.describe Hamli::Parser do
 
       it 'returns expected S-expression' do
         is_expected.to eq(
-          [:multi, [:html, :tag, 'div', [:html, :attrs, [:html, :attr, nil, [:dynamic, 'value1']], [:html, :attr, nil, [:dynamic, 'value2']]], [:multi, [:newline]]]]
+          [:multi, [:html, :tag, 'div', [:html, :attrs, [:html, :attr, nil, [:hamli, :position, 10, 16, [:dynamic, 'value1']]], [:html, :attr, nil, [:hamli, :position, 27, 33, [:dynamic, 'value2']]]], [:multi, [:newline]]]]
         )
       end
     end
