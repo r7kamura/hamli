@@ -500,6 +500,90 @@ RSpec.describe Hamli::Parser do
       end
     end
 
+    context 'with whitespace-preserving output line' do
+      let(:source) do
+        <<~HAML
+          ~ a
+        HAML
+      end
+
+      it 'returns expected S-expression' do
+        is_expected.to eq(
+          [:multi, [:hamli, :position, 2, 3, [:hamli, :output, false, 'a', [:multi, [:newline]]]]]
+        )
+      end
+    end
+
+    context 'with interpolated text line' do
+      let(:source) do
+        <<~HAML
+          == a
+        HAML
+      end
+
+      it 'returns expected S-expression' do
+        is_expected.to eq(
+          [:multi, [:hamli, :text, [:multi, [:hamli, :interpolate, 3, 4, 'a']]], [:newline]]
+        )
+      end
+    end
+
+    context 'with tag name and escaped output' do
+      let(:source) do
+        <<~HAML
+          %p&= a
+        HAML
+      end
+
+      it 'returns expected S-expression' do
+        is_expected.to eq(
+          [:multi, [:html, :tag, 'p', %i[html attrs], [:hamli, :position, 5, 6, [:hamli, :output, true, 'a', [:multi, [:newline]]]]]]
+        )
+      end
+    end
+
+    context 'with tag name and non-escaped output' do
+      let(:source) do
+        <<~HAML
+          %p!= a
+        HAML
+      end
+
+      it 'returns expected S-expression' do
+        is_expected.to eq(
+          [:multi, [:html, :tag, 'p', %i[html attrs], [:hamli, :position, 5, 6, [:hamli, :output, false, 'a', [:multi, [:newline]]]]]]
+        )
+      end
+    end
+
+    context 'with tag name and interpolated text' do
+      let(:source) do
+        <<~HAML
+          %p== a
+        HAML
+      end
+
+      it 'returns expected S-expression' do
+        is_expected.to eq(
+          [:multi, [:html, :tag, 'p', %i[html attrs], [:hamli, :text, [:multi, [:hamli, :interpolate, 5, 6, 'a']]]], [:newline]]
+        )
+      end
+    end
+
+    context 'with equals sign after space in tag text' do
+      let(:source) do
+        <<~HAML
+          %p = a
+        HAML
+      end
+
+      it 'returns expected S-expression' do
+        is_expected.to eq(
+          [:multi, [:html, :tag, 'p', %i[html attrs], [:hamli, :text, [:multi, [:hamli, :interpolate, 3, 6, '= a']]]], [:newline]]
+        )
+      end
+    end
+
     context 'when using a block variable' do
       let(:source) do
         <<~HAML
