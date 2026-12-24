@@ -1,0 +1,42 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require 'haml'
+require 'hamli'
+require_relative '../spec/support/parser_samples'
+
+def measure(parser, source, iterations)
+  GC.start
+  before = GC.stat(:total_allocated_objects)
+  start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  iterations.times { parser.new({}).call(source) }
+  seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
+  allocated = GC.stat(:total_allocated_objects) - before
+  [seconds * 1_000_000 / iterations, allocated.fdiv(iterations)]
+end
+
+puts RUBY_DESCRIPTION
+puts "Haml #{Haml::VERSION}, Hamli #{Hamli::VERSION}"
+puts 'Input     Lines Parser          us/parse  objects/parse'
+parsers = [Haml::Parser, Hamli::Parser]
+{ ASCII: ParserSamples::ASCII, Japanese: ParserSamples::JAPANESE }.each do |name, sample|
+  [1, 20, 100, 400].each do |copies|
+    source = sample * copies
+    iterations = [300 / copies, 2].max
+    results = {}
+    parsers.each do |parser|
+      results[parser] = []
+      3.times { parser.new({}).call(source) }
+    end
+    5.times do |round|
+      parsers.rotate(round).each do |parser|
+        results[parser] << measure(parser, source, iterations)
+      end
+    end
+    results.each do |parser, samples|
+      time, objects = samples.transpose.map { |values| values.sort[2] }
+      puts format('%<input>-9s %<lines>5d %<parser>-14s %<time>8.1f %<objects>14.1f',
+                  input: name, lines: source.lines.size, parser: parser, time: time, objects: objects)
+    end
+  end
+end

@@ -9,6 +9,11 @@ GEM
   specs:
     ast (2.4.3)
     diff-lcs (1.5.0)
+    haml (7.5.2)
+      prism (>= 1.1.0)
+      temple (>= 0.8.2)
+      thor
+      tilt
     json (2.19.4)
     language_server-protocol (3.17.0.5)
     lint_roller (1.1.0)
@@ -53,6 +58,8 @@ GEM
       rubocop (~> 1.81)
     ruby-progressbar (1.13.0)
     temple (0.8.2)
+    thor (1.5.0)
+    tilt (2.10.0)
     unicode-display_width (3.2.0)
       unicode-emoji (~> 4.1)
     unicode-emoji (4.2.0)
@@ -61,6 +68,7 @@ PLATFORMS
   x86_64-linux
 
 DEPENDENCIES
+  haml (~> 7.5)
   hamli!
   rake (~> 13.0)
   rspec (~> 3.0)
