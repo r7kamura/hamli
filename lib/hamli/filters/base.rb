@@ -6,6 +6,22 @@ module Hamli
   module Filters
     # Pass-through some expressions which are unknown for Temple.
     class Base < ::Temple::HTML::Filter
+      # @param [Boolean] escaped
+      # @param [String] code
+      # @param [Array] expression
+      # @return [Array]
+      def on_hamli_control(escaped, code, expression)
+        [:hamli, :control, escaped, code, compile(expression)]
+      end
+
+      # @param [Boolean] escaped
+      # @param [String] code
+      # @param [Array] expression
+      # @return [Array]
+      def on_hamli_output(escaped, code, expression)
+        [:hamli, :output, escaped, code, compile(expression)]
+      end
+
       # @param [Integer] begin_
       # @param [Integer] end_
       # @param [Array] expression

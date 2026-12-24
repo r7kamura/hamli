@@ -10,5 +10,15 @@ RSpec.describe Hamli::Filters::Interpolation do
         [:multi, [:static, '日本語 '], [:hamli, :position, 9, 15, [:hamli, :output, false, '{a: 1}', [:multi]]]]
       )
     end
+
+    %i[control output].each do |type|
+      it "compiles interpolations nested in #{type} lines" do
+        result = described_class.new.call([:hamli, type, false, 'foo do', [:hamli, :interpolate, 11, 15, '#{a}']])
+
+        expect(result).to eq(
+          [:hamli, type, false, 'foo do', [:multi, [:hamli, :position, 13, 14, [:hamli, :output, false, 'a', [:multi]]]]]
+        )
+      end
+    end
   end
 end
