@@ -23,8 +23,6 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           echo "$VERSION" > VERSION
-          # Keep Bundler from upgrading temple when the local gem version changes.
-          ruby -r./lib/hamli/version -pi -e 'sub(/^    hamli \(.+\)$/, "    hamli (#{Hamli::VERSION})")' Gemfile.lock
           bundle lock
       - uses: r7kamura/release-request@v1.0.0
         with:
