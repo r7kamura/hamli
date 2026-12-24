@@ -42,11 +42,13 @@ module Hamli
         parse_haml_comment_line
       elsif @scanner.match?(/-/)
         parse_control_line
-      elsif @scanner.match?(/=/)
+      elsif @scanner.match?(/[&!]?==/)
+        parse_interpolated_text_line
+      elsif @scanner.match?(/[=~]/)
         parse_output_line
-      elsif @scanner.match?(/&=/)
+      elsif @scanner.match?(/&[=~]/)
         parse_escaped_output_line
-      elsif @scanner.match?(/!=/)
+      elsif @scanner.match?(/![=~]/)
         parse_non_escaped_output_line
       else
         parse_text_line
@@ -105,6 +107,14 @@ module Hamli
       parse_line_ending
     end
 
+    # Parse text line part with an explicit marker.
+    #   e.g. == abc
+    #        ^^^^^^
+    def parse_interpolated_text_line
+      @scanner.skip(/[&!]?==[ \t]*/)
+      parse_text_line
+    end
+
     # Parse tag line part.
     #   e.g. %div{:a => "b"} c
     #        ^^^^^^^^^^^^^^^^^
@@ -133,7 +143,10 @@ module Hamli
         content = [:multi]
         tag << content
         @stacks << content
-      elsif @scanner.scan(/[ \t]*([<>]*)=/)
+      elsif @scanner.skip(/[<>]*[&!]?==[ \t]*/)
+        tag << [:hamli, :text, parse_text_block]
+      elsif @scanner.scan(/([<>]*)([&!]?)[=~]/)
+        escaped = @scanner[2] == '&'
         # white_space_marker = @scanner[1]
         # without_outer_white_space = white_space_marker.include?('>') # TODO
         # without_inner_white_space = white_space_marker.include?('<') # TODO
@@ -142,7 +155,7 @@ module Hamli
         content = parse_broken_lines
         end_ = @scanner.charpos
         block = [:multi]
-        tag << [:hamli, :position, begin_, end_, [:hamli, :output, false, content, block]]
+        tag << [:hamli, :position, begin_, end_, [:hamli, :output, escaped, content, block]]
         @stacks << block
       elsif @scanner.scan(%r{[ \t]*/[ \t]*})
         # Does nothing.
