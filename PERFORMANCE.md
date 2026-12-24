@@ -1,6 +1,6 @@
 # Parser performance
 
-At c900e2a, parsing 527 templates (580,107 bytes) took 20% less time and allocated 51% fewer Ruby objects than the 0.8.0 parser in spec/support/legacy_hamli.
+At c900e2a, parsing 527 templates (580,107 bytes) took 20% less time and allocated 51% fewer Ruby objects than the 0.8.0 parser (see spec/support/legacy_hamli at that commit).
 
 | Parser | Median per batch | Interquartile range (ms) | Objects |
 | --- | ---: | ---: | ---: |

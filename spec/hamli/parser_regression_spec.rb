@@ -1,0 +1,90 @@
+# frozen_string_literal: true
+
+require 'hamli'
+
+RSpec.describe Hamli::Parser do
+  {
+    '%div' => ['Tag'],
+    '%div a b' => %w[Tag Text],
+    "%div\n  %div" => %w[Tag Tag],
+    'a' => ['Text'],
+    '#{a} b' => %w[InterpolatedText Interpolation],
+    '\#{a}' => %w[InterpolatedText Interpolation],
+    '#a' => %w[Tag Id],
+    '.a' => %w[Tag Class],
+    '.a#b' => %w[Tag Class Id],
+    '%div{ :a => b }' => %w[Tag HashAttributes],
+    '%div{ :data => { a => b } }' => %w[Tag HashAttributes],
+    "%div{ :a => b,\n      :c => d}" => %w[Tag HashAttributes],
+    '%div(a)' => %w[Tag HtmlAttributes HtmlAttribute],
+    '%div(a=b)' => %w[Tag HtmlAttributes HtmlAttribute RubyExpression],
+    '%div(a=@@b)' => %w[Tag HtmlAttributes HtmlAttribute RubyExpression],
+    '%div(a=@b)' => %w[Tag HtmlAttributes HtmlAttribute RubyExpression],
+    '%div(a=$b)' => %w[Tag HtmlAttributes HtmlAttribute RubyExpression],
+    '%div(key1=value1 key2=value2)' => %w[Tag HtmlAttributes HtmlAttribute RubyExpression HtmlAttribute RubyExpression],
+    "%div(key1=value1\n     key2=value2)" => %w[Tag HtmlAttributes HtmlAttribute RubyExpression HtmlAttribute RubyExpression],
+    '%div(a="b")' => %w[Tag HtmlAttributes HtmlAttribute String],
+    '%div(@a.b="}")' => %w[Tag HtmlAttributes HtmlAttribute String],
+    '%div[@user, :greeting]' => %w[Tag ObjectReference],
+    '%div[user]{:class => \'alpha bravo\'}' => %w[Tag ObjectReference HashAttributes],
+    '%div= a' => %w[Tag Output],
+    "%p<>\n  = a" => %w[Tag Output],
+    '%p /a' => %w[Tag Text],
+    '/ a' => ['HtmlComment'],
+    "/\n  %div a" => %w[HtmlComment Tag Text],
+    "/[if IE]\n  %div a" => %w[HtmlComment Tag Text],
+    ":javascript\n  a" => ['Filter'],
+    ":javascript\n  \#{a(\n    b\n  )}" => %w[Filter Interpolation],
+    '-# a' => ['HamlComment'],
+    "-#\n  a\n    b" => ['HamlComment'],
+    "%div\n  -# a" => %w[Tag HamlComment],
+    '- a' => ['Control'],
+    "- a |\n  b |" => ['Control'],
+    "- a + |\n  b |\n= c" => %w[Control Output],
+    '- a do |b|' => ['Control'],
+    '= a' => ['Output'],
+    "= a,\n    b" => ['Output'],
+    "= a,\n\n  b" => ['Output'],
+    '&= a' => ['Output'],
+    '!= a' => ['Output'],
+    '~ a' => ['Output'],
+    '== a' => ['Text'],
+    '%p&= a' => %w[Tag Output],
+    '%p!= a' => %w[Tag Output],
+    '%p== a' => %w[Tag Text],
+    '%p = a' => %w[Tag Text],
+    "- a do |b|\n  .row\n    .cell\n  .row\n    .cell" => %w[Control Tag Class Tag Class Tag Class Tag Class]
+  }.each do |source, expected|
+    it "parses #{source.inspect} in source order" do
+      result = Hamli.parse("#{source}\n")
+      expect(result.errors).to be_empty
+      expect(result.value.each_descendant.map { |node| node.class.name.delete_prefix('Hamli::').delete_suffix('Node') }).to eq(expected)
+    end
+  end
+
+  ['%a{ b: c', '%a[b', '%a(b', '%a(b="c', '%a(b=)'].each do |source|
+    it "reports malformed attributes in #{source.inspect}" do
+      expect(Hamli.parse(source)).not_to be_success
+    end
+  end
+
+  it 'points to the first non-space character after malformed indentation' do
+    error = Hamli.parse("%p\n    a\n  b\n").errors.first
+    expect(error.location.start_line).to eq(3)
+    expect(error.location.start_column).to eq(2)
+  end
+
+  it 'keeps the inner braces of an interpolated hash after multibyte text' do
+    source = '日本語 #{{a: 1}}'
+    expression = Hamli.parse(source).value.each_descendant(type: Hamli::InterpolationNode).first
+    expect(expression.content_location.slice).to eq('{a: 1}')
+    expect(expression.content_location.start_offset).to eq(source.byteindex('{a:'))
+  end
+
+  %w[- =].each do |marker|
+    it "finds interpolations inside #{marker} blocks" do
+      result = Hamli.parse("#{marker} foo do\n  \#{a}")
+      expect(result.value.each_descendant(type: Hamli::InterpolationNode).map(&:slice)).to eq(['#{a}'])
+    end
+  end
+end

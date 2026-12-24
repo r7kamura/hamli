@@ -72,7 +72,7 @@ RSpec.describe Hamli do
     result = described_class.parse(source)
     expect(result.errors).to be_empty
     expect(result.value.body.first.body.map(&:class)).to eq([Hamli::FilterNode, Hamli::TagNode])
-    expect(ExpressionRanges.prototype(result.value)).to eq(ExpressionRanges.haml(Haml::Parser.new({}).call(source)))
+    expect(ExpressionRanges.hamli(result.value)).to eq(ExpressionRanges.haml(Haml::Parser.new({}).call(source)))
   end
 
   ['%p[@user', '%p[a][b]', "%div\n \t%p", "%div\n\t%p\n %p"].each do |invalid|
@@ -88,7 +88,7 @@ RSpec.describe Hamli do
     it "matches Haml for #{source}" do
       result = described_class.parse(source)
       expect(result.errors).to be_empty
-      expect(ExpressionRanges.prototype(result.value)).to eq(ExpressionRanges.haml(Haml::Parser.new({}).call(source)))
+      expect(ExpressionRanges.hamli(result.value)).to eq(ExpressionRanges.haml(Haml::Parser.new({}).call(source)))
       expect(Hamli::Linter.new.call(source).corrected).to eq(source)
     end
   end

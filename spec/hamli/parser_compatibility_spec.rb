@@ -17,8 +17,7 @@ RSpec.describe Hamli::Parser do
       expected = ExpressionRanges.haml(Haml::Parser.new({}).call(source))
       result = Hamli.parse(source)
       expect(result.errors).to be_empty
-      expect(ExpressionRanges.prototype(result.value)).to eq(expected)
-      expect(ExpressionRanges.hamli(LegacyHamli::Parser.new.call(source), source)).to eq(expected)
+      expect(ExpressionRanges.hamli(result.value)).to eq(expected)
     end
   end
 end

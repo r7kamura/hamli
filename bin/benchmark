@@ -4,7 +4,6 @@
 require 'objspace'
 require 'haml'
 require 'hamli'
-require_relative '../spec/support/legacy_hamli'
 require_relative '../spec/support/parser_samples'
 
 def measure(run, source, iterations)
@@ -27,22 +26,10 @@ ensure
   GC.enable
 end
 
-# Swap only the hot node classes in this separate benchmark process.
-kind = ENV.fetch('NODES', 'class')
-unless kind == 'class'
-  factory = { 'data' => Data.method(:define), 'struct' => Struct.method(:new) }.fetch(kind)
-  namespace = Hamli
-  %i[Document Location TagNode ClassNode IdNode ControlNode OutputNode TextNode].each do |name|
-    original = namespace.send(:remove_const, name)
-    fields = original.instance_method(:initialize).parameters.map(&:last)
-    namespace.const_set(name, factory.call(*fields))
-  end
-end
-
 puts RUBY_DESCRIPTION
-puts "Haml #{Haml::VERSION}, Hamli #{Hamli::VERSION}, nodes=#{kind}"
+puts "Haml #{Haml::VERSION}, Hamli #{Hamli::VERSION}"
 puts 'Input Lines Parser us/parse objects/parse heap_bytes/parse'
-parsers = { haml: ->(s) { Haml::Parser.new({}).call(s) }, legacy: ->(s) { LegacyHamli::Parser.new.call(s) },
+parsers = { haml: ->(s) { Haml::Parser.new({}).call(s) },
             hamli: ->(s) { Hamli.parse(s) } }
 { ASCII: ParserSamples::ASCII, Japanese: ParserSamples::JAPANESE }.each do |name, sample|
   [1, 20, 100, 400].each do |copies|

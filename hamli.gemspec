@@ -8,7 +8,7 @@ Gem::Specification.new do |spec|
   spec.authors = ['Ryo Nakamura']
   spec.email = ['r7kamura@gmail.com']
 
-  spec.summary = 'Yet another implementation for Haml template language.'
+  spec.summary = 'A Haml parser with source locations for static analysis.'
   spec.homepage = 'https://github.com/r7kamura/hamli'
   spec.license = 'MIT'
   spec.required_ruby_version = '>= 3.3.0'

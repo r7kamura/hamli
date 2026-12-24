@@ -1,96 +1,134 @@
 # Hamli
 
-Yet another implementation for [Haml](https://github.com/haml/haml) template language.
+A [Haml](https://github.com/haml/haml) parser with source locations for static analysis.
 
-Hamli is used by [Hamlcop](https://github.com/r7kamura/hamlcop).
-
-This branch explores the next parser API. The grammar is incomplete and the return value of `Hamli::Parser#call` has changed. Use the main branch for the released API.
+This README describes the upcoming parser API. For the released 0.8.0 API,
+see the [0.8.0 documentation](https://github.com/r7kamura/hamli/tree/v0.8.0).
 
 ## Installation
 
-Add this line to your application's Gemfile:
+Use Ruby 3.3 or later. To try this branch before release, add the following
+line to your Gemfile and run `bundle install` in a separate project.
 
 ```ruby
-gem 'hamli'
+gem 'hamli', github: 'r7kamura/hamli', branch: 'experimental-parser'
 ```
 
-And then execute:
+## Parsing a template
 
+```ruby
+require 'hamli'
+
+source = "%article.post#intro\n  %h2= title\n"
+result = Hamli.parse(source)
+
+if result.success?
+  document = result.value
+  article = document.body.first
+  p article.name # "article"
+  p article.attributes.map(&:slice) # [".post", "#intro"]
+  p article.body.map(&:slice) # ["%h2"]
+
+  document.each_descendant(type: Hamli::OutputNode) do |output|
+    p [output.ruby_source, output.location.start_line] # ["title", 2]
+  end
+else
+  result.errors.each do |error|
+    warn "#{error.location.start_line}:#{error.location.start_column} #{error.message}"
+  end
+end
 ```
-bundle install
+
+`Hamli.parse` returns a `Hamli::Result`. Its `value` is a `Hamli::Document`,
+even when errors leave the tree incomplete. Check `success?` before applying
+edits. Hamli neither renders templates nor validates all Haml and Ruby syntax.
+
+## Traversal
+
+- `each_child` visits direct children. `children` returns them as an array.
+- `each_descendant` visits all descendants, including those below nodes that
+  do not match the optional `type:` filter.
+- Both methods exclude the receiver, visit nodes in source order and return
+  an enumerator when called without a block.
+- A tag's children include its attributes followed by its body. Use `body`
+  to visit only the content nested inside a tag.
+
+## Source locations
+
+`node.slice` returns the original text covered by `node.location`.
+A tag covers its header. A script covers the Ruby after its marker.
+Use `operator_location` for markers such as `!=`, `&=` and `~`.
+
+- `start_offset` and `end_offset` are zero-based byte offsets. The end is
+  exclusive. Use `source.byteslice(start_offset...end_offset)` for this range.
+- `start_line` counts from 1. `start_column` counts characters from 0.
+- Locations refer to the original input, including CRLF. On script nodes,
+  `ruby_source` joins continuation lines. Use the original locations when
+  editing because offsets in joined Ruby may differ.
+
+## Attributes and embedded Ruby
+
+```ruby
+require 'hamli'
+
+tag = Hamli.parse('%a.button(href=url disabled)= label').value.body.first
+p tag.each_child(type: Hamli::ClassNode).map(&:value) # ["button"]
+group = tag.each_child(type: Hamli::HtmlAttributesNode).first
+p group.attributes.map { |attribute| [attribute.name, attribute.value&.slice] }
+# [["href", "url"], ["disabled", nil]]
 ```
 
-Or install it yourself as:
+- `ClassNode` and `IdNode` represent shorthand attributes.
+- `HtmlAttributeNode` exposes `name`, `name_location`, `operator_location` and
+  `value`. Boolean attributes have no operator or value. Duplicate attributes
+  remain in source order.
+- Values are `RubyExpressionNode`, `StringNode` or `InterpolatedStringNode`
+  objects. Strings expose `opening_location`, `content_location` and
+  `closing_location`.
+- `InterpolationNode` is a subtype of `RubyExpressionNode`. It can occur in
+  text, quoted attributes and filters such as JavaScript. Its
+  `content_location` selects the Ruby inside the delimiters.
+- `HashAttributesNode` and `ObjectReferenceNode` retain each group as one
+  fragment. Use `content_location` to exclude the delimiters. Hamli uses Prism
+  to locate Ruby boundaries without exposing a Ruby AST.
+- Ruby, ERB and custom filters retain their source as opaque blocks.
+  Silent Haml comments are opaque. HTML comments can contain Haml nodes.
 
+## Migrating from 0.8
+
+The parser API has changed. Consumers that depend on the old API, including
+rubocop-haml 0.5.0, should stay on Hamli 0.8.x until they migrate.
+
+- Replace `Hamli::Parser.new(file: path).call(source)` with `Hamli.parse(source)`.
+  Keep the path alongside the result for diagnostics.
+- Replace Temple array pattern matching with node traversal. Interpolations
+  are part of the tree, so remove the separate `Hamli::Filters::Interpolation` pass.
+- Replace rescues for Haml syntax errors with checks of `result.errors`.
+  Diagnostic columns now start at zero.
+- Convert byte offsets before passing them to APIs that expect character
+  positions. This matters for non-ASCII templates.
+
+## Experimental linter
+
+```ruby
+require 'hamli/linter'
+
+report = Hamli::Linter.new.call('%p=title')
+p report.findings.map(&:rule) # ["script-space-after"]
+p report.corrected # "%p= title"
 ```
-gem install hamli
-```
 
-## Comparing parsers
+Any parse error disables all edits. Inspect `report.errors` for diagnostics.
 
-Run `bundle exec rspec spec/hamli/parser_compatibility_spec.rb` to compare
-control and output expressions with Haml. The tests also check that Hamli's
-byte offsets select the original Ruby code.
+## Development
 
-Run `bundle exec ruby bin/benchmark` to compare elapsed time and allocated
-objects per parse. Each sample repeats a six-line post list with an ASCII
-or Japanese heading. The script reports medians over five rounds after
-warmup, including parser construction. Compare results on the same machine
-and Ruby version. These measurements exclude compilation and rendering.
-
-### Experimental AST
-
-Load the prototype explicitly with `require 'hamli'` and call
-`Hamli.parse(text)`. Check `result.success?` before using `result.value`.
-Errors include a location and leave a partial tree. The parser supports indentation,
-shorthand tags, whitespace control, explicit self-closing tags, comments, doctypes,
-filters and Ruby scripts. Scripts support comma and pipe continuations.
-This is not a validator. A successful parse does not guarantee Haml compatibility.
-
-- Output nodes retain the original marker (e.g. !=, &= or ~) in operator_location.
-- InterpolatedTextNode retains the text and contains InterpolationNode children.
-  Use content_location to select the Ruby inside each pair of interpolation delimiters.
-- FilterNode retains the entire block. Built-in filters such as javascript and
-  plain expose InterpolationNode children. Ruby, ERB and custom filters stay opaque.
-  HamlCommentNode is opaque. HtmlCommentNode can have nested Haml children.
-- Tag attributes can include shorthand nodes, an ObjectReferenceNode,
-  a HashAttributesNode and an HtmlAttributesNode in source order. Each group
-  spans its delimiters and content_location selects the interior.
-- ClassNode and IdNode represent shorthand attributes such as .button and #home.
-- HtmlAttributesNode exposes an ordered list of HtmlAttributeNode objects via
-  attributes. Each attribute has a name, name_location, operator_location and
-  value. Boolean attributes have no operator or value.
-- Values are RubyExpressionNode, StringNode or InterpolatedStringNode objects.
-  String locations include the quotes. Use opening_location, content_location
-  and closing_location for the individual spans. InterpolationNode is a subtype
-  of RubyExpressionNode. Use content_location for the embedded Ruby.
-  Hash attributes remain a single Ruby fragment.
-  Prism.lex locates Ruby boundaries without evaluating the expressions.
-
-Locations refer to the original input, including CRLF. A tag spans its header
-and an expression spans the Ruby after the marker. On script nodes, `slice`
-preserves the original source including indentation, line breaks and continuation
-markers. `ruby_source` joins lines for comparison with Haml. Use the original
-source locations for edits since offsets in joined Ruby may differ. Byte offsets are zero-based
-and end-exclusive. Lines start at 1 and character columns at 0.
-
-`node.slice` returns the original text covered by its location. A tag exposes
-`attributes` and `body` separately. Its `children` include both, in source order.
-
-Use `each_child` for direct children or `each_descendant` for recursive traversal.
-Both exclude the receiver, visit nodes in source order and return an enumerator
-without a block. For example, `document.each_descendant(type: Hamli::TagNode)`
-finds all tags, including those nested inside Ruby control flow.
-
-Load the prototype linter with `require 'hamli/linter'`. `Hamli::Linter.new.call(text)` returns findings, parse errors and corrected text. Any parse error disables all edits.
+Run `bundle exec rspec` and `bundle exec rubocop` to check changes.
 
 Run `bundle exec ruby bin/compare path/to/haml-spec/tests.yml path/to/app/views`
-to compare ordered Ruby snippets for controls and output, including inline tag
-output. This does not compare attributes, text, interpolation or rendered HTML.
-Only directory inputs with identical, nonempty Ruby lists across all three
-parsers enter the batch timings. Files are parsed without executing their Ruby.
+to compare ordered output and control expressions with Haml. The comparison
+does not check rendered HTML or every attribute. Batch timings include only
+directory inputs with matching, nonempty expression lists.
 
-The benchmark reports an approximate Ruby heap delta for one parse with GC
-disabled, not peak RSS. Set NODES=struct or NODES=data to compare alternative
-constructors in the benchmark process. These variants measure construction
-only and do not implement the location accessors.
+Run `bundle exec ruby bin/benchmark` to compare parsing time, allocations and
+approximate Ruby heap growth on ASCII and Japanese samples. See
+[performance notes](PERFORMANCE.md) for measurements from earlier revisions.

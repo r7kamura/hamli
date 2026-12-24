@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require 'hamli'
-require_relative 'support/legacy_hamli'
 
 RSpec.configure do |config|
   # Enable flags like --only-failures and --next-failure

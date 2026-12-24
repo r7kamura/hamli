@@ -12,18 +12,7 @@ module ExpressionRanges
     [code&.strip].compact + node.children.flat_map { |child| haml(child) }
   end
 
-  def hamli(node, source)
-    return [] unless node.is_a?(Array)
-
-    expressions = []
-    if node.first(2) == %i[hamli position]
-      _, _, start, finish, inner = node
-      expressions << source[start...finish] if %i[control output].include?(inner[1])
-    end
-    expressions + node.flat_map { |child| hamli(child, source) }
-  end
-
-  def prototype(node)
+  def hamli(node)
     node.each_descendant.filter_map do |child|
       case child
       when Hamli::ScriptNode then child.ruby_source

@@ -5,7 +5,6 @@ require 'strscan'
 require_relative 'nodes'
 
 module Hamli
-  # A deliberately small grammar. Never evaluate template expressions.
   class Parser
     INTERPOLATING_FILTERS = %w[cdata coffee coffeescript css escaped javascript less markdown plain preserve sass scss].freeze
 

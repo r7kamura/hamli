@@ -74,7 +74,7 @@ RSpec.describe Hamli, '.parse' do
       source = "%p.notice#{groups.join}>=title"
       result = described_class.parse(source)
       expect(result.errors).to be_empty
-      expect(ExpressionRanges.prototype(result.value)).to eq(ExpressionRanges.haml(Haml::Parser.new({}).call(source)))
+      expect(ExpressionRanges.hamli(result.value)).to eq(ExpressionRanges.haml(Haml::Parser.new({}).call(source)))
       expect(Hamli::Linter.new.call(source).corrected).to eq(source.sub('=title', '= title'))
     end
   end
@@ -95,6 +95,6 @@ RSpec.describe Hamli, '.parse' do
   it 'matches Haml on interpolated text, including escapes' do
     source = '%p Hello #{user.name}, \#{ignored} #{count}'
     expected = ExpressionRanges.haml(Haml::Parser.new({}).call(source))
-    expect(ExpressionRanges.prototype(described_class.parse(source).value)).to eq(expected)
+    expect(ExpressionRanges.hamli(described_class.parse(source).value)).to eq(expected)
   end
 end

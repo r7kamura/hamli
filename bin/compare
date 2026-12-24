@@ -4,7 +4,6 @@
 require 'yaml'
 require 'haml'
 require 'hamli'
-require_relative '../spec/support/legacy_hamli'
 require_relative '../spec/support/expression_ranges'
 
 def samples(path)
@@ -25,18 +24,12 @@ def compare(source, stats)
     return
   end
   stats[:accepted] += 1
-  begin
-    current = ExpressionRanges.hamli(LegacyHamli::Parser.new.call(source), source)
-    stats[current == expected ? :current_match : :current_different] += 1
-  rescue LegacyHamli::Errors::BaseError
-    stats[:current_rejected] += 1
-  end
   result = Hamli.parse(source)
   unless result.success?
     stats[:unsupported] += 1
     return
   end
-  actual = ExpressionRanges.prototype(result.value)
+  actual = ExpressionRanges.hamli(result.value)
   stats[if actual != expected
           :different
         elsif actual.empty?
@@ -44,7 +37,7 @@ def compare(source, stats)
         else
           :match
         end] += 1
-  actual == expected && !actual.empty? && current == expected
+  actual == expected && !actual.empty?
 end
 
 common = []
@@ -62,7 +55,6 @@ unless common.empty?
   puts "Views with identical nonempty Ruby lists: #{common.size}"
   {
     haml: ->(s) { Haml::Parser.new({}).call(s) },
-    legacy: ->(s) { LegacyHamli::Parser.new.call(s) },
     hamli: ->(s) { Hamli.parse(s) }
   }.each do |name, parse|
     common.each(&parse)
