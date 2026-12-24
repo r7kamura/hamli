@@ -375,8 +375,9 @@ module Hamli
     #        ^^^^^
     def parse_html_comment_line
       @scanner.pos += 1
+      line = parse_interpolate_line
       block = [:multi]
-      block << [:static, @scanner.scan(/[^\r\n]*/)]
+      block << [:hamli, :text, [:multi, line]] if line
       @stacks.last << [:html, :comment, block]
       @stacks << block
       parse_line_ending
