@@ -493,7 +493,7 @@ RSpec.describe Hamli::Parser do
 
       it 'returns expected S-expression' do
         is_expected.to eq(
-          [:multi, [:newline]]
+          [:multi, [:hamli, :comment, 2, 4, ' a'], [:newline]]
         )
       end
     end
@@ -509,7 +509,7 @@ RSpec.describe Hamli::Parser do
 
       it 'returns expected S-expression' do
         is_expected.to eq(
-          [:multi, [:newline], [:newline], [:newline]]
+          [:multi, [:hamli, :comment, 2, 2, ''], [:newline], [:newline], [:newline]]
         )
       end
     end
@@ -524,7 +524,7 @@ RSpec.describe Hamli::Parser do
 
       it 'returns expected S-expression' do
         is_expected.to eq(
-          [:multi, [:html, :tag, 'div', %i[html attrs], [:multi, [:newline], [:newline]]]]
+          [:multi, [:html, :tag, 'div', %i[html attrs], [:multi, [:newline], [:hamli, :comment, 9, 11, ' a'], [:newline]]]]
         )
       end
     end

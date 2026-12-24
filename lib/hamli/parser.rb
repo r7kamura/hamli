@@ -379,7 +379,9 @@ module Hamli
     #        ^^^^^^
     def parse_haml_comment_line
       @scanner.pos += 2
-      @scanner.scan(/[^\r\n]*/)
+      begin_ = @scanner.charpos
+      text = @scanner.scan(/[^\r\n]*/)
+      @stacks.last << [:hamli, :comment, begin_, @scanner.charpos, text]
       while !@scanner.eos? && (@scanner.match?(/[ \t]*(?=\r|$)/) || peek_indent > @indents.last)
         @scanner.scan(/[^\r\n]*/)
         parse_line_ending
