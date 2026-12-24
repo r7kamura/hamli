@@ -60,7 +60,7 @@ module Hamli
       when DoctypeNode then return doctype(node)
       else unsupported(node)
       end
-      literal("\n") unless inline || (@compact && node.is_a?(OutputNode))
+      literal("\n") unless inline || (@compact && (node.is_a?(OutputNode) || node.is_a?(InterpolatedTextNode)))
     end
 
     def doctype(node)
@@ -86,6 +86,10 @@ module Hamli
         literal("<!--\n")
         visit_body(node.body)
         literal('-->')
+      elsif node.body.empty? && node.content
+        literal('<!-- ')
+        interpolate(node.content)
+        literal(' -->')
       elsif node.body.empty?
         literal("<!-- #{text} -->")
       else

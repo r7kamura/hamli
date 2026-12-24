@@ -46,8 +46,63 @@ RSpec.describe Hamli::Engine do
     expect(render("- if true\n  a\n- else\n  b\n%br>\nc")).to eq("a<br>c\n")
   end
 
+  it 'suppresses the newline after interpolation inside a compact tag' do
+    source = "%div<\n  hello\n  \#{name}!\n  world"
+
+    expect(render(source, name: 'Ruby')).to eq("<div>hello\nRuby!world</div>\n")
+  end
+
+  it 'removes indentation from continued attribute strings' do
+    source = "%div{title: \"hello\n  world \#{name}\"}"
+
+    expect(render(source, name: '<&')).to eq(%(<div title="hello\nworld &lt;&amp;"></div>\n))
+  end
+
+  it 'interpolates HTML comments and escapes values' do
+    expect(render('/ 日本語 #{name} \#{name}', name: '<&')).to eq("<!-- 日本語 &lt;&amp; \#{name} -->\n")
+  end
+
+  it 'supports attribute names starting with a hash' do
+    expect(render('%p(#foo=name)', name: '<&')).to eq(%(<p #foo="&lt;&amp;"></p>\n))
+  end
+
+  it 'rejects unsafe attribute names even after a hash' do
+    expect { render('%p{attributes}', attributes: { '#foo bar' => 'x' }) }.to raise_error(ArgumentError)
+  end
+
   it 'rejects invalid indentation' do
     expect { described_class.new.call('  %a') }.to raise_error(ArgumentError, /Line 1/)
+  end
+
+  it 'reports the offending attribute on the continuation line' do
+    source = "%p(foo='bar'\r\n日本 'bad')"
+    expect { described_class.new.call(source) }.to raise_error(Hamli::TemplateError) do |error|
+      expect(error.line).to eq(2)
+      expect(error.message).to include('invalid attribute list')
+    end
+  end
+
+  it 'points to the missing value after a multiline attribute name' do
+    result = Hamli.parse("%p(foo='bar'\n  baz=)")
+
+    expect(result.errors.first.location.start_line).to eq(2)
+    expect(result.errors.first.location.start_column).to eq(6)
+  end
+
+  it 'reports the opening brace of unclosed hash attributes' do
+    expect { render("%div\n  %p{title: 'x'") }.to raise_error(ArgumentError, /Line 2: unclosed attribute hash/)
+  end
+
+  it 'reports the line containing an invalid UTF-8 byte' do
+    expect { Hamli.compile("foo\r\nbar\r\nb\xFEaz".b) }.to raise_error(ArgumentError, /Line 3: invalid UTF-8/)
+  end
+
+  it 'reports content nested under an inline HTML comment' do
+    expect { render("/ note\n\n  %p text") }.to raise_error(ArgumentError, /Line 3: unexpected indentation/)
+  end
+
+  it 'rejects nil attribute groups' do
+    expect { render('%div{attributes}', attributes: nil) }.to raise_error(ArgumentError, /attributes/)
   end
 
   it 'supports the Tilt extension' do

@@ -32,7 +32,7 @@ module Hamli
     INTERPOLATING_FILTERS = %w[cdata coffee coffeescript css escaped javascript less markdown plain preserve sass scss].freeze
 
     def call(text)
-      @source = Source.new(text)
+      @source = Source.new(text.valid_encoding? ? text : text.b)
       @errors = []
       @scanner = StringScanner.new(@source.text)
       @bodies = []
@@ -41,12 +41,26 @@ module Hamli
       @unit = nil
       @tabs = nil
       @previous = nil
-      parse_line until @scanner.eos?
+      if text.valid_encoding?
+        parse_line until @scanner.eos?
+      else
+        report_invalid_encoding(text)
+      end
       @bodies.each(&:freeze)
       Result.new(root, @errors)
     end
 
     private
+
+    def report_invalid_encoding(text)
+      offset = 0
+      text.each_char do |character|
+        break unless character.valid_encoding?
+
+        offset += character.bytesize
+      end
+      @errors << Diagnostic.new(location(offset, offset + 1), "invalid #{text.encoding} character")
+    end
 
     def new_body
       body = []
@@ -82,9 +96,9 @@ module Hamli
                     parent.body << parse_filter(flat_location(start, indent), name)
                     nil
                   elsif @scanner.skip(%r{/[^\r\n]*})
-                    comment = HtmlCommentNode.new(location(start, @scanner.pos), new_body)
+                    comment = parse_comment(start)
                     parent.body << comment
-                    comment
+                    comment if comment.slice.match?(%r{\A/(?:\s*|!?\[.*\])\z})
                   elsif @scanner.skip(/!!![^\r\n]*/)
                     parent.body << DoctypeNode.new(location(start, @scanner.pos))
                     nil
@@ -139,9 +153,15 @@ module Hamli
     end
 
     def parse_content(parent, start)
+      error_count = @errors.size
       tag = parse_tag(start)
       if tag
         parent.body << tag
+        if @errors.size > error_count
+          @scanner.skip(/[^\r\n]*/)
+          return
+        end
+
         if tag.self_closing_location
           @scanner.skip(/[ \t]*/)
           return if @scanner.match?(/[\r\n]|\z/)
@@ -213,6 +233,16 @@ module Hamli
       return true if body.start_with?('%', ':', '.')
 
       body.empty? || body.start_with?("\t")
+    end
+
+    def parse_comment(start)
+      span = location(start, @scanner.pos)
+      text = span.slice
+      content = if text.include?('#{')
+                  first = start + text[%r{\A/[ \t]*}].bytesize
+                  InterpolatedTextNode.new(location(first, @scanner.pos), interpolations(text, start).freeze)
+                end
+      HtmlCommentNode.new(span, new_body, content)
     end
 
     def parse_filter(span, name)
@@ -335,7 +365,7 @@ module Hamli
           @scanner.pos = start + length
           return HashAttributesNode.new(location(start, @scanner.pos))
         end
-        return if limit == text.bytesize
+        return Diagnostic.new(location(start, start + 1), 'unclosed attribute hash') if limit == text.bytesize
 
         # Expand the input geometrically for long multiline expressions.
         additional_lines.times do
@@ -360,8 +390,9 @@ module Hamli
         attributes << attribute
       end
 
+      position = @scanner.pos
       @scanner.pos = start
-      nil
+      Diagnostic.new(location(position, position), 'invalid attribute list')
     end
 
     def parse_html_attribute
@@ -433,6 +464,10 @@ module Hamli
                 elsif !reference && @scanner.match?(/\[/)
                   reference = parse_object_reference
                 end
+        if group.is_a?(Diagnostic)
+          @errors << group
+          break
+        end
         break unless group
 
         attributes << group

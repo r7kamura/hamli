@@ -5,6 +5,7 @@ require 'temple'
 require 'erb'
 require 'erb/escape'
 require_relative 'compiler'
+require_relative 'template_error'
 
 module Hamli
   class Engine
@@ -18,10 +19,7 @@ module Hamli
       source = source.dup.force_encoding(Encoding::UTF_8) if source.encoding == Encoding::BINARY
       source = source.delete_prefix("\uFEFF") if source.encoding == Encoding::UTF_8
       result = Hamli.parse(source)
-      unless result.success?
-        error = result.errors.first
-        raise ArgumentError, "Line #{error.location.start_line}: #{error.message}"
-      end
+      raise TemplateError, result.errors.first unless result.success?
 
       expression = Compiler.new(@options).call(result.value)
       generator.new(@options.slice(:buffer, :save_buffer)).call(expression)

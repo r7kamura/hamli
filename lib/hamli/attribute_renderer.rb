@@ -8,6 +8,10 @@ module Hamli
       @xhtml = xhtml
     end
 
+    def self.valid_name?(name)
+      name.match?(/\A#?[-:@.\w]+\z/)
+    end
+
     def self.reference(object, prefix = nil)
       return {} unless object
 
@@ -24,6 +28,8 @@ module Hamli
     def render(*groups)
       attributes = {}
       groups.each do |group|
+        raise ArgumentError, 'Expected attributes, got nil' if group.nil?
+
         group.each do |key, value|
           name = key.to_s
           attributes[name] = merge(name, attributes[name], value)
@@ -60,7 +66,7 @@ module Hamli
     end
 
     def format_attribute(name, value)
-      raise ArgumentError, 'Invalid attribute name' unless name.match?(/\A[-:@.\w]+\z/)
+      raise ArgumentError, 'Invalid attribute name' unless self.class.valid_name?(name)
 
       if Attributes.special?(name)
         return nested_attributes(name, value) if value.is_a?(Hash)

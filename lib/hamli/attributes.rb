@@ -107,11 +107,13 @@ module Hamli
     end
 
     def hash_argument(node)
-      parsed = Prism.parse(node.slice)
+      source = node.slice
+      source = source.gsub(/\n[ \t]+/, "\n") if source.include?("\n")
+      parsed = Prism.parse(source)
       hash = parsed.value.statements.body.first
-      unless parsed.success? && hash.is_a?(Prism::HashNode) && !node.slice.include?("\n")
+      unless parsed.success? && hash.is_a?(Prism::HashNode) && !source.include?("\n")
         @fields = nil
-        return parsed.success? ? node.slice : "*[#{node.content_location.slice}]"
+        return parsed.success? ? source : "*[#{source[1...-1]}]"
       end
 
       names = hash.elements.filter_map { |pair| pair.key.unescaped if literal_pair?(pair) }
@@ -155,7 +157,7 @@ module Hamli
     def record(name, value, node = nil)
       return unless @fields
 
-      if !name.match?(/\A[-:@.\w]+\z/) || @fields.key?(name) || @constants.key?(name) ||
+      if !AttributeRenderer.valid_name?(name) || @fields.key?(name) || @constants.key?(name) ||
          value.empty? || value.include?("\n")
         @fields = nil
       elsif node.is_a?(Prism::StringNode) && node.unescaped.valid_encoding? && node.unescaped.encoding == Encoding::UTF_8
