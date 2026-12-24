@@ -325,6 +325,21 @@ RSpec.describe Hamli::Parser do
       end
     end
 
+    context 'with whitespace removal markers' do
+      let(:source) do
+        <<~HAML
+          %p<>
+            = a
+        HAML
+      end
+
+      it 'returns expected S-expression' do
+        is_expected.to eq(
+          [:multi, [:html, :tag, 'p', %i[html attrs], [:multi, [:newline], [:hamli, :position, 9, 10, [:hamli, :output, false, 'a', [:multi, [:newline]]]]]]]
+        )
+      end
+    end
+
     context 'with HTML comment' do
       let(:source) do
         <<~HAML

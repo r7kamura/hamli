@@ -138,18 +138,16 @@ module Hamli
       attributes = parse_attributes
       tag = [:html, :tag, tag_name, attributes]
       @stacks.last << tag
+      @scanner.skip(/[<>]*/)
 
       if @scanner.scan(/[ \t]*$/)
         content = [:multi]
         tag << content
         @stacks << content
-      elsif @scanner.skip(/[<>]*[&!]?==[ \t]*/)
+      elsif @scanner.skip(/[&!]?==[ \t]*/)
         tag << [:hamli, :text, parse_text_block]
-      elsif @scanner.scan(/([<>]*)([&!]?)[=~]/)
-        escaped = @scanner[2] == '&'
-        # white_space_marker = @scanner[1]
-        # without_outer_white_space = white_space_marker.include?('>') # TODO
-        # without_inner_white_space = white_space_marker.include?('<') # TODO
+      elsif @scanner.scan(/([&!]?)[=~]/)
+        escaped = @scanner[1] == '&'
         @scanner.skip(/[ \t]+/)
         begin_ = @scanner.charpos
         content = parse_broken_lines
