@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require_relative 'attributes'
+require_relative 'doctype'
+require_relative 'generator'
 
 module Hamli
   class Compiler
@@ -15,9 +17,9 @@ module Hamli
 
     def call(document)
       @line = 1
-      @instructions = [:multi]
+      @generator = Generator.new(**@options.slice(:rails, :buffer, :save_buffer))
       visit_body(document.body)
-      @instructions
+      @generator.finish
     end
 
     private
@@ -26,7 +28,7 @@ module Hamli
       trim_until = -1
       nodes.each_with_index do |node, index|
         if node.is_a?(ControlNode)
-          trim if trim_before?(node)
+          @generator.trim if trim_before?(node)
           if index > trim_until
             last = index
             last += 1 while continuation?(nodes[last + 1])
@@ -71,8 +73,7 @@ module Hamli
       if type.empty? || (format != :xhtml && type.match?(/\A[\d.]+\z/))
         type = %i[html4 xhtml].include?(format) ? 'transitional' : 'html'
       end
-      html = Temple::HTML::Fast.new(format: format == :xhtml ? :xhtml : :html, attr_quote: "'")
-      literal(html.call([:html, :doctype, type]).last)
+      literal(Doctype.render(type, format))
       literal("\n")
     end
 
@@ -150,15 +151,10 @@ module Hamli
       literal(node.name == 'preserve' ? '&#x000A;' : "\n")
     end
 
-    def trim
-      instruction = @instructions.last
-      instruction.last.rstrip! if instruction.is_a?(Array) && instruction.first == :static
-    end
-
     def tag(node)
       control = node.whitespace_control_location&.slice.to_s
       outer = @remove_whitespace || control.include?('>')
-      trim if outer
+      @generator.trim if outer
       element(node, @remove_whitespace || control.include?('<') || %w[pre textarea code].include?(node.name))
       literal("\n") unless outer
     end
@@ -186,7 +182,7 @@ module Hamli
         @compact = compact
         literal("\n") unless compact
         visit_body(node.body)
-        trim if compact
+        @generator.trim if compact
         @compact = previous
       end
     end
@@ -202,11 +198,11 @@ module Hamli
       else
         visit_body(node.body)
       end
-      trim if trim_after || (@compact && !node.body.empty? && (!following || continuation?(following)))
+      @generator.trim if trim_after || (@compact && !node.body.empty? && (!following || continuation?(following)))
       return if continuation?(following)
       return if node.body.empty? && !continuation?(node)
 
-      @instructions << [:code, 'end']
+      @generator.append_code('end')
     end
 
     def continuation?(node)
@@ -218,7 +214,7 @@ module Hamli
       variable = "_hamli_block_#{node.location.start_offset}"
       emit(:code, "#{variable} = #{node.ruby_source}")
       visit_body(node.body)
-      @instructions << [:code, 'end']
+      @generator.append_code('end')
       expression(variable, escape: escape_output?(node.operator_location.slice), line: @line)
     end
 
@@ -253,20 +249,16 @@ module Hamli
 
     def emit(type, source, line: @location.start_line)
       if line > @line
-        @instructions << [:code, "\n" * (line - @line)]
+        @generator.append_code("\n" * (line - @line))
         @line = line
       end
       source = "#{source}\n" if type == :code && source.include?('#')
-      @instructions << [type, source]
+      type == :code ? @generator.append_code(source) : @generator.append_dynamic(source)
       @line += source.count("\n")
     end
 
     def literal(text)
-      if @instructions.last.is_a?(Array) && @instructions.last.first == :static
-        @instructions.last.last << text
-      else
-        @instructions << [:static, text.dup]
-      end
+      @generator.append_static(text)
     end
 
     def unsupported(node)

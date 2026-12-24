@@ -1,0 +1,51 @@
+# frozen_string_literal: true
+
+module Hamli
+  class Generator
+    def initialize(rails: false, buffer: nil, save_buffer: false)
+      @buffer = buffer || (rails ? '@output_buffer' : '_buf')
+      @save_buffer = save_buffer
+      @prefix = rails ? "#{@buffer}.safe_concat(" : "#{@buffer} << ("
+      @source = +''
+      @pending = +''
+      @source << "begin; _hamli_saved_buffer = #{@buffer} if defined?(#{@buffer}); " if save_buffer
+      @source << @buffer << ' = '
+      @source << 'output_buffer || ' if rails && @buffer == '@output_buffer'
+      @source << (rails ? 'ActionView::OutputBuffer.new; ' : "''.dup; ")
+    end
+
+    def append_static(text)
+      @pending << text
+    end
+
+    def trim
+      @pending.rstrip!
+    end
+
+    def append_dynamic(expression)
+      flush
+      @source << @prefix << '(' << expression << ').to_s); '
+    end
+
+    def append_code(code)
+      flush
+      @source << code << '; '
+    end
+
+    def finish
+      flush
+      @source << @buffer
+      @source << "; ensure; #{@buffer} = _hamli_saved_buffer; end" if @save_buffer
+      @source
+    end
+
+    private
+
+    def flush
+      return if @pending.empty?
+
+      @source << @prefix << @pending.inspect << '.freeze); '
+      @pending.clear
+    end
+  end
+end

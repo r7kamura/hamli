@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require 'hamli'
-require 'temple'
 require 'erb'
 require 'erb/escape'
 require_relative 'compiler'
@@ -18,17 +17,10 @@ module Hamli
 
       source = source.dup.force_encoding(Encoding::UTF_8) if source.encoding == Encoding::BINARY
       source = source.delete_prefix("\uFEFF") if source.encoding == Encoding::UTF_8
-      result = Hamli.parse(source)
-      raise TemplateError, result.errors.first unless result.success?
+      parse_result = Hamli.parse(source)
+      raise TemplateError, parse_result.errors.first unless parse_result.success?
 
-      expression = Compiler.new(@options).call(result.value)
-      generator.new(@options.slice(:buffer, :save_buffer)).call(expression)
-    end
-
-    private
-
-    def generator
-      @options.fetch(:generator, Temple::Generators::StringBuffer)
+      Compiler.new(@options).call(parse_result.value)
     end
   end
 

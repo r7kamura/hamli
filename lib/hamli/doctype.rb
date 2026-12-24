@@ -1,0 +1,37 @@
+# frozen_string_literal: true
+
+module Hamli
+  module Doctype
+    HTML = {
+      'strict' => ['HTML 4.01', 'html4/strict'],
+      'frameset' => ['HTML 4.01 Frameset', 'html4/frameset'],
+      'transitional' => ['HTML 4.01 Transitional', 'html4/loose']
+    }.freeze
+
+    XHTML = {
+      'strict' => ['XHTML 1.0 Strict', 'xhtml1/DTD/xhtml1-strict'],
+      'frameset' => ['XHTML 1.0 Frameset', 'xhtml1/DTD/xhtml1-frameset'],
+      'transitional' => ['XHTML 1.0 Transitional', 'xhtml1/DTD/xhtml1-transitional'],
+      'basic' => ['XHTML Basic 1.1', 'xhtml-basic/xhtml-basic11'],
+      '1.1' => ['XHTML 1.1', 'xhtml11/DTD/xhtml11']
+    }.freeze
+
+    def self.render(type, format)
+      return '<!DOCTYPE html>' if %w[html 5].include?(type)
+      return "<?xml version='1.0' encoding='#{type.split[1] || 'utf-8'}' ?>" if type.match?(/\Axml(?:\s|\z)/)
+
+      if format == :xhtml
+        case type
+        when 'mobile'
+          return '<!DOCTYPE html PUBLIC "-//WAPFORUM//DTD XHTML Mobile 1.2//EN" "http://www.openmobilealliance.org/tech/DTD/xhtml-mobile12.dtd">'
+        when 'svg'
+          return '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">'
+        end
+      end
+
+      definitions = format == :xhtml ? XHTML : HTML
+      name, path = definitions.fetch(type) { raise ArgumentError, "Invalid doctype #{type}" }
+      %(<!DOCTYPE html PUBLIC "-//W3C//DTD #{name}//EN" "http://www.w3.org/TR/#{path}.dtd">)
+    end
+  end
+end

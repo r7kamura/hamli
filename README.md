@@ -48,8 +48,8 @@ The parser does not validate all Haml and Ruby syntax.
 
 ## Experimental compiler
 
-To generate Ruby from trusted templates, add `temple` (~> 0.10.7) and
-`erb` (>= 4.0) to your Gemfile. Parsing alone needs neither dependency.
+To generate Ruby from trusted templates, add `erb` (>= 4.0) to your Gemfile.
+Parsing alone does not require `erb`.
 
 ```ruby
 require 'hamli/engine'

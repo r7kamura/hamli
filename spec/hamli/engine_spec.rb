@@ -105,6 +105,28 @@ RSpec.describe Hamli::Engine do
     expect { render('%div{attributes}', attributes: nil) }.to raise_error(ArgumentError, /attributes/)
   end
 
+  it 'restores a custom Tilt buffer when rendering fails' do
+    scope = Object.new
+    scope.instance_variable_set(:@buffer, 'original')
+    template = Hamli::Template.new(outvar: '@buffer') { "- raise 'failed'" }
+
+    expect { template.render(scope) }.to raise_error(RuntimeError, 'failed')
+    expect(scope.instance_variable_get(:@buffer)).to eq('original')
+  end
+
+  it 'writes escaped text to the Rails output buffer' do
+    buffer = +''
+    buffer.define_singleton_method(:safe_concat) { |value| self << value }
+    template = Hamli::Template.new(rails: true) { '%p= name' }
+
+    expect(template.render(Object.new, output_buffer: buffer, name: '<&')).to be(buffer)
+    expect(buffer).to eq("<p>&lt;&amp;</p>\n")
+  end
+
+  it 'renders an HTML5 doctype' do
+    expect(render('!!! 5')).to eq("<!DOCTYPE html>\n")
+  end
+
   it 'supports the Tilt extension' do
     expect(Tilt['hamli']).to eq(Hamli::Template)
   end

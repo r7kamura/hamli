@@ -76,7 +76,6 @@ DEPENDENCIES
   rspec (~> 3.0)
   rubocop
   rubocop-rspec
-  temple (~> 0.10.7)
   tilt
 
 BUNDLED WITH
