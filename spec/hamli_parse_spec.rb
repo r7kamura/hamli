@@ -61,6 +61,25 @@ RSpec.describe Hamli, '.parse' do
     expect(tag.body.first.slice).to eq('value')
   end
 
+  [['(disabled)', '{ title: title }'], ['{ title: title }', '(disabled)']].each do |groups|
+    it "keeps mixed attributes in source order for #{groups.join}" do
+      source = "%p.notice#{groups.join}>=title"
+      result = described_class.parse(source)
+      expect(result.errors).to be_empty
+      tag = result.value.body.first
+      expect(tag.attributes.map(&:slice)).to eq(['.notice', *groups])
+      expect(tag.whitespace_control_location.slice).to eq('>')
+      expect(ExpressionRanges.prototype(result.value)).to eq(ExpressionRanges.haml(Haml::Parser.new({}).call(source)))
+      expect(Hamli::Linter.new.call(source).corrected).to eq(source.sub('=title', '= title'))
+    end
+  end
+
+  it 'disables edits when the second attribute group is incomplete' do
+    source = "%p(disabled){ title: title\n%h2=title"
+    expect(described_class.parse(source).errors).not_to be_empty
+    expect(Hamli::Linter.new.call(source).corrected).to eq(source)
+  end
+
   it 'disables edits on incomplete HTML attributes' do
     source = "%p(title=\"broken)\n%h2=title"
     report = Hamli::Linter.new.call(source)

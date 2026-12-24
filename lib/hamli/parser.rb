@@ -303,6 +303,18 @@ module Hamli
       false
     end
 
+    def parse_attribute_groups(attributes)
+      if @scanner.match?(/\{/)
+        first = parse_hash_attributes
+        second = parse_html_attributes if first && @scanner.match?(/\(/)
+      elsif @scanner.match?(/\(/)
+        first = parse_html_attributes
+        second = parse_hash_attributes if first && @scanner.match?(/\{/)
+      end
+      attributes << first if first
+      attributes << second if second
+    end
+
     def parse_tag(start)
       name = @scanner[1] if @scanner.skip(/%([\w:-]+)/)
       return unless name || @scanner.match?(/[.#][\w-]/)
@@ -312,12 +324,7 @@ module Hamli
         attributes << AttributeNode.new(location(@scanner.pos - @scanner.matched_size, @scanner.pos),
                                         @scanner[1] == '.' ? :class : :id, @scanner[2])
       end
-      group = if @scanner.match?(/\{/)
-                parse_hash_attributes
-              elsif @scanner.match?(/\(/)
-                parse_html_attributes
-              end
-      attributes << group if group
+      parse_attribute_groups(attributes)
       whitespace_control = location(@scanner.pos - @scanner.matched_size, @scanner.pos) if @scanner.skip(/<>|><|[<>]/)
       slash = location(@scanner.pos - 1, @scanner.pos) if @scanner.skip(%r{/})
       TagNode.new(location(start, @scanner.pos), name || 'div', attributes, [], slash, whitespace_control)
