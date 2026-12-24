@@ -42,17 +42,20 @@ and Ruby version. These measurements exclude compilation and rendering.
 
 Load the prototype explicitly with `require 'hamli'` and call
 `Hamli.parse(text)`. Check `result.success?` before using `result.value`.
-Errors include a location and leave a partial tree. Only indentation, simple
-tags, class/id shortcuts, hash-style attributes, explicit self-closing tags, silent comments, doctypes,
-text and Ruby output/control scripts are in scope. Scripts support comma and
-pipe continuations and interpolation in Ruby strings. Interpolation in Haml
-text is still unsupported.
+Errors include a location and leave a partial tree. The parser supports indentation,
+shorthand tags, whitespace control, explicit self-closing tags, comments, doctypes,
+filters and Ruby scripts. Scripts support comma and pipe continuations.
 This is not a validator. A successful parse does not guarantee Haml compatibility.
 
-A tag's `attributes` include shorthand nodes and an optional `HashAttributesNode`.
-Its `slice` includes the braces and `content_location.slice` returns their contents.
-Hamli uses `Prism.lex` to locate the closing brace without evaluating or validating
-the Ruby expressions inside. HTML-style attributes in parentheses remain unsupported.
+- Output nodes retain the original marker (e.g. !=, &= or ~) in operator_location.
+- InterpolatedTextNode retains the text and contains InterpolationNode children.
+  Use content_location to select the Ruby inside each pair of interpolation delimiters.
+- FilterNode and HamlCommentNode retain the entire block as opaque source.
+  HtmlCommentNode can have nested Haml children.
+- Tag attributes include shorthand nodes and an optional HashAttributesNode or
+  HtmlAttributesNode. A group spans its delimiters and content_location selects
+  the interior. Individual keys and values are not parsed into separate nodes.
+  Prism.lex locates Ruby boundaries without evaluating the expressions.
 
 Locations refer to the original input, including CRLF. A tag spans its header
 and an expression spans the Ruby after the marker. On script nodes, `slice`

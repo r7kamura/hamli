@@ -45,7 +45,7 @@ module Hamli
         return unless marker.end_offset == node.content_location.start_offset
         return if node.slice.start_with?("\t")
 
-        Finding.new('script-space-after', marker, '= ', nil)
+        Finding.new('script-space-after', marker, "#{marker.slice} ", nil)
       end
     end
 
@@ -101,7 +101,7 @@ module Hamli
             @findings << @duplicates.check(ids.first) if unconditional
           end
           visit(node, unconditional)
-        when ControlNode, OutputNode
+        when HtmlCommentNode, ControlNode, OutputNode
           visit(node, false)
         end
       end

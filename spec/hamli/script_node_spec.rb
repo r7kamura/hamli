@@ -49,7 +49,7 @@ RSpec.describe Hamli::ScriptNode do
     expect(report.corrected).to eq("=foo,\n")
   end
 
-  it 'keeps interpolation in Haml text unsupported' do
-    expect(Hamli.parse('%p Hello #{name}')).not_to be_success
+  it 'reports incomplete interpolation in Haml text' do
+    expect(Hamli.parse('%p Hello #{name')).not_to be_success
   end
 end

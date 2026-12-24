@@ -102,17 +102,30 @@ module Hamli
   class HamlCommentNode < Node
   end
 
+  class FilterNode < Node
+    attr_reader :name
+
+    def initialize(location, name)
+      super(location)
+      @name = name
+    end
+  end
+
+  class HtmlCommentNode < ContainerNode
+  end
+
   class DoctypeNode < Node
   end
 
   class TagNode < ContainerNode
-    attr_reader :name, :attributes, :self_closing_location
+    attr_reader :name, :attributes, :self_closing_location, :whitespace_control_location
 
-    def initialize(location, name, attributes, body, self_closing_location)
+    def initialize(location, name, attributes, body, self_closing_location, whitespace_control_location)
       super(location, body)
       @name = name
       @attributes = attributes
       @self_closing_location = self_closing_location
+      @whitespace_control_location = whitespace_control_location
     end
 
     def self_closing?
@@ -144,10 +157,16 @@ module Hamli
     end
   end
 
-  class HashAttributesNode < Node
+  class AttributesGroupNode < Node
     def content_location
       Location.new(location.source, location.start_offset + 1, location.end_offset - 1)
     end
+  end
+
+  class HashAttributesNode < AttributesGroupNode
+  end
+
+  class HtmlAttributesNode < AttributesGroupNode
   end
 
   class AttributeNode < Node
@@ -163,9 +182,10 @@ module Hamli
   class ScriptNode < ContainerNode
     alias content_location location
 
-    def initialize(location, body, operator_offset, joined_source)
+    def initialize(location, body, operator_offset, operator_length, joined_source)
       super(location, body)
       @operator_offset = operator_offset
+      @operator_length = operator_length
       @joined_source = joined_source&.freeze
     end
 
@@ -174,7 +194,7 @@ module Hamli
     end
 
     def operator_location
-      Location.new(location.source, @operator_offset, @operator_offset + 1)
+      Location.new(location.source, @operator_offset, @operator_offset + @operator_length)
     end
   end
 
@@ -182,6 +202,15 @@ module Hamli
   end
 
   class ControlNode < ScriptNode
+  end
+
+  class InterpolatedTextNode < ContainerNode
+  end
+
+  class InterpolationNode < Node
+    def content_location
+      Location.new(location.source, location.start_offset + 2, location.end_offset - 1)
+    end
   end
 
   class TextNode < Node

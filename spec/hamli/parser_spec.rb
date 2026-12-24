@@ -30,8 +30,8 @@ RSpec.describe Hamli::Parser do
     expect(Hamli::Location.new(location.source, 11, 14).start_column).to eq(9)
   end
 
-  it 'reports unsupported attributes and continues on the following line' do
-    partial = Hamli.parse("%p(title=title) hi\n= name")
+  it 'reports incomplete attributes and continues on the following line' do
+    partial = Hamli.parse("%p(title=\n= name")
     expect(partial).not_to be_success
     expect(partial.errors.first.location.start_line).to eq(1)
     expect(partial.value.children.last.location.slice).to eq('name')
@@ -78,10 +78,10 @@ RSpec.describe Hamli::Parser do
   end
 
   it 'preserves doctype spelling without swallowing other output syntax' do
-    result = Hamli.parse("!!! XML\n!!! 5\n!= html")
+    result = Hamli.parse("!!! XML\n!!! 5\n!=")
     expect(result.value.body.map(&:class)).to eq([Hamli::DoctypeNode, Hamli::DoctypeNode])
     expect(result.value.body.map(&:slice)).to eq(['!!! XML', '!!! 5'])
-    expect(result.errors.map { |error| error.location.slice }).to eq(['!= html'])
+    expect(result.errors.map { |error| error.location.slice }).to eq(['!='])
   end
 
   it 'distinguishes explicit self-closing tags and records the slash separately' do

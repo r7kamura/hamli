@@ -39,7 +39,16 @@ module Hamli
       end
 
       @previous = if @scanner.skip(/-#[^\r\n]*/)
-                    parse_comment(parent, start, indent)
+                    parent.body << HamlCommentNode.new(flat_location(start, indent))
+                    nil
+                  elsif @scanner.skip(/:(\w+)[ \t]*(?=\r|\n|\z)/)
+                    name = @scanner[1]
+                    parent.body << FilterNode.new(flat_location(start, indent), name)
+                    nil
+                  elsif @scanner.skip(%r{/[^\r\n]*})
+                    comment = HtmlCommentNode.new(location(start, @scanner.pos), [])
+                    parent.body << comment
+                    comment
                   elsif @scanner.skip(/!!![^\r\n]*/)
                     parent.body << DoctypeNode.new(location(start, @scanner.pos))
                     nil
@@ -49,8 +58,8 @@ module Hamli
       @scanner.skip(/\r?\n|\r/)
     end
 
-    # Treat the entire silent block as text. Its contents may not be valid Haml.
-    def parse_comment(parent, start, indent)
+    # Treat the entire filter or silent block as text. Its contents may not be valid Haml.
+    def flat_location(start, indent)
       finish = @scanner.pos
       while @scanner.skip(/\r?\n|\r/)
         spaces = @scanner.skip(/ */)
@@ -65,8 +74,7 @@ module Hamli
         finish = @scanner.pos
       end
       @scanner.pos = finish
-      parent.body << HamlCommentNode.new(location(start, finish))
-      nil
+      location(start, finish)
     end
 
     def parent_at(indent)
@@ -102,20 +110,21 @@ module Hamli
         return tag if @scanner.match?(/\r?\n|\r|\z/)
 
         spaced = @scanner.skip(/ +/)
+        return tag if spaced && @scanner.match?(/[\r\n]|\z/)
       end
       operator_offset = @scanner.pos
-      marker = @scanner.scan(tag ? /=/ : /[=-]/) unless spaced
+      marker = @scanner.scan(tag ? /[!&]?[=~]/ : /[!&]?[=~]|-/) unless spaced
       @scanner.skip(/ +/) if marker
       first = @scanner.pos
       @scanner.skip(/[^\r\n]*/)
       last = @scanner.pos
       if marker && first == last
-        @errors << Diagnostic.new(location(operator_offset, operator_offset + 1), 'expected Ruby expression')
+        @errors << Diagnostic.new(location(operator_offset, operator_offset + marker.bytesize), 'expected Ruby expression')
         return
       end
 
       body = @scanner.matched
-      if unsupported?(body, marker) || (tag && !spaced && !marker)
+      if unsupported?(body, marker) || (tag && !spaced && !marker) || (!tag && !marker && body.start_with?('%', ':'))
         @errors << Diagnostic.new(location(operator_offset, last), 'unsupported syntax')
         return
       end
@@ -124,20 +133,45 @@ module Hamli
         body.rstrip!
         joined = continue_script(body) if body.end_with?(',', ' |')
         span = location(first, @scanner.pos)
-        node = (marker == '=' ? OutputNode : ControlNode).new(span, [], operator_offset, joined)
+        node = (marker == '-' ? ControlNode : OutputNode).new(span, [], operator_offset, marker.bytesize, joined)
         parent.body << node
         node
       else
-        parent.body << TextNode.new(location(first, last))
+        parent.body << parse_text(body, first, last)
         nil
       end
     end
 
     def unsupported?(body, marker)
       return body.start_with?('=', '#') if marker
-      return true if body.empty? || body.include?('#{')
 
-      body.match?(%r{\A[!%&~:/\\\t<>]})
+      body.empty? || body.start_with?("\t")
+    end
+
+    def parse_text(text, first, last)
+      span = location(first, last)
+      return TextNode.new(span) unless text.include?('#{')
+
+      parts = []
+      offset = 0
+      while (opening = text.byteindex('#{', offset))
+        slashes = 0
+        slashes += 1 while opening > slashes && text.getbyte(opening - slashes - 1) == 92
+        if slashes.odd?
+          offset = opening + 2
+          next
+        end
+
+        length = closing_brace_end(text.byteslice((opening + 1)..))
+        unless length
+          @errors << Diagnostic.new(location(first + opening, last), 'unclosed interpolation')
+          break
+        end
+
+        offset = opening + 1 + length
+        parts << InterpolationNode.new(location(first + opening, first + offset))
+      end
+      InterpolatedTextNode.new(span, parts)
     end
 
     # A comma consumes the next nonblank line. A pipe only joins other
@@ -194,7 +228,7 @@ module Hamli
 
     # Haml accepts arguments such as { defaults, title: title }. Lex them
     # as a call, counting the original opening brace separately.
-    def hash_attributes_end(fragment)
+    def closing_brace_end(fragment)
       depth = 1
       Prism.lex(fragment.sub('{', 'a(')).value.each do |token,|
         case token.type
@@ -215,7 +249,7 @@ module Hamli
       additional_lines = 1
       limit = text.byteindex("\n", start) || text.bytesize
       loop do
-        length = hash_attributes_end(text.byteslice(start...limit))
+        length = closing_brace_end(text.byteslice(start...limit))
         if length
           @scanner.pos = start + length
           return HashAttributesNode.new(location(start, @scanner.pos))
@@ -231,6 +265,44 @@ module Hamli
       end
     end
 
+    def parse_html_attributes
+      start = @scanner.pos
+      @scanner.skip(/\(/)
+      loop do
+        @scanner.skip(/\s*/)
+        return HtmlAttributesNode.new(location(start, @scanner.pos)) if @scanner.skip(/\)/)
+        break unless @scanner.skip(/[-:@#\w.]+/)
+        next unless @scanner.skip(/\s*=\s*/)
+
+        quote = @scanner.scan(/['"]/)
+        break unless quote ? consume_attribute_string?(quote) : @scanner.skip(/(?:@@?|\$)?\w+/)
+      end
+
+      @scanner.pos = start
+      nil
+    end
+
+    def consume_attribute_string?(quote)
+      until @scanner.eos?
+        if (delimiter = @scanner.scan(/['"]/))
+          return true if delimiter == quote
+
+          next
+        end
+        next if @scanner.skip(/\\./)
+
+        if @scanner.skip(/#(?=\{)/)
+          length = closing_brace_end(@scanner.check(/[^\r\n]*/))
+          return false unless length
+
+          @scanner.pos += length
+        elsif !@scanner.skip(/[^'"\r\n\\#]+|#/)
+          return false
+        end
+      end
+      false
+    end
+
     def parse_tag(start)
       name = @scanner[1] if @scanner.skip(/%([\w:-]+)/)
       return unless name || @scanner.match?(/[.#][\w-]/)
@@ -240,12 +312,15 @@ module Hamli
         attributes << AttributeNode.new(location(@scanner.pos - @scanner.matched_size, @scanner.pos),
                                         @scanner[1] == '.' ? :class : :id, @scanner[2])
       end
-      if @scanner.match?(/\{/)
-        group = parse_hash_attributes
-        attributes << group if group
-      end
+      group = if @scanner.match?(/\{/)
+                parse_hash_attributes
+              elsif @scanner.match?(/\(/)
+                parse_html_attributes
+              end
+      attributes << group if group
+      whitespace_control = location(@scanner.pos - @scanner.matched_size, @scanner.pos) if @scanner.skip(/<>|><|[<>]/)
       slash = location(@scanner.pos - 1, @scanner.pos) if @scanner.skip(%r{/})
-      TagNode.new(location(start, @scanner.pos), name || 'div', attributes, [], slash)
+      TagNode.new(location(start, @scanner.pos), name || 'div', attributes, [], slash, whitespace_control)
     end
   end
 end
