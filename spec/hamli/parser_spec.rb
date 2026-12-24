@@ -368,6 +368,14 @@ RSpec.describe Hamli::Parser do
       end
     end
 
+    context 'with malformed indentation' do
+      let(:source) { "%p\n    a\n  b\n" }
+
+      it 'raises an error with its position' do
+        expect { subject }.to raise_error(an_object_having_attributes(line_number: 3, column: 3))
+      end
+    end
+
     context 'with HTML comment' do
       let(:source) do
         <<~HAML
