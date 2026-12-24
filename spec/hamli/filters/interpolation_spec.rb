@@ -11,6 +11,12 @@ RSpec.describe Hamli::Filters::Interpolation do
       )
     end
 
+    it 'keeps the body of a Ruby filter as is' do
+      node = [:hamli, :filter, 'ruby', [:hamli, :interpolate, 8, 14, '"#{a}"']]
+
+      expect(described_class.new.call(node)).to eq(node)
+    end
+
     %i[control output].each do |type|
       it "compiles interpolations nested in #{type} lines" do
         result = described_class.new.call([:hamli, type, false, 'foo do', [:hamli, :interpolate, 11, 15, '#{a}']])

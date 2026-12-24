@@ -34,6 +34,8 @@ module Hamli
         parse_tag_line
       elsif @scanner.match?(/\.|#(?![{@$])/)
         parse_div_line
+      elsif @scanner.match?(/:\w+[ \t]*$/)
+        parse_filter
       elsif @scanner.match?(%r{/\[})
         parse_html_conditional_comment_line
       elsif @scanner.match?(%r{/})
@@ -380,6 +382,17 @@ module Hamli
         @scanner.scan(/[^\r\n]*/)
         parse_line_ending
       end
+    end
+
+    # Parse filter part.
+    #   e.g. :javascript
+    #        ^^^^^^^^^^^
+    def parse_filter
+      @scanner.pos += 1
+      name = @scanner.scan(/\w+/)
+      @scanner.skip(/[ \t]*/)
+      @stacks.last << [:hamli, :filter, name, parse_text_block]
+      parse_line_ending
     end
 
     # Parse text block part.
