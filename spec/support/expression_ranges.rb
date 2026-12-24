@@ -24,6 +24,6 @@ module ExpressionRanges
   end
 
   def prototype(node)
-    node.each_descendant(type: Hamli::ScriptNode).map(&:slice)
+    node.each_descendant(type: Hamli::ScriptNode).map(&:ruby_source)
   end
 end

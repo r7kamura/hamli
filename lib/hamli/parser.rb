@@ -113,27 +113,82 @@ module Hamli
         return
       end
 
-      if unsupported?(@scanner.matched, marker) || (tag && !spaced && !marker)
+      body = @scanner.matched
+      if unsupported?(body, marker) || (tag && !spaced && !marker)
         @errors << Diagnostic.new(location(operator_offset, last), 'unsupported syntax')
         return
       end
 
-      span = location(first, last)
       if marker
-        node = (marker == '=' ? OutputNode : ControlNode).new(span, [], operator_offset)
+        body.rstrip!
+        joined = continue_script(body) if body.end_with?(',', ' |')
+        span = location(first, @scanner.pos)
+        node = (marker == '=' ? OutputNode : ControlNode).new(span, [], operator_offset, joined)
         parent.body << node
         node
       else
-        parent.body << TextNode.new(span)
+        parent.body << TextNode.new(location(first, last))
         nil
       end
     end
 
     def unsupported?(body, marker)
+      return body.start_with?('=', '#') if marker
       return true if body.empty? || body.include?('#{')
-      return body.end_with?(',', ' |') || body.start_with?('=', '#') if marker
 
       body.match?(%r{\A[!%&~:/\\\t<>]})
+    end
+
+    # A comma consumes the next nonblank line. A pipe only joins other
+    # pipe-terminated lines. Leave the next Haml sibling for the outer parser.
+    def continue_script(line)
+      return unless pipe?(line) || comma?(line)
+
+      code = +''
+      loop do
+        if pipe?(line)
+          code << line.chop
+          following = next_script_line(pipe_only: true)
+          if following
+            line = following
+            next
+          end
+          code.rstrip!
+          break unless comma?(code)
+        else
+          code << line
+          break unless comma?(line)
+        end
+
+        line = next_script_line
+        unless line
+          @errors << Diagnostic.new(location(@scanner.pos, @scanner.pos), 'expected Ruby continuation')
+          break
+        end
+        code << ' '
+      end
+      code
+    end
+
+    def next_script_line(pipe_only: false)
+      position = @scanner.pos
+      while @scanner.skip(/\r?\n|\r/)
+        line = @scanner.scan(/[^\r\n]*/).strip
+        next if line.empty?
+        return line unless pipe_only && !pipe?(line)
+
+        break
+      end
+      @scanner.pos = position
+      nil
+    end
+
+    def pipe?(line)
+      line.end_with?(' |') && !line.match?(/do\s*\|[^|]*\s\|\z/)
+    end
+
+    def comma?(line)
+      line.end_with?(',') && line.bytesize > 1 && !line.match?(/(?:\A|\W)\?,\z|\?\\,\z/)
     end
 
     def parse_tag(start)

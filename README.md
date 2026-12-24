@@ -44,11 +44,16 @@ Load the prototype explicitly with `require 'hamli'` and call
 `Hamli.parse(text)`. Check `result.success?` before using `result.value`.
 Errors include a location and leave a partial tree. Only indentation, simple
 tags, class/id shortcuts, explicit self-closing tags, silent comments, doctypes,
-text and single-line output/control are in scope.
+text and Ruby output/control scripts are in scope. Scripts support comma and
+pipe continuations and interpolation in Ruby strings. Interpolation in Haml
+text is still unsupported.
 This is not a validator. A successful parse does not guarantee Haml compatibility.
 
 Locations refer to the original input, including CRLF. A tag spans its header
-and an expression spans the Ruby after the marker. Byte offsets are zero-based
+and an expression spans the Ruby after the marker. On script nodes, `slice`
+preserves the original source including indentation, line breaks and continuation
+markers. `ruby_source` joins lines for comparison with Haml. Use the original
+source locations for edits since offsets in joined Ruby may differ. Byte offsets are zero-based
 and end-exclusive. Lines start at 1 and character columns at 0.
 
 `node.slice` returns the original text covered by its location. A tag exposes

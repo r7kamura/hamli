@@ -157,9 +157,14 @@ module Hamli
   class ScriptNode < ContainerNode
     alias content_location location
 
-    def initialize(location, body, operator_offset)
+    def initialize(location, body, operator_offset, joined_source)
       super(location, body)
       @operator_offset = operator_offset
+      @joined_source = joined_source&.freeze
+    end
+
+    def ruby_source
+      @joined_source || slice.rstrip
     end
 
     def operator_location
