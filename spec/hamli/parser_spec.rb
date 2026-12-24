@@ -297,6 +297,38 @@ RSpec.describe Hamli::Parser do
       end
     end
 
+    ['%a{ b: c', '%a[b', '%a(b', '%a(b="c'].each do |source|
+      context "with unclosed attributes `#{source}`" do
+        let(:source) { source }
+
+        it 'raises an error' do
+          expect { subject }.to raise_error(Hamli::Errors::UnexpectedEosError)
+        end
+      end
+    end
+
+    context 'with invalid HTML-style attributes' do
+      let(:source) { '%a(b=)' }
+
+      it 'raises an error' do
+        expect { subject }.to raise_error(Hamli::Errors::InvalidAttributeError)
+      end
+    end
+
+    context 'with HTML-style attributes with symbols in name' do
+      let(:source) do
+        <<~HAML
+          %div(@a.b="}")
+        HAML
+      end
+
+      it 'returns expected S-expression' do
+        is_expected.to eq(
+          [:multi, [:html, :tag, 'div', [:html, :attrs, [:html, :attr, nil, [:hamli, :interpolate, 11, 12, '}']]], [:multi, [:newline]]]]
+        )
+      end
+    end
+
     context 'with object reference' do
       let(:source) do
         <<~HAML

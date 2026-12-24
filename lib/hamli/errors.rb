@@ -36,6 +36,9 @@ module Hamli
       end
     end
 
+    class InvalidAttributeError < HamlSyntaxError
+    end
+
     class MalformedIndentationError < HamlSyntaxError
     end
 
