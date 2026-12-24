@@ -157,7 +157,7 @@ module Hamli
         block = [:multi]
         tag << [:hamli, :position, begin_, end_, [:hamli, :output, escaped, content, block]]
         @stacks << block
-      elsif @scanner.scan(%r{[ \t]*/[ \t]*})
+      elsif @scanner.scan(%r{/[ \t]*})
         # Does nothing.
       else
         @scanner.scan(/[ \t]+/)
