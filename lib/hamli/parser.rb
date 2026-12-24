@@ -163,7 +163,7 @@ module Hamli
     end
 
     def unsupported?(body, marker, tag, spaced)
-      return body.start_with?('=', '#') if marker
+      return body.start_with?('=') || (marker != '-' && body.start_with?('#')) if marker
 
       return !spaced if tag
       return true if body.start_with?('%', ':')

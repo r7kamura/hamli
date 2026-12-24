@@ -59,6 +59,14 @@ RSpec.describe Hamli do
     expect(Hamli::Linter.new.call(source).corrected).to eq(source.sub('=title', '= title'))
   end
 
+  it 'distinguishes Ruby comments from silent Haml comments' do
+    source = "- # rubocop:disable Style/StringLiterals\n-# hidden"
+    result = described_class.parse(source)
+    expect(result.errors).to be_empty
+    expect(result.value.body.map(&:class)).to eq([Hamli::ControlNode, Hamli::HamlCommentNode])
+    expect(result.value.body.first.ruby_source).to eq('# rubocop:disable Style/StringLiterals')
+  end
+
   it 'keeps tab indentation across a filter and its sibling' do
     source = "%div\n\t:plain\n\t\tHello\n\t%p=name"
     result = described_class.parse(source)
