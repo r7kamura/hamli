@@ -32,7 +32,7 @@ module Hamli
 
       if @scanner.match?(/%/)
         parse_tag_line
-      elsif @scanner.match?(/[#.]/)
+      elsif @scanner.match?(/\.|#(?![{@$])/)
         parse_div_line
       elsif @scanner.match?(%r{/\[})
         parse_html_conditional_comment_line
