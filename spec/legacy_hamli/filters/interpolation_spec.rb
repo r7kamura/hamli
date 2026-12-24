@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe Hamli::Filters::Interpolation do
+RSpec.describe LegacyHamli::Filters::Interpolation do
   describe '#call' do
     it 'keeps the braces and source position of a hash literal' do
       text = '日本語 #{{a: 1}}'

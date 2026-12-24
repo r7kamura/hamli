@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'haml'
-require 'hamli/experimental'
+require 'hamli'
 require_relative '../support/parser_samples'
 require_relative '../support/expression_ranges'
 
@@ -18,7 +18,7 @@ RSpec.describe Hamli::Parser do
       result = Hamli.parse(source)
       expect(result.errors).to be_empty
       expect(ExpressionRanges.prototype(result.value)).to eq(expected)
-      expect(ExpressionRanges.hamli(described_class.new.call(source), source)).to eq(expected)
+      expect(ExpressionRanges.hamli(LegacyHamli::Parser.new.call(source), source)).to eq(expected)
     end
   end
 end

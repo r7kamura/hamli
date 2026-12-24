@@ -2,7 +2,7 @@
 
 require 'strscan'
 
-module Hamli
+module LegacyHamli
   module Filters
     class Interpolation < Base
       # @param [String] name

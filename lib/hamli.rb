@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
 require_relative 'hamli/version'
+require_relative 'hamli/parser'
 
 module Hamli
-  autoload :Errors, 'hamli/errors'
-  autoload :Filters, 'hamli/filters'
-  autoload :Parser, 'hamli/parser'
-  autoload :Range, 'hamli/range'
+  def self.parse(source)
+    Parser.new.call(source)
+  end
 end

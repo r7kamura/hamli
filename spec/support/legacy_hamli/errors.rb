@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Hamli
+module LegacyHamli
   module Errors
     class BaseError < StandardError
     end

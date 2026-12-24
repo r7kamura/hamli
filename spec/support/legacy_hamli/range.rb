@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module Hamli
+module LegacyHamli
   # Get line-based information from source code and its index.
   class Range
     # @param [Integer] index 0-indexed per-character index.

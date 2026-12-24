@@ -4,6 +4,8 @@ Yet another implementation for [Haml](https://github.com/haml/haml) template lan
 
 Hamli is used by [Hamlcop](https://github.com/r7kamura/hamlcop).
 
+This branch explores the next parser API. The grammar is incomplete and the return value of `Hamli::Parser#call` has changed. Use the main branch for the released API.
+
 ## Installation
 
 Add this line to your application's Gemfile:
@@ -28,7 +30,7 @@ gem install hamli
 
 Run `bundle exec rspec spec/hamli/parser_compatibility_spec.rb` to compare
 control and output expressions with Haml. The tests also check that Hamli's
-character offsets select the original Ruby code.
+byte offsets select the original Ruby code.
 
 Run `bundle exec ruby bin/benchmark` to compare elapsed time and allocated
 objects per parse. Each sample repeats a six-line post list with an ASCII
@@ -38,7 +40,7 @@ and Ruby version. These measurements exclude compilation and rendering.
 
 ### Experimental AST
 
-Load the prototype explicitly with `require 'hamli/experimental'` and call
+Load the prototype explicitly with `require 'hamli'` and call
 `Hamli.parse(text)`. Check `result.success?` before using `result.value`.
 Errors include a location and leave a partial tree. Only indentation, simple
 tags, class/id shortcuts, text and single-line output/control are in scope.
@@ -48,6 +50,16 @@ Locations refer to the original input, including CRLF. A tag spans its header
 and an expression spans the Ruby after the marker. Byte offsets are zero-based
 and end-exclusive. Lines start at 1 and character columns at 0.
 
+`node.slice` returns the original text covered by its location. A tag exposes
+`attributes` and `body` separately. Its `children` include both, in source order.
+
+Use `each_child` for direct children or `each_descendant` for recursive traversal.
+Both exclude the receiver, visit nodes in source order and return an enumerator
+without a block. For example, `document.each_descendant(type: Hamli::TagNode)`
+finds all tags, including those nested inside Ruby control flow.
+
+Load the prototype linter with `require 'hamli/linter'`. `Hamli::Linter.new.call(text)` returns findings, parse errors and corrected text. Any parse error disables all edits.
+
 Run `bundle exec ruby bin/compare path/to/haml-spec/tests.yml path/to/app/views`
 to compare ordered Ruby snippets for controls and output, including inline tag
 output. This does not compare attributes, text, interpolation or rendered HTML.
@@ -55,6 +67,6 @@ Only directory inputs with identical, nonempty Ruby lists across all three
 parsers enter the batch timings. Files are parsed without executing their Ruby.
 
 The benchmark reports an approximate Ruby heap delta for one parse with GC
-disabled, not peak RSS. Set NODES=struct or NODES=class to compare alternative
+disabled, not peak RSS. Set NODES=struct or NODES=data to compare alternative
 constructors in the benchmark process. These variants measure construction
 only and do not implement the location accessors.

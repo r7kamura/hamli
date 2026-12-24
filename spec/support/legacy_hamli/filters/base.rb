@@ -2,7 +2,7 @@
 
 require 'temple'
 
-module Hamli
+module LegacyHamli
   module Filters
     # Pass-through some expressions which are unknown for Temple.
     class Base < ::Temple::HTML::Filter

@@ -2,7 +2,6 @@ PATH
   remote: .
   specs:
     hamli (0.7.0)
-      temple
 
 GEM
   remote: https://rubygems.org/

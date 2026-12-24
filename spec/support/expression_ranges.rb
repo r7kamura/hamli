@@ -24,13 +24,6 @@ module ExpressionRanges
   end
 
   def prototype(node)
-    expressions = []
-    case node
-    when Hamli::Experimental::ControlNode, Hamli::Experimental::OutputNode
-      expressions << node.location.slice
-    when Hamli::Experimental::TextNode
-      return []
-    end
-    expressions + node.children.flat_map { |child| prototype(child) }
+    node.each_descendant(type: Hamli::ScriptNode).map(&:slice)
   end
 end

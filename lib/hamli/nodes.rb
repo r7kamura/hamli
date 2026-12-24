@@ -1,0 +1,189 @@
+# frozen_string_literal: true
+
+module Hamli
+  class Source
+    attr_reader :text
+
+    def initialize(text)
+      @text = text.frozen? ? text : text.dup.freeze
+    end
+
+    def line_starts
+      @line_starts ||= begin
+        starts = [0]
+        while (newline = text.byteindex("\n", starts.last))
+          starts << (newline + 1)
+        end
+        starts.freeze
+      end
+    end
+  end
+
+  # Offsets are zero-based bytes, lines one-based, columns zero-based characters.
+  class Location
+    attr_reader :source, :start_offset, :end_offset
+
+    def initialize(source, start_offset, end_offset)
+      @source = source
+      @start_offset = start_offset
+      @end_offset = end_offset
+    end
+
+    def slice
+      source.text.byteslice(start_offset...end_offset)
+    end
+
+    def start_line
+      starts = source.line_starts
+      starts.bsearch_index { |offset| offset > start_offset } || starts.size
+    end
+
+    def start_column
+      source.text.byteslice(source.line_starts[start_line - 1]...start_offset).length
+    end
+  end
+
+  class Node
+    attr_reader :location
+
+    def initialize(location)
+      @location = location
+    end
+
+    def slice
+      location.slice
+    end
+
+    def children
+      each_child.to_a
+    end
+
+    def each_child(type: Node)
+      return enum_for(__method__, type: type) unless block_given?
+
+      each_direct_node { |child| yield child if child.is_a?(type) }
+      self
+    end
+
+    # Visit matching descendants through non-matching ancestors, in source order.
+    def each_descendant(type: Node, &block)
+      return enum_for(__method__, type: type) unless block
+
+      each_direct_node do |child|
+        yield child if child.is_a?(type)
+        child.each_descendant(type: type, &block)
+      end
+      self
+    end
+
+    private
+
+    def each_direct_node; end
+  end
+
+  class ContainerNode < Node
+    attr_reader :body
+
+    def initialize(location, body)
+      super(location)
+      @body = body
+    end
+
+    private
+
+    def each_direct_node(&)
+      body.each(&)
+    end
+  end
+
+  class Document < ContainerNode
+  end
+
+  class TagNode < ContainerNode
+    attr_reader :name, :attributes
+
+    def initialize(location, name, attributes, body)
+      super(location, body)
+      @name = name
+      @attributes = attributes
+    end
+
+    def name_location
+      return if implicit?
+
+      start = location.start_offset + 1
+      Location.new(location.source, start, start + name.bytesize)
+    end
+
+    def operator_location
+      return if implicit?
+
+      Location.new(location.source, location.start_offset, location.start_offset + 1)
+    end
+
+    def implicit?
+      attributes.first&.location&.start_offset == location.start_offset
+    end
+
+    private
+
+    def each_direct_node(&)
+      attributes.each(&)
+      super
+    end
+  end
+
+  class AttributeNode < Node
+    attr_reader :name, :value
+
+    def initialize(location, name, value)
+      super(location)
+      @name = name
+      @value = value
+    end
+  end
+
+  class ScriptNode < ContainerNode
+    alias content_location location
+
+    def initialize(location, body, operator_offset)
+      super(location, body)
+      @operator_offset = operator_offset
+    end
+
+    def operator_location
+      Location.new(location.source, @operator_offset, @operator_offset + 1)
+    end
+  end
+
+  class OutputNode < ScriptNode
+  end
+
+  class ControlNode < ScriptNode
+  end
+
+  class TextNode < Node
+  end
+
+  class Diagnostic
+    attr_reader :location, :message
+
+    def initialize(location, message)
+      @location = location
+      @message = message
+    end
+  end
+
+  class Result
+    attr_reader :value, :errors
+
+    def initialize(value, errors)
+      @value = value
+      @errors = errors
+    end
+
+    def success?
+      errors.empty?
+    end
+  end
+end
