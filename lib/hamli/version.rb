@@ -1,5 +1,5 @@
 # frozen_string_literal: true
 
 module Hamli
-  VERSION = '0.6.0'
+  VERSION = File.read(File.expand_path('../../VERSION', __dir__)).strip.freeze
 end
