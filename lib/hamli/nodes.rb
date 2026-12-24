@@ -2,20 +2,17 @@
 
 module Hamli
   class Source
-    attr_reader :text
+    attr_reader :text, :line_starts
 
     def initialize(text)
       @text = text.frozen? ? text : text.dup.freeze
-    end
-
-    def line_starts
-      @line_starts ||= begin
-        starts = [0]
-        while (newline = text.byteindex("\n", starts.last))
-          starts << (newline + 1)
-        end
-        starts.freeze
+      @line_starts = [0]
+      lines = @text.match?(/\r(?!\n)/) ? @text.gsub(/\r(?!\n)/, "\n") : @text
+      while (newline = lines.byteindex("\n", @line_starts.last))
+        @line_starts << (newline + 1)
       end
+      @line_starts.freeze
+      freeze
     end
   end
 
@@ -27,19 +24,42 @@ module Hamli
       @source = source
       @start_offset = start_offset
       @end_offset = end_offset
+      freeze
     end
 
     def slice
       source.text.byteslice(start_offset...end_offset)
     end
 
+    def length
+      end_offset - start_offset
+    end
+
     def start_line
-      starts = source.line_starts
-      starts.bsearch_index { |offset| offset > start_offset } || starts.size
+      line_at(start_offset)
     end
 
     def start_column
-      source.text.byteslice(source.line_starts[start_line - 1]...start_offset).length
+      column_at(start_offset)
+    end
+
+    def end_line
+      line_at(end_offset)
+    end
+
+    def end_column
+      column_at(end_offset)
+    end
+
+    private
+
+    def line_at(offset)
+      starts = source.line_starts
+      starts.bsearch_index { |start| start > offset } || starts.size
+    end
+
+    def column_at(offset)
+      source.text.byteslice(source.line_starts[line_at(offset) - 1]...offset).length
     end
   end
 
@@ -48,6 +68,7 @@ module Hamli
 
     def initialize(location)
       @location = location
+      freeze
     end
 
     def slice
@@ -85,8 +106,8 @@ module Hamli
     attr_reader :body
 
     def initialize(location, body)
-      super(location)
       @body = body
+      super(location)
     end
 
     private
@@ -106,8 +127,8 @@ module Hamli
     attr_reader :name
 
     def initialize(location, name, expressions)
-      super(location, expressions)
-      @name = name
+      @name = name.freeze
+      super(location, expressions.freeze)
     end
   end
 
@@ -121,11 +142,11 @@ module Hamli
     attr_reader :name, :attributes, :self_closing_location, :whitespace_control_location
 
     def initialize(location, name, attributes, body, self_closing_location, whitespace_control_location)
-      super(location, body)
-      @name = name
-      @attributes = attributes
+      @name = name.freeze
+      @attributes = attributes.freeze
       @self_closing_location = self_closing_location
       @whitespace_control_location = whitespace_control_location
+      super(location, body)
     end
 
     def self_closing?
@@ -177,8 +198,8 @@ module Hamli
     attr_reader :attributes
 
     def initialize(location, attributes)
+      @attributes = attributes.freeze
       super(location)
-      @attributes = attributes
     end
 
     private
@@ -192,10 +213,10 @@ module Hamli
     attr_reader :name_location, :operator_location, :value
 
     def initialize(name_location, operator_location, value)
-      super(value ? Location.new(name_location.source, name_location.start_offset, value.location.end_offset) : name_location)
       @name_location = name_location
       @operator_location = operator_location
       @value = value
+      super(value ? Location.new(name_location.source, name_location.start_offset, value.location.end_offset) : name_location)
     end
 
     def name
@@ -225,8 +246,8 @@ module Hamli
 
   class InterpolatedStringNode < StringNode
     def initialize(location, expressions)
+      @expressions = expressions.freeze
       super(location)
-      @expressions = expressions
     end
 
     private
@@ -240,8 +261,8 @@ module Hamli
     attr_reader :value
 
     def initialize(location, value)
+      @value = value.freeze
       super(location)
-      @value = value
     end
   end
 
@@ -255,10 +276,10 @@ module Hamli
     alias content_location location
 
     def initialize(location, body, operator_offset, operator_length, joined_source)
-      super(location, body)
       @operator_offset = operator_offset
       @operator_length = operator_length
       @joined_source = joined_source&.freeze
+      super(location, body)
     end
 
     def ruby_source
@@ -293,7 +314,8 @@ module Hamli
 
     def initialize(location, message)
       @location = location
-      @message = message
+      @message = message.freeze
+      freeze
     end
   end
 
@@ -302,7 +324,8 @@ module Hamli
 
     def initialize(value, errors)
       @value = value
-      @errors = errors
+      @errors = errors.freeze
+      freeze
     end
 
     def success?

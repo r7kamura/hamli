@@ -12,16 +12,24 @@ module Hamli
       @source = Source.new(text)
       @errors = []
       @scanner = StringScanner.new(@source.text)
-      root = Document.new(location(0, text.bytesize), [])
+      @bodies = []
+      root = Document.new(location(0, text.bytesize), new_body)
       @parents = [root]
       @unit = nil
       @tabs = nil
       @previous = nil
       parse_line until @scanner.eos?
+      @bodies.each(&:freeze)
       Result.new(root, @errors)
     end
 
     private
+
+    def new_body
+      body = []
+      @bodies << body
+      body
+    end
 
     def location(first, last)
       Location.new(@source, first, last)
@@ -36,7 +44,8 @@ module Hamli
       start = @scanner.pos
       parent = parent_at(indent, tabs) unless @scanner.match?(/[ \t]/)
       unless parent
-        @scanner.skip(/[^\n]*\n?/)
+        @scanner.skip(/[^\r\n]*/)
+        @scanner.skip(/\r?\n|\r/)
         @errors << Diagnostic.new(location(start, @scanner.pos), 'unexpected indentation')
         @previous = nil
         return
@@ -50,7 +59,7 @@ module Hamli
                     parent.body << parse_filter(flat_location(start, indent), name)
                     nil
                   elsif @scanner.skip(%r{/[^\r\n]*})
-                    comment = HtmlCommentNode.new(location(start, @scanner.pos), [])
+                    comment = HtmlCommentNode.new(location(start, @scanner.pos), new_body)
                     parent.body << comment
                     comment
                   elsif @scanner.skip(/!!![^\r\n]*/)
@@ -144,7 +153,7 @@ module Hamli
         body.rstrip!
         joined = continue_script(body) if body.end_with?(',', ' |')
         span = location(first, @scanner.pos)
-        node = (marker == '-' ? ControlNode : OutputNode).new(span, [], operator_offset, marker.bytesize, joined)
+        node = (marker == '-' ? ControlNode : OutputNode).new(span, new_body, operator_offset, marker.bytesize, joined)
         parent.body << node
         node
       else
@@ -184,7 +193,7 @@ module Hamli
       span = location(first, last)
       return TextNode.new(span) unless text.include?('#{')
 
-      InterpolatedTextNode.new(span, interpolations(text, first))
+      InterpolatedTextNode.new(span, interpolations(text, first).freeze)
     end
 
     def interpolations(text, first)
@@ -406,7 +415,7 @@ module Hamli
       parse_attribute_groups(attributes)
       whitespace_control = location(@scanner.pos - @scanner.matched_size, @scanner.pos) if @scanner.skip(/<>|><|[<>]/)
       slash = location(@scanner.pos - 1, @scanner.pos) if @scanner.skip(%r{/})
-      TagNode.new(location(start, @scanner.pos), name || 'div', attributes, [], slash, whitespace_control)
+      TagNode.new(location(start, @scanner.pos), name || 'div', attributes, new_body, slash, whitespace_control)
     end
   end
 end

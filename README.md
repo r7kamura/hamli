@@ -41,7 +41,9 @@ end
 
 `Hamli.parse` returns a `Hamli::Result`. Its `value` is a `Hamli::Document`,
 even when errors leave the tree incomplete. Check `success?` before applying
-edits. Hamli neither renders templates nor validates all Haml and Ruby syntax.
+edits. The result, its diagnostics and the entire tree are frozen. Editing
+the original input string after parsing does not change the tree.
+Hamli neither renders templates nor validates all Haml and Ruby syntax.
 
 ## Traversal
 
@@ -60,8 +62,12 @@ A tag covers its header. A script covers the Ruby after its marker.
 Use `operator_location` for markers such as `!=`, `&=` and `~`.
 
 - `start_offset` and `end_offset` are zero-based byte offsets. The end is
-  exclusive. Use `source.byteslice(start_offset...end_offset)` for this range.
-- `start_line` counts from 1. `start_column` counts characters from 0.
+  exclusive. `length` is the number of bytes in the span.
+  Use `source.byteslice(start_offset...end_offset)` for this range.
+- `start_line` and `end_line` count from 1. `start_column` and `end_column`
+  count characters from 0. The end position is immediately after the span.
+  After a final newline it is column 0 of the next line. LF, CRLF and CR
+  each count as a single line break.
 - Locations refer to the original input, including CRLF. On script nodes,
   `ruby_source` joins continuation lines. Use the original locations when
   editing because offsets in joined Ruby may differ.

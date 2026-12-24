@@ -26,3 +26,25 @@ The parsers do different work. Haml prepares attributes for rendering. The proto
 ## Mixed attribute groups
 
 An initial loop for mixed attributes raised allocations to 128,244. Checking for a second group only after parsing the first restored the baseline of 123,193. In the final run the medians were 81.73 ms for Haml, 35.74 ms for legacy and 29.23 ms for the prototype.
+
+## Read-only results and end positions
+
+Compared with fc6ec8b on the same 527 views, with the same warmup and
+15-round method described above. Each run checked that node types, slices
+and start positions matched and that the new results were deeply frozen.
+
+| Work per batch | Before | After | Change |
+| --- | ---: | ---: | ---: |
+| Parse (Ruby 4.0.10) | 29.96 ms | 34.90 ms | +16.5% |
+| Parse and read each descendant's start line and column (Ruby 4.0.10) | 44.20 ms | 47.86 ms | +8.3% |
+| Generate Ruby with the rubocop-haml adapter (Ruby 3.4.7) | 150.14 ms | 159.63 ms | +6.3% |
+
+The parser allocates two additional arrays per file (123,873 to 124,927
+objects per batch). It builds the line index eagerly to keep the source
+immutable and tracks body arrays until parsing finishes. Freezing the
+entire result with Ractor.make_shareable after parsing took about 33% more
+time than the baseline in an earlier run.
+
+The adapter comparison normalized CRLF to LF as rubocop-haml does. Generated
+Ruby, ranges and structural markers matched in all 527 views. This timing
+excludes RuboCop inspection and correction.
