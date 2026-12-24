@@ -102,11 +102,11 @@ module Hamli
   class HamlCommentNode < Node
   end
 
-  class FilterNode < Node
+  class FilterNode < ContainerNode
     attr_reader :name
 
-    def initialize(location, name)
-      super(location)
+    def initialize(location, name, expressions)
+      super(location, expressions)
       @name = name
     end
   end
@@ -166,7 +166,24 @@ module Hamli
   class HashAttributesNode < AttributesGroupNode
   end
 
+  class ObjectReferenceNode < AttributesGroupNode
+  end
+
+  class AttributeExpressionNode < Node
+    alias content_location location
+  end
+
   class HtmlAttributesNode < AttributesGroupNode
+    def initialize(location, expressions)
+      super(location)
+      @expressions = expressions
+    end
+
+    private
+
+    def each_direct_node(&)
+      @expressions.each(&)
+    end
   end
 
   class AttributeNode < Node

@@ -50,11 +50,15 @@ This is not a validator. A successful parse does not guarantee Haml compatibilit
 - Output nodes retain the original marker (e.g. !=, &= or ~) in operator_location.
 - InterpolatedTextNode retains the text and contains InterpolationNode children.
   Use content_location to select the Ruby inside each pair of interpolation delimiters.
-- FilterNode and HamlCommentNode retain the entire block as opaque source.
-  HtmlCommentNode can have nested Haml children.
-- Tag attributes include shorthand nodes and an optional HashAttributesNode or
-  HtmlAttributesNode. A group spans its delimiters and content_location selects
-  the interior. Individual keys and values are not parsed into separate nodes.
+- FilterNode retains the entire block. Built-in filters such as javascript and
+  plain expose InterpolationNode children. Ruby, ERB and custom filters stay opaque.
+  HamlCommentNode is opaque. HtmlCommentNode can have nested Haml children.
+- Tag attributes can include shorthand nodes, an ObjectReferenceNode,
+  a HashAttributesNode and an HtmlAttributesNode in source order. Each group
+  spans its delimiters and content_location selects the interior.
+- HtmlAttributesNode exposes unquoted variables as AttributeExpressionNode
+  children and expressions in quoted strings as InterpolationNode children.
+  Hash attributes remain a single Ruby fragment.
   Prism.lex locates Ruby boundaries without evaluating the expressions.
 
 Locations refer to the original input, including CRLF. A tag spans its header

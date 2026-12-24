@@ -65,10 +65,15 @@ RSpec.describe Hamli, '.parse' do
     it "keeps mixed attributes in source order for #{groups.join}" do
       source = "%p.notice#{groups.join}>=title"
       result = described_class.parse(source)
-      expect(result.errors).to be_empty
       tag = result.value.body.first
       expect(tag.attributes.map(&:slice)).to eq(['.notice', *groups])
       expect(tag.whitespace_control_location.slice).to eq('>')
+    end
+
+    it "handles the script following #{groups.join}" do
+      source = "%p.notice#{groups.join}>=title"
+      result = described_class.parse(source)
+      expect(result.errors).to be_empty
       expect(ExpressionRanges.prototype(result.value)).to eq(ExpressionRanges.haml(Haml::Parser.new({}).call(source)))
       expect(Hamli::Linter.new.call(source).corrected).to eq(source.sub('=title', '= title'))
     end
