@@ -34,6 +34,8 @@ module Hamli
         parse_tag_line
       elsif @scanner.match?(/\.|#(?![{@$])/)
         parse_div_line
+      elsif @scanner.match?(/\\/)
+        parse_escaped_line
       elsif @scanner.match?(/:\w+[ \t]*$/)
         parse_filter
       elsif @scanner.match?(%r{/\[})
@@ -107,6 +109,14 @@ module Hamli
     def parse_text_line
       @stacks.last << [:hamli, :text, parse_text_block]
       parse_line_ending
+    end
+
+    # Parse text line part escaped by backslash.
+    #   e.g. \= abc
+    #        ^^^^^^
+    def parse_escaped_line
+      @scanner.pos += 1
+      parse_text_line
     end
 
     # Parse text line part with an explicit marker.
