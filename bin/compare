@@ -1,0 +1,77 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require 'yaml'
+require 'haml'
+require 'hamli'
+require 'hamli/experimental'
+require_relative '../spec/support/expression_ranges'
+
+def samples(path)
+  if File.directory?(path)
+    Dir.glob(File.join(path, '**/*.haml')).to_h { |file| [file, File.read(file)] }
+  else
+    YAML.safe_load_file(path, aliases: true).flat_map do |group, cases|
+      cases.map { |name, test| ["#{group}/#{name}", test.fetch('haml')] }
+    end.to_h
+  end
+end
+
+def compare(source, stats)
+  begin
+    expected = ExpressionRanges.haml(Haml::Parser.new({}).call(source))
+  rescue Haml::Error
+    stats[:haml_rejected] += 1
+    return
+  end
+  stats[:accepted] += 1
+  begin
+    current = ExpressionRanges.hamli(Hamli::Parser.new.call(source), source)
+    stats[current == expected ? :current_match : :current_different] += 1
+  rescue Hamli::Errors::BaseError
+    stats[:current_rejected] += 1
+  end
+  result = Hamli.parse(source)
+  unless result.success?
+    stats[:unsupported] += 1
+    return
+  end
+  actual = ExpressionRanges.prototype(result.value)
+  stats[if actual != expected
+          :different
+        elsif actual.empty?
+          :empty
+        else
+          :match
+        end] += 1
+  actual == expected && !actual.empty? && current == expected
+end
+
+common = []
+ARGV.each do |path|
+  stats = Hash.new(0)
+  samples(path).each do |file, source|
+    before = stats[:different]
+    common << source if compare(source, stats) && File.directory?(path)
+    warn "Different expressions: #{file}" if stats[:different] > before
+  end
+  puts "#{path}: #{stats}"
+end
+
+unless common.empty?
+  puts "Views with identical nonempty Ruby lists: #{common.size}"
+  {
+    haml: ->(s) { Haml::Parser.new({}).call(s) },
+    hamli: ->(s) { Hamli::Parser.new.call(s) },
+    prototype: ->(s) { Hamli.parse(s) }
+  }.each do |name, parse|
+    common.each(&parse)
+    samples = 7.times.map do
+      GC.start
+      start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      10.times { common.each(&parse) }
+      (Process.clock_gettime(Process::CLOCK_MONOTONIC) - start) * 100
+    end
+    puts "#{name}: #{samples.sort[3].round(3)} ms per batch"
+  end
+end

@@ -1,42 +1,84 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+require 'objspace'
 require 'haml'
 require 'hamli'
+require 'hamli/experimental'
 require_relative '../spec/support/parser_samples'
 
-def measure(parser, source, iterations)
+def measure(run, source, iterations)
   GC.start
   before = GC.stat(:total_allocated_objects)
   start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-  iterations.times { parser.new({}).call(source) }
+  iterations.times { run.call(source) }
   seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
   allocated = GC.stat(:total_allocated_objects) - before
   [seconds * 1_000_000 / iterations, allocated.fdiv(iterations)]
 end
 
+def heap_bytes(run, source)
+  GC.start
+  GC.disable
+  before = ObjectSpace.memsize_of_all
+  run.call(source)
+  ObjectSpace.memsize_of_all - before
+ensure
+  GC.enable
+end
+
+# Swap only the hot node classes in this separate benchmark process.
+def node_type(kind, fields)
+  return Struct.new(*fields) if kind == 'struct'
+
+  raise ArgumentError, kind unless kind == 'class'
+
+  Class.new do
+    attr_reader(*fields)
+
+    arguments = fields.join(', ')
+    assignments = fields.map { |f| "@#{f} = #{f}" }.join("\n")
+    class_eval <<~RUBY, __FILE__, __LINE__ + 1
+      def initialize(#{arguments}) # def initialize(location, children)
+        #{assignments}             #   @location = location
+                                   #   @children = children
+      end                          # end
+    RUBY
+  end
+end
+
+kind = ENV.fetch('NODES', 'data')
+unless kind == 'data'
+  mod = Hamli::Experimental
+  %i[Document Location TagNode AttributeNode ControlNode OutputNode TextNode].each do |name|
+    old = mod.send(:remove_const, name)
+    mod.const_set(name, node_type(kind, old.members))
+  end
+end
+
 puts RUBY_DESCRIPTION
-puts "Haml #{Haml::VERSION}, Hamli #{Hamli::VERSION}"
-puts 'Input     Lines Parser          us/parse  objects/parse'
-parsers = [Haml::Parser, Hamli::Parser]
+puts "Haml #{Haml::VERSION}, Hamli #{Hamli::VERSION}, nodes=#{kind}"
+puts 'Input Lines Parser us/parse objects/parse heap_bytes/parse'
+parsers = { haml: ->(s) { Haml::Parser.new({}).call(s) }, hamli: ->(s) { Hamli::Parser.new.call(s) },
+            prototype: ->(s) { Hamli.parse(s) } }
 { ASCII: ParserSamples::ASCII, Japanese: ParserSamples::JAPANESE }.each do |name, sample|
   [1, 20, 100, 400].each do |copies|
     source = sample * copies
     iterations = [300 / copies, 2].max
+    abort 'unsupported benchmark' unless Hamli.parse(source).success?
     results = {}
-    parsers.each do |parser|
-      results[parser] = []
-      3.times { parser.new({}).call(source) }
+    parsers.each_value do |run|
+      results[run] = []
+      3.times { run.call(source) }
     end
     5.times do |round|
-      parsers.rotate(round).each do |parser|
-        results[parser] << measure(parser, source, iterations)
+      parsers.values.rotate(round).each do |run|
+        results[run] << measure(run, source, iterations)
       end
     end
-    results.each do |parser, samples|
-      time, objects = samples.transpose.map { |values| values.sort[2] }
-      puts format('%<input>-9s %<lines>5d %<parser>-14s %<time>8.1f %<objects>14.1f',
-                  input: name, lines: source.lines.size, parser: parser, time: time, objects: objects)
+    parsers.each do |label, run|
+      time, objects = results[run].transpose.map { |values| values.sort[2] }
+      puts [name, source.lines.size, label, time.round(1), objects.round, heap_bytes(run, source)].join(' ')
     end
   end
 end
