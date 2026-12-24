@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'haml'
-require 'hamli/linter'
+require 'hamli'
 require_relative 'support/expression_ranges'
 
 RSpec.describe Hamli do
@@ -26,8 +26,8 @@ RSpec.describe Hamli do
         expect(reference.content_location.slice).to eq('@users[index], :row')
       end
 
-      it 'corrects the script after the groups' do
-        expect(Hamli::Linter.new.call(source).corrected).to eq(source.sub('=name', '= name'))
+      it 'locates the script after the groups' do
+        expect(tag.body.first.slice).to eq('name')
       end
     end
   end
@@ -40,10 +40,10 @@ RSpec.describe Hamli do
 
   it 'finds Ruby inside a JavaScript filter without interpreting its body as tags' do
     source = ":javascript\n  %p=ignored\n  say(\"\#{user.name}\", \"\\\#{ignored}\")\n%p=title"
-    filter = described_class.parse(source).value.body.first
-    expect(filter.children.map(&:slice)).to eq(['#{user.name}'])
-    expect(filter.children.first.location.start_line).to eq(3)
-    expect(Hamli::Linter.new.call(source).corrected).to eq(source.sub('=title', '= title'))
+    tree = described_class.parse(source).value
+    expect(tree.body.first.children.map(&:slice)).to eq(['#{user.name}'])
+    expect(tree.body.first.children.first.location.start_line).to eq(3)
+    expect(tree.each_descendant(type: Hamli::OutputNode).map(&:slice)).to eq(['title'])
   end
 
   it 'leaves Ruby string interpolation to the Ruby parser' do
@@ -56,7 +56,7 @@ RSpec.describe Hamli do
     result = described_class.parse(source)
     expect(result.errors).to be_empty
     expect(result.value.each_descendant(type: Hamli::InterpolationNode).first.location.start_line).to eq(2)
-    expect(Hamli::Linter.new.call(source).corrected).to eq(source.sub('=title', '= title'))
+    expect(result.value.each_descendant(type: Hamli::OutputNode).map(&:slice)).to eq(['title'])
   end
 
   it 'distinguishes Ruby comments from silent Haml comments' do
@@ -76,11 +76,10 @@ RSpec.describe Hamli do
   end
 
   ['%p[@user', '%p[a][b]', "%div\n \t%p", "%div\n\t%p\n %p"].each do |invalid|
-    it "prevents autocorrection after #{invalid.inspect}" do
+    it "reports an error for #{invalid.inspect}" do
       source = "#{invalid}\n%p=name"
-      report = Hamli::Linter.new.call(source)
-      expect(report.errors).not_to be_empty
-      expect(report.corrected).to eq(source)
+      result = described_class.parse(source)
+      expect(result.errors).not_to be_empty
     end
   end
 
@@ -89,7 +88,6 @@ RSpec.describe Hamli do
       result = described_class.parse(source)
       expect(result.errors).to be_empty
       expect(ExpressionRanges.hamli(result.value)).to eq(ExpressionRanges.haml(Haml::Parser.new({}).call(source)))
-      expect(Hamli::Linter.new.call(source).corrected).to eq(source)
     end
   end
 end

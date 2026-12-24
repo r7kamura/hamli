@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'haml'
-require 'hamli/linter'
+require 'hamli'
 
 RSpec.describe Hamli::HashAttributesNode do
   [
@@ -37,14 +37,14 @@ RSpec.describe Hamli::HashAttributesNode do
     expect(tag).to be_self_closing
   end
 
-  it 'keeps the hash after shorthand attributes during corrections' do
-    report = Hamli::Linter.new.call('%div#post.card{ data: opts }=title')
-    expect(report.corrected).to eq('.card#post{ data: opts }= title')
+  it 'keeps the hash after shorthand attributes' do
+    tag = Hamli.parse('%div#post.card{ data: opts }=title').value.body.first
+    expect(tag.attributes.map(&:slice)).to eq(['#post', '.card', '{ data: opts }'])
   end
 
   it 'retains div when a hash is its only attribute' do
     source = '%div{ class: classes }'
-    expect(Hamli::Linter.new.call(source).corrected).to eq(source)
+    expect(Hamli.parse(source).value.body.first).not_to be_implicit
   end
 
   it 'recovers the next sibling when the group never closes' do

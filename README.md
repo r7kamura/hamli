@@ -115,18 +115,6 @@ rubocop-haml 0.5.0, should stay on Hamli 0.8.x until they migrate.
 - Convert byte offsets before passing them to APIs that expect character
   positions. This matters for non-ASCII templates.
 
-## Experimental linter
-
-```ruby
-require 'hamli/linter'
-
-report = Hamli::Linter.new.call('%p=title')
-p report.findings.map(&:rule) # ["script-space-after"]
-p report.corrected # "%p= title"
-```
-
-Any parse error disables all edits. Inspect `report.errors` for diagnostics.
-
 ## Development
 
 Run `bundle exec rspec` and `bundle exec rubocop` to check changes.

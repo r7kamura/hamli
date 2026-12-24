@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'haml'
-require 'hamli/linter'
+require 'hamli'
 require_relative '../support/expression_ranges'
 
 RSpec.describe Hamli::ScriptNode do
@@ -38,15 +38,16 @@ RSpec.describe Hamli::ScriptNode do
     expect(tree.body.map(&:ruby_source)).to eq(['foo bar', 'footer'])
   end
 
-  it 'only fixes the marker when linting a multiline script' do
+  it 'locates the marker separately from a multiline expression' do
     text = "=helper(a,\n      b)\n"
-    expect(Hamli::Linter.new.call(text).corrected).to eq("= #{text.delete_prefix('=')}")
+    script = Hamli.parse(text).value.body.first
+    expect(script.operator_location.slice).to eq('=')
+    expect(script.slice).to eq("helper(a,\n      b)")
   end
 
-  it 'disables edits on a dangling comma' do
-    report = Hamli::Linter.new.call("=foo,\n")
-    expect(report.errors.map(&:message)).to eq(['expected Ruby continuation'])
-    expect(report.corrected).to eq("=foo,\n")
+  it 'reports a dangling comma' do
+    result = Hamli.parse("=foo,\n")
+    expect(result.errors.map(&:message)).to eq(['expected Ruby continuation'])
   end
 
   it 'reports incomplete interpolation in Haml text' do

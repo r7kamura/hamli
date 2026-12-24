@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'haml'
-require 'hamli/linter'
+require 'hamli'
 require_relative 'support/expression_ranges'
 
 RSpec.describe Hamli, '.parse' do
@@ -11,12 +11,11 @@ RSpec.describe Hamli, '.parse' do
   end
 
   %w[!= &= ~ !~ &~].each do |marker|
-    it "retains #{marker} when fixing marker spacing" do
+    it "retains #{marker} as the output marker" do
       source = "%p#{marker}title"
       output = described_class.parse(source).value.body.first.body.first
       expect(output.operator_location.slice).to eq(marker)
       expect(output.slice).to eq('title')
-      expect(Hamli::Linter.new.call(source).corrected).to eq("%p#{marker} title")
     end
   end
 
@@ -28,10 +27,10 @@ RSpec.describe Hamli, '.parse' do
 
   it 'does not inspect the body of a filter' do
     source = ":css\r\n  .class {\r\n    =ignored\r\n  }\r\n%p=title"
-    filter = described_class.parse(source).value.body.first
-    expect(filter.name).to eq('css')
-    expect(filter.slice).to end_with('  }')
-    expect(Hamli::Linter.new.call(source).corrected).to eq(source.sub('=title', '= title'))
+    tree = described_class.parse(source).value
+    expect(tree.body.first.name).to eq('css')
+    expect(tree.body.first.slice).to end_with('  }')
+    expect(tree.each_descendant(type: Hamli::OutputNode).map(&:slice)).to eq(['title'])
   end
 
   it 'distinguishes HTML comments from silent comments' do
@@ -75,21 +74,18 @@ RSpec.describe Hamli, '.parse' do
       result = described_class.parse(source)
       expect(result.errors).to be_empty
       expect(ExpressionRanges.hamli(result.value)).to eq(ExpressionRanges.haml(Haml::Parser.new({}).call(source)))
-      expect(Hamli::Linter.new.call(source).corrected).to eq(source.sub('=title', '= title'))
     end
   end
 
-  it 'disables edits when the second attribute group is incomplete' do
+  it 'reports an error when the second attribute group is incomplete' do
     source = "%p(disabled){ title: title\n%h2=title"
     expect(described_class.parse(source).errors).not_to be_empty
-    expect(Hamli::Linter.new.call(source).corrected).to eq(source)
   end
 
-  it 'disables edits on incomplete HTML attributes' do
+  it 'reports an error for incomplete HTML attributes' do
     source = "%p(title=\"broken)\n%h2=title"
-    report = Hamli::Linter.new.call(source)
-    expect(report.errors.size).to eq(1)
-    expect(report.corrected).to eq(source)
+    result = described_class.parse(source)
+    expect(result.errors.size).to eq(1)
   end
 
   it 'matches Haml on interpolated text, including escapes' do

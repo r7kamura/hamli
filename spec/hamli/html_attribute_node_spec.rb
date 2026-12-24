@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'hamli/linter'
+require 'hamli'
 
 RSpec.describe Hamli::HtmlAttributeNode do
   let(:source) do
@@ -55,7 +55,7 @@ RSpec.describe Hamli::HtmlAttributeNode do
     expect(value.children.first.location.start_line).to eq(2)
   end
 
-  it 'limits script spacing edits to the following script' do
-    expect(Hamli::Linter.new.call(source).corrected).to eq(source.sub('=label', '= label'))
+  it 'locates the script after the closing parenthesis' do
+    expect(tag.body.first.operator_location.start_offset).to eq(source.byteindex('=label'))
   end
 end
