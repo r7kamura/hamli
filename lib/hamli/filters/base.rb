@@ -22,6 +22,13 @@ module Hamli
         [:hamli, :output, escaped, code, compile(expression)]
       end
 
+      # @param [String] name
+      # @param [Array] expression
+      # @return [Array]
+      def on_hamli_filter(name, expression)
+        [:hamli, :filter, name, compile(expression)]
+      end
+
       # @param [Integer] begin_
       # @param [Integer] end_
       # @param [Array] expression

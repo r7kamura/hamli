@@ -5,6 +5,13 @@ require 'strscan'
 module Hamli
   module Filters
     class Interpolation < Base
+      # @param [String] name
+      # @param [Array] expression
+      # @return [Array] S-expression.
+      def on_hamli_filter(name, expression)
+        name == 'ruby' ? [:hamli, :filter, name, expression] : super
+      end
+
       # @param [Integer] begin_
       # @param [Integer] end_
       # @return [Array] S-expression.
