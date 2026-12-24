@@ -2,17 +2,25 @@
 
 module Hamli
   class Source
-    attr_reader :text, :line_starts
+    attr_reader :text
 
     def initialize(text)
       @text = text.frozen? ? text : text.dup.freeze
-      @line_starts = [0]
+    end
+
+    def line_starts
+      @line_starts ||= build_line_starts
+    end
+
+    private
+
+    def build_line_starts
+      starts = [0]
       lines = @text.match?(/\r(?!\n)/) ? @text.gsub(/\r(?!\n)/, "\n") : @text
-      while (newline = lines.byteindex("\n", @line_starts.last))
-        @line_starts << (newline + 1)
+      while (newline = lines.byteindex("\n", starts.last))
+        starts << (newline + 1)
       end
-      @line_starts.freeze
-      freeze
+      starts.freeze
     end
   end
 

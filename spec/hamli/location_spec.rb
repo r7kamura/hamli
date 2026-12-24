@@ -44,6 +44,13 @@ RSpec.describe Hamli::Location do
     expect([span.end_line, span.end_column, span.length]).to eq([1, 0, 0])
   end
 
+  it 'reuses the frozen line index across location queries' do
+    source = Hamli.parse("a\nb").value.location.source
+    starts = source.line_starts
+    expect(starts).to be_frozen
+    expect(source.line_starts).to equal(starts)
+  end
+
   it 'counts mixed newlines once each' do
     source = Hamli.parse("a\rb\r\nc\nd").value.location.source
     expect(source.line_starts).to eq([0, 2, 5, 7])

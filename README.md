@@ -41,8 +41,9 @@ end
 
 `Hamli.parse` returns a `Hamli::Result`. Its `value` is a `Hamli::Document`,
 even when errors leave the tree incomplete. Check `success?` before applying
-edits. The result, its diagnostics and the entire tree are frozen. Editing
-the original input string after parsing does not change the tree.
+edits. Nodes, locations, diagnostics and their collections are frozen.
+The source keeps a frozen copy of the text and builds its line index on
+the first line or column lookup.
 Hamli neither renders templates nor validates all Haml and Ruby syntax.
 
 ## Traversal
@@ -129,12 +130,3 @@ Any parse error disables all edits. Inspect `report.errors` for diagnostics.
 ## Development
 
 Run `bundle exec rspec` and `bundle exec rubocop` to check changes.
-
-Run `bundle exec ruby bin/compare path/to/haml-spec/tests.yml path/to/app/views`
-to compare ordered output and control expressions with Haml. The comparison
-does not check rendered HTML or every attribute. Batch timings include only
-directory inputs with matching, nonempty expression lists.
-
-Run `bundle exec ruby bin/benchmark` to compare parsing time, allocations and
-approximate Ruby heap growth on ASCII and Japanese samples. See
-[performance notes](PERFORMANCE.md) for measurements from earlier revisions.

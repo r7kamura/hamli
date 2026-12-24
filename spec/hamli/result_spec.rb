@@ -7,7 +7,7 @@ RSpec.describe Hamli::Result do
     result = Hamli.parse('%p(foo=)')
     expect { result.errors.clear }.to raise_error(FrozenError)
     expect(result).not_to be_success
-    expect(Ractor.shareable?(result)).to be(true)
+    expect(result.errors.first).to be_frozen
     expect(result.value.body).to be_frozen
   end
 
@@ -19,11 +19,11 @@ RSpec.describe Hamli::Result do
     expect { tag.body.clear }.to raise_error(FrozenError)
   end
 
-  it 'keeps the entire parsed tree immutable without freezing the input' do
+  it 'protects the source text without freezing the input' do
     source = +'%a.link#home(href=url title="Hi #{user}")= label'
     result = Hamli.parse(source)
     source.clear
     expect(result.value.slice).to start_with('%a.link')
-    expect(Ractor.shareable?(result)).to be(true)
+    expect(result.value.location.source.text).to be_frozen
   end
 end
