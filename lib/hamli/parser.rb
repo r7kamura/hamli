@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'prism'
 require 'strscan'
 require_relative 'nodes'
 
@@ -191,6 +192,45 @@ module Hamli
       line.end_with?(',') && line.bytesize > 1 && !line.match?(/(?:\A|\W)\?,\z|\?\\,\z/)
     end
 
+    # Haml accepts arguments such as { defaults, title: title }. Lex them
+    # as a call, counting the original opening brace separately.
+    def hash_attributes_end(fragment)
+      depth = 1
+      Prism.lex(fragment.sub('{', 'a(')).value.each do |token,|
+        case token.type
+        when :BRACE_LEFT, :BRACE_LEFT_HASH, :BRACE_LEFT_ARGUMENT, :LAMBDA_BEGIN, :EMBEXPR_BEGIN
+          depth += 1
+        when :BRACE_RIGHT, :EMBEXPR_END
+          depth -= 1
+          # The synthetic prefix is one byte longer than the original.
+          return token.location.end_offset - 1 if depth.zero?
+        end
+      end
+      nil
+    end
+
+    def parse_hash_attributes
+      start = @scanner.pos
+      text = @source.text
+      additional_lines = 1
+      limit = text.byteindex("\n", start) || text.bytesize
+      loop do
+        length = hash_attributes_end(text.byteslice(start...limit))
+        if length
+          @scanner.pos = start + length
+          return HashAttributesNode.new(location(start, @scanner.pos))
+        end
+        return if limit == text.bytesize
+
+        # Expand the input geometrically for long multiline expressions.
+        additional_lines.times do
+          limit = text.byteindex("\n", limit + 1) || text.bytesize
+          break if limit == text.bytesize
+        end
+        additional_lines *= 2
+      end
+    end
+
     def parse_tag(start)
       name = @scanner[1] if @scanner.skip(/%([\w:-]+)/)
       return unless name || @scanner.match?(/[.#][\w-]/)
@@ -199,6 +239,10 @@ module Hamli
       while @scanner.skip(/([.#])([\w-]+)/)
         attributes << AttributeNode.new(location(@scanner.pos - @scanner.matched_size, @scanner.pos),
                                         @scanner[1] == '.' ? :class : :id, @scanner[2])
+      end
+      if @scanner.match?(/\{/)
+        group = parse_hash_attributes
+        attributes << group if group
       end
       slash = location(@scanner.pos - 1, @scanner.pos) if @scanner.skip(%r{/})
       TagNode.new(location(start, @scanner.pos), name || 'div', attributes, [], slash)

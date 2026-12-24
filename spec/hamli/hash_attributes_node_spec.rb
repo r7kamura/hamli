@@ -1,0 +1,55 @@
+# frozen_string_literal: true
+
+require 'haml'
+require 'hamli/linter'
+
+RSpec.describe Hamli::HashAttributesNode do
+  [
+    '{ title: "}" }',
+    '{ data: { user: user.id } }',
+    '{ class: "item-#{item.id}" }',
+    '{ value: items.map { |item| item.name } }',
+    '{ defaults, class: "foo" }',
+    '{ value: -> { 2 } }',
+    '{ value: %q[}] }',
+    '{ pattern: /[}]/ }'
+  ].each do |attributes|
+    it "finds the same boundary as Haml for #{attributes}" do
+      source = "%p.note#{attributes}= title"
+      expected = Haml::Parser.new({}).call(source).children.first
+      tag = Hamli.parse(source).value.body.first
+      expect(tag.attributes.last.slice).to eq(expected.value[:dynamic_attributes].old)
+      expect(tag.body.first.slice).to eq('title')
+    end
+  end
+
+  it 'preserves byte offsets through CRLF, multibyte text and comments' do
+    attributes = "{\r\n  title: '名前', # }\r\n  data: { key: 1 }\r\n}"
+    source = "%p 日本語\r\n%a#{attributes}= label"
+    group = Hamli.parse(source).value.each_descendant(type: described_class).first
+    expect(group.slice).to eq(attributes)
+    expect(group.content_location.slice).to eq(attributes[1...-1])
+  end
+
+  it 'keeps the closing slash separate' do
+    tag = Hamli.parse('%meta{ name: "viewport" }/').value.body.first
+    expect(tag.attributes.first.slice).to eq('{ name: "viewport" }')
+    expect(tag).to be_self_closing
+  end
+
+  it 'keeps the hash after shorthand attributes during corrections' do
+    report = Hamli::Linter.new.call('%div#post.card{ data: opts }=title')
+    expect(report.corrected).to eq('.card#post{ data: opts }= title')
+  end
+
+  it 'retains div when a hash is its only attribute' do
+    source = '%div{ class: classes }'
+    expect(Hamli::Linter.new.call(source).corrected).to eq(source)
+  end
+
+  it 'recovers the next sibling when the group never closes' do
+    result = Hamli.parse("%p{ title: '}'\n%span{ class: css }= name")
+    expect(result.errors.map { |error| error.location.start_line }).to eq([1])
+    expect(result.value.body.last.body.first.slice).to eq('name')
+  end
+end

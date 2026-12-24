@@ -43,11 +43,16 @@ and Ruby version. These measurements exclude compilation and rendering.
 Load the prototype explicitly with `require 'hamli'` and call
 `Hamli.parse(text)`. Check `result.success?` before using `result.value`.
 Errors include a location and leave a partial tree. Only indentation, simple
-tags, class/id shortcuts, explicit self-closing tags, silent comments, doctypes,
+tags, class/id shortcuts, hash-style attributes, explicit self-closing tags, silent comments, doctypes,
 text and Ruby output/control scripts are in scope. Scripts support comma and
 pipe continuations and interpolation in Ruby strings. Interpolation in Haml
 text is still unsupported.
 This is not a validator. A successful parse does not guarantee Haml compatibility.
+
+A tag's `attributes` include shorthand nodes and an optional `HashAttributesNode`.
+Its `slice` includes the braces and `content_location.slice` returns their contents.
+Hamli uses `Prism.lex` to locate the closing brace without evaluating or validating
+the Ruby expressions inside. HTML-style attributes in parentheses remain unsupported.
 
 Locations refer to the original input, including CRLF. A tag spans its header
 and an expression spans the Ruby after the marker. On script nodes, `slice`

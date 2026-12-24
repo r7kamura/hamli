@@ -48,7 +48,7 @@ RSpec.describe Hamli::Linter do
   end
 
   it 'reports valid lines after a parse error but skips all edits' do
-    text = "%div.x{title: title}\n%h2=title"
+    text = "%div.x{title: title\n%h2=title"
     report = linter.call(text)
     expect(report.errors.length).to eq(1)
     expect(report.findings.map(&:rule)).to eq(['script-space-after'])

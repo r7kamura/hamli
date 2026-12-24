@@ -144,6 +144,12 @@ module Hamli
     end
   end
 
+  class HashAttributesNode < Node
+    def content_location
+      Location.new(location.source, location.start_offset + 1, location.end_offset - 1)
+    end
+  end
+
   class AttributeNode < Node
     attr_reader :name, :value
 

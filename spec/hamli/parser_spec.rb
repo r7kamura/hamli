@@ -31,7 +31,7 @@ RSpec.describe Hamli::Parser do
   end
 
   it 'reports unsupported attributes and continues on the following line' do
-    partial = Hamli.parse("%p{title: title} hi\n= name")
+    partial = Hamli.parse("%p(title=title) hi\n= name")
     expect(partial).not_to be_success
     expect(partial.errors.first.location.start_line).to eq(1)
     expect(partial.value.children.last.location.slice).to eq('name')
