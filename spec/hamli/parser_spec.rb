@@ -438,7 +438,24 @@ RSpec.describe Hamli::Parser do
 
       it 'returns expected S-expression' do
         is_expected.to eq(
-          [:multi, [:hamli, :position, 2, 12, [:hamli, :control, false, "a \n  b ", [:multi]]]]
+          [:multi, [:hamli, :position, 2, 11, [:hamli, :control, false, "a \n  b ", [:multi, [:newline]]]]]
+        )
+      end
+    end
+
+    context 'with pipe multi-line followed by another line' do
+      let(:source) do
+        <<~HAML
+          - a + |
+            b |
+          = c
+        HAML
+      end
+
+      it 'returns expected S-expression' do
+        is_expected.to eq(
+          [:multi, [:hamli, :position, 2, 13, [:hamli, :control, false, "a + \n  b ", [:multi, [:newline]]]],
+           [:hamli, :position, 16, 17, [:hamli, :output, false, 'c', [:multi, [:newline]]]]]
         )
       end
     end
@@ -482,6 +499,22 @@ RSpec.describe Hamli::Parser do
       it 'returns expected S-expression' do
         is_expected.to eq(
           [:multi, [:hamli, :position, 2, 10, [:hamli, :output, false, "a,\n    b", [:multi, [:newline]]]]]
+        )
+      end
+    end
+
+    context 'with output line with line break and blank line' do
+      let(:source) do
+        <<~HAML
+          = a,
+
+            b
+        HAML
+      end
+
+      it 'returns expected S-expression' do
+        is_expected.to eq(
+          [:multi, [:hamli, :position, 2, 9, [:hamli, :output, false, "a,\n\n  b", [:multi, [:newline]]]]]
         )
       end
     end

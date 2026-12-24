@@ -474,17 +474,34 @@ module Hamli
     # @note Broken line means line-breaked lines, separated by trailing "," or "|".
     # @return [String]
     def parse_broken_lines
-      result = +''
-      result << @scanner.scan(/[^\r\n]*/)
-      while result.end_with?(',') || (result.end_with?('|') && (result !~ /\bdo\s*\|[^|]*\|\z/))
-        syntax_error!(Errors::UnexpectedEosError) unless @scanner.scan(/\r?\n/)
+      result = @scanner.scan(/[^\r\n]*/)
+      return parse_piped_lines(result) if piped?(result)
 
-        result << "\n"
-        result << @scanner.scan(/[^\r\n]*/)
+      result += @scanner.matched.delete("\r") while trailing_comma?(result) && @scanner.scan(/\s*\n[^\r\n]*/)
+      result
+    end
+
+    # @param [String] line
+    # @return [String]
+    def parse_piped_lines(line)
+      lines = [line]
+      while @scanner.match?(/\s*\n([^\r\n]*)/) && piped?(@scanner[1])
+        lines << @scanner[1]
+        @scanner.pos += @scanner.matched_size
       end
-      lines = result.lines
-      result.gsub!(/\|$/, '') if lines.length >= 2 && lines.all? { |line| line.end_with?("|\n") }
-      result.delete_suffix("\n")
+      lines.map { |piped_line| piped_line.sub(/\|[ \t]*\z/, '') }.join("\n")
+    end
+
+    # @param [String] line
+    # @return [Boolean]
+    def trailing_comma?(line)
+      line.match?(/(?<!\W\?|\?\\),[ \t]*\z/)
+    end
+
+    # @param [String] line
+    # @return [Boolean]
+    def piped?(line)
+      line.match?(/[ \t]\|[ \t]*\z/) && !line.match?(/\bdo[ \t]*\|[^|]*\|[ \t]*\z/)
     end
 
     # @param [Class] syntax_error_class A child class of Hamli::Errors::HamlSyntaxError.
