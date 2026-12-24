@@ -61,4 +61,44 @@ RSpec.describe Hamli::Parser do
     expect(result.errors.map { |error| error.location.slice }).to eq(%w[= -])
     expect(result.value.each_descendant(type: Hamli::ScriptNode).map(&:slice)).to eq(['title'])
   end
+
+  it 'retains the entire silent block including blank lines and resumes at a sibling' do
+    comment = "-# hidden\r\n    %p{\r\n\r\n    = ignored"
+    result = Hamli.parse("%article\r\n  #{comment}\r\n  %p= title")
+    expect(result.errors).to be_empty
+    expect(result.value.body.first.body.map(&:slice)).to eq([comment, '%p'])
+    expect(result.value.each_descendant(type: Hamli::ScriptNode).map(&:slice)).to eq(['title'])
+  end
+
+  it 'keeps inline and empty silent comments as leaves' do
+    tree = Hamli.parse("-# locals: (name:)\n-#").value
+    expect(tree.body.map(&:class)).to eq([Hamli::HamlCommentNode, Hamli::HamlCommentNode])
+    expect(tree.body.map(&:slice)).to eq(['-# locals: (name:)', '-#'])
+    expect(tree.body.first.children).to be_empty
+  end
+
+  it 'preserves doctype spelling without swallowing other output syntax' do
+    result = Hamli.parse("!!! XML\n!!! 5\n!= html")
+    expect(result.value.body.map(&:class)).to eq([Hamli::DoctypeNode, Hamli::DoctypeNode])
+    expect(result.value.body.map(&:slice)).to eq(['!!! XML', '!!! 5'])
+    expect(result.errors.map { |error| error.location.slice }).to eq(['!= html'])
+  end
+
+  it 'distinguishes explicit self-closing tags and records the slash separately' do
+    explicit, implicit = Hamli.parse("%hr.spacer/  \n%hr").value.body
+    expect(explicit.slice).to eq('%hr.spacer/')
+    expect(explicit.self_closing_location.slice).to eq('/')
+    expect(explicit).to be_self_closing
+    expect(implicit).not_to be_self_closing
+  end
+
+  it 'rejects content on self-closing tags and resumes at the next sibling' do
+    result = Hamli.parse("%br/ text\n%hr/\n  %p\n%footer")
+    expect(result.errors.map { |error| error.location.slice.strip }).to eq(['text', '%p'])
+    expect(result.value.body.map(&:name)).to eq(%w[br hr footer])
+  end
+
+  it 'rejects children of a doctype' do
+    expect(Hamli.parse("!!!\n  %p")).not_to be_success
+  end
 end

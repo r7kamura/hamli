@@ -99,13 +99,24 @@ module Hamli
   class Document < ContainerNode
   end
 
-  class TagNode < ContainerNode
-    attr_reader :name, :attributes
+  class HamlCommentNode < Node
+  end
 
-    def initialize(location, name, attributes, body)
+  class DoctypeNode < Node
+  end
+
+  class TagNode < ContainerNode
+    attr_reader :name, :attributes, :self_closing_location
+
+    def initialize(location, name, attributes, body, self_closing_location)
       super(location, body)
       @name = name
       @attributes = attributes
+      @self_closing_location = self_closing_location
+    end
+
+    def self_closing?
+      !self_closing_location.nil?
     end
 
     def name_location

@@ -43,7 +43,8 @@ and Ruby version. These measurements exclude compilation and rendering.
 Load the prototype explicitly with `require 'hamli'` and call
 `Hamli.parse(text)`. Check `result.success?` before using `result.value`.
 Errors include a location and leave a partial tree. Only indentation, simple
-tags, class/id shortcuts, text and single-line output/control are in scope.
+tags, class/id shortcuts, explicit self-closing tags, silent comments, doctypes,
+text and single-line output/control are in scope.
 This is not a validator. A successful parse does not guarantee Haml compatibility.
 
 Locations refer to the original input, including CRLF. A tag spans its header

@@ -54,4 +54,12 @@ RSpec.describe Hamli::Linter do
     expect(report.findings.map(&:rule)).to eq(['script-space-after'])
     expect(report.corrected).to eq(text)
   end
+
+  it 'never lints or edits code in silent comments' do
+    hidden = "-#\n  %div#post.card=title\n\n  =ignored"
+    report = linter.call("#{hidden}\n%div#post.card/")
+    expect(report.errors).to be_empty
+    expect(report.findings.map(&:rule)).to eq(%w[tag-implicit-div id-order])
+    expect(report.corrected).to eq("#{hidden}\n.card#post/")
+  end
 end

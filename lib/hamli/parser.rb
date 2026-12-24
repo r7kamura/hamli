@@ -37,8 +37,35 @@ module Hamli
         return
       end
 
-      @previous = parse_content(parent, start)
+      @previous = if @scanner.skip(/-#[^\r\n]*/)
+                    parse_comment(parent, start, indent)
+                  elsif @scanner.skip(/!!![^\r\n]*/)
+                    parent.body << DoctypeNode.new(location(start, @scanner.pos))
+                    nil
+                  else
+                    parse_content(parent, start)
+                  end
       @scanner.skip(/\r?\n|\r/)
+    end
+
+    # Treat the entire silent block as text. Its contents may not be valid Haml.
+    def parse_comment(parent, start, indent)
+      finish = @scanner.pos
+      while @scanner.skip(/\r?\n|\r/)
+        spaces = @scanner.skip(/ */)
+        break if @scanner.eos?
+        next if @scanner.match?(/[\r\n]/)
+        break if spaces <= indent
+
+        @unit ||= spaces - indent
+        break if spaces < indent + @unit
+
+        @scanner.skip(/[^\r\n]*/)
+        finish = @scanner.pos
+      end
+      @scanner.pos = finish
+      parent.body << HamlCommentNode.new(location(start, finish))
+      nil
     end
 
     def parent_at(indent)
@@ -60,6 +87,16 @@ module Hamli
       tag = parse_tag(start)
       if tag
         parent.body << tag
+        if tag.self_closing_location
+          @scanner.skip(/[ \t]*/)
+          return if @scanner.match?(/[\r\n]|\z/)
+
+          first = @scanner.pos
+          @scanner.skip(/[^\r\n]*/)
+          @errors << Diagnostic.new(location(first, @scanner.pos), 'self-closing tag cannot have content')
+          return
+        end
+
         parent = tag
         return tag if @scanner.match?(/\r?\n|\r|\z/)
 
@@ -108,7 +145,8 @@ module Hamli
         attributes << AttributeNode.new(location(@scanner.pos - @scanner.matched_size, @scanner.pos),
                                         @scanner[1] == '.' ? :class : :id, @scanner[2])
       end
-      TagNode.new(location(start, @scanner.pos), name || 'div', attributes, [])
+      slash = location(@scanner.pos - 1, @scanner.pos) if @scanner.skip(%r{/})
+      TagNode.new(location(start, @scanner.pos), name || 'div', attributes, [], slash)
     end
   end
 end
