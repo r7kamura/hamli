@@ -44,7 +44,28 @@ even when errors leave the tree incomplete. Check `success?` before applying
 edits. Nodes, locations, diagnostics and their collections are frozen.
 The source keeps a frozen copy of the text and builds its line index on
 the first line or column lookup.
-Hamli neither renders templates nor validates all Haml and Ruby syntax.
+The parser does not validate all Haml and Ruby syntax.
+
+## Experimental compiler
+
+To generate Ruby from trusted templates, add `temple` (~> 0.10.7) and
+`erb` (>= 4.0) to your Gemfile. Parsing alone needs neither dependency.
+
+```ruby
+require 'hamli/engine'
+
+ruby = Hamli.compile('%p= title')
+```
+
+Keep the engine loaded when executing the generated Ruby. It can call
+Hamli's attribute helpers. For Tilt, install `tilt` and require
+`hamli/tilt`. In a Rails application, require `hamli/rails` to register
+the Action View handler. Both integrations use the `.hamli` extension
+and leave existing `.haml` handlers in place.
+
+This prototype supports a subset of Haml. Filters, error reporting and
+whitespace handling still differ from Haml. Review rendered output before
+switching templates.
 
 ## Traversal
 

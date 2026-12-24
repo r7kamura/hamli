@@ -1,0 +1,90 @@
+# frozen_string_literal: true
+
+module Hamli
+  class AttributeRenderer
+    def initialize(escape, quote, xhtml)
+      @escape = escape
+      @quote = quote
+      @xhtml = xhtml
+    end
+
+    def self.reference(object, prefix = nil)
+      return {} unless object
+
+      base = if object.respond_to?(:haml_object_ref)
+               object.haml_object_ref
+             else
+               object.class.name.gsub('::', '_').gsub(/([a-z\d])([A-Z])/, '\1_\2').downcase
+             end
+      name = [prefix, base].compact.join('_')
+      identifier = object.respond_to?(:to_key) ? object.to_key : object.id
+      { class: name, id: [name, identifier || 'new'] }
+    end
+
+    def render(*groups)
+      attributes = {}
+      groups.each do |group|
+        group.each do |key, value|
+          name = key.to_s
+          attributes[name] = merge(name, attributes[name], value)
+        end
+      end
+      attributes.sort.map { |name, value| format_attribute(name, value) }.join
+    end
+
+    def self.class_value(value)
+      return '' unless value
+      return value.to_s unless value.is_a?(Array)
+
+      value.flatten.select(&:itself).map(&:to_s).uniq.join(' ')
+    end
+
+    def self.id_value(value)
+      return '' unless value
+      return value.to_s unless value.is_a?(Array)
+
+      value.flatten.select(&:itself).join('_')
+    end
+
+    def merge(name, previous, value)
+      case name
+      when 'class'
+        return self.class.class_value(value) unless previous
+
+        classes = [previous, value].flatten.select(&:itself).map(&:to_s)
+        classes = classes.flat_map(&:split)
+        classes.uniq.join(' ')
+      when 'id' then self.class.id_value([previous, value])
+      else value
+      end
+    end
+
+    def format_attribute(name, value)
+      raise ArgumentError, 'Invalid attribute name' unless name.match?(/\A[-:@.\w]+\z/)
+
+      if Attributes.special?(name)
+        return nested_attributes(name, value) if value.is_a?(Hash)
+        return '' if value.nil? || value == false
+        return " #{name}" if value == true && !@xhtml
+
+        value = name if value == true
+      end
+      raise NotImplementedError, 'Nested attributes' if value.is_a?(Hash)
+
+      text = @escape ? ERB::Escape.html_escape(value.to_s) : value.to_s
+      " #{name}=#{@quote}#{text}#{@quote}"
+    end
+
+    def nested_attributes(name, attributes)
+      @parents ||= {}.compare_by_identity
+      return '' if @parents.key?(attributes)
+
+      @parents[attributes] = true
+      result = attributes.sort_by { |key, _| key.to_s }.map do |key, value|
+        format_attribute("#{name}-#{key.to_s.tr('_', '-')}", value)
+      end.join
+      @parents.delete(attributes)
+      result
+    end
+  end
+end
