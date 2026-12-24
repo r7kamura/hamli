@@ -427,6 +427,23 @@ RSpec.describe Hamli::Parser do
       end
     end
 
+    context 'with multi-line interpolation in filter' do
+      let(:source) do
+        <<~'HAML'
+          :javascript
+            #{a(
+              b
+            )}
+        HAML
+      end
+
+      it 'returns expected S-expression' do
+        is_expected.to eq(
+          [:multi, [:hamli, :filter, 'javascript', [:multi, [:newline], [:hamli, :interpolate, 14, 29, "\#{a(\n    b\n  )}"]]], [:newline]]
+        )
+      end
+    end
+
     context 'with Haml comment' do
       let(:source) do
         <<~HAML

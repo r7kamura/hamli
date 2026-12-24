@@ -4,6 +4,9 @@ require 'temple'
 
 module Hamli
   class Parser < ::Temple::Parser
+    LINE_REGEXP = /[^\r\n]+/
+    FILTER_LINE_REGEXP = /(?:\#(?<braces>\{(?:[^{}]|\g<braces>)*\})|[^\r\n])+/
+
     define_options(
       :file
     )
@@ -402,7 +405,7 @@ module Hamli
       @scanner.pos += 1
       name = @scanner.scan(/\w+/)
       @scanner.skip(/[ \t]*/)
-      @stacks.last << [:hamli, :filter, name, parse_text_block]
+      @stacks.last << [:hamli, :filter, name, parse_text_block(FILTER_LINE_REGEXP)]
       parse_line_ending
     end
 
@@ -410,10 +413,10 @@ module Hamli
     #   e.g. %div abc
     #            ^^^^
     # @return [Array]
-    def parse_text_block
+    def parse_text_block(line_regexp = LINE_REGEXP)
       result = [:multi]
 
-      interpolate = parse_interpolate_line
+      interpolate = parse_interpolate_line(line_regexp)
       result << interpolate if interpolate
 
       until @scanner.eos?
@@ -428,15 +431,15 @@ module Hamli
 
         @scanner.pos += @scanner.matched_size
         result << [:newline]
-        result << parse_interpolate_line
+        result << parse_interpolate_line(line_regexp)
       end
 
       result
     end
 
     # @return [Array, nil]
-    def parse_interpolate_line
-      return unless @scanner.match?(/[^\r\n]+/)
+    def parse_interpolate_line(line_regexp = LINE_REGEXP)
+      return unless @scanner.match?(line_regexp)
 
       begin_ = @scanner.charpos
       value = @scanner.matched
