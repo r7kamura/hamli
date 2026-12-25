@@ -111,6 +111,15 @@ RSpec.describe Hamli::FilterCompiler do
     expect(Hamli::Template.new { source }.render).to eq("3&#x000A;\n<script>\n  6\n</script>\n7\n")
   end
 
+  it 'escapes static text at compile time and interpolated values at render time' do
+    static = Hamli.compile(":escaped\n  <&>")
+    interpolated = Hamli.compile(":escaped\n  \#{value}")
+
+    expect(static).to include('&lt;&amp;&gt;')
+    expect(static).not_to include('html_escape')
+    expect(interpolated).to include('html_escape')
+  end
+
   it 'keeps ERB line numbers with and without skipped blank lines' do
     lines = [":erb\n  <%= __LINE__ %>", ":erb\n\n  <%= __LINE__ %>"].map do |source|
       Hamli::Template.new { source }.render.to_i
@@ -143,6 +152,13 @@ RSpec.describe Hamli::FilterCompiler do
     expect { Hamli.compile(':erb') }.to raise_error(LoadError, /tilt and erb/)
   end
 
+  it 'raises ERB errors at render time, not compile time' do
+    source = ":erb\n  <%= raise 'boom' %>"
+
+    expect { Hamli.compile(source) }.not_to raise_error
+    expect { Hamli::Template.new { source }.render }.to raise_error(RuntimeError, 'boom')
+  end
+
   it 'converts the interpolated body on each render' do
     template = Hamli::Template.new { ":markdown\n  Hello, \#{name}!" }
 
@@ -154,6 +170,18 @@ RSpec.describe Hamli::FilterCompiler do
     allow(Tilt).to receive(:[]).with('t.markdown').and_raise(LoadError)
 
     expect { Hamli.compile(':markdown') }.to raise_error(LoadError, /tilt and redcarpet/)
+  end
+
+  it 'compiles a Markdown filter without interpolation to static HTML' do
+    expect(Hamli.compile(":markdown\n  # Haml")).not_to include('render_with_tilt')
+  end
+
+  it 'renders an interpolated Markdown filter at render time, not compile time' do
+    allow(Tilt).to receive(:[]).with('t.markdown').and_raise(LoadError)
+    compiled = Hamli.compile(":markdown\n  # \#{name}")
+    scope = Struct.new(:name).new('Haml')
+    expect(compiled).to include('render_with_tilt')
+    expect { scope.instance_eval(compiled) }.to raise_error(LoadError, /tilt and redcarpet/)
   end
 
   it 'compiles nested Sass to static CSS' do

@@ -13,23 +13,12 @@ module Hamli
     def call(node)
       node = trim_trailing_whitespace(node)
       case node.name
-      when 'coffee', 'coffeescript'
-        @generator.append_static("<script>\n")
-        compile_with_tilt(node, 'coffee-script', name: 'coffee')
-        @generator.append_static("</script>\n")
-      when 'erb'
-        compile_erb(node)
-      when 'markdown'
-        compile_with_tilt(node, 'redcarpet')
-        @generator.append_static("\n")
-      when 'ruby'
-        @generator.append_code(filter_lines(node.slice).join, line: node.location.start_line + 1)
-      when 'cdata', 'css', 'plain', 'javascript', 'escaped', 'preserve'
-        filter_content(node)
-      when 'sass', 'scss'
-        @generator.append_static("<style>\n")
-        compile_with_tilt(node, 'a Sass compiler (sass-embedded, sassc or sass)')
-        @generator.append_static("</style>\n")
+      when 'coffee', 'coffeescript' then compile_coffee_filter(node)
+      when 'erb' then compile_erb_filter(node)
+      when 'markdown' then compile_markdown_filter(node)
+      when 'ruby' then compile_ruby_filter(node)
+      when 'sass', 'scss' then compile_sass_filter(node)
+      when 'cdata', 'css', 'escaped', 'javascript', 'plain', 'preserve' then compile_text_filter(node)
       else unsupported(node)
       end
     end
@@ -63,6 +52,140 @@ module Hamli
 
     private
 
+    def compile_coffee_filter(node)
+      @generator.append_static("<script>\n")
+      compile_tilt_filter(node, 'coffee-script', name: 'coffee')
+      @generator.append_static("</script>\n")
+    end
+
+    def compile_markdown_filter(node)
+      compile_tilt_filter(node, 'redcarpet')
+      @generator.append_static("\n")
+    end
+
+    def compile_sass_filter(node)
+      @generator.append_static("<style>\n")
+      compile_tilt_filter(node, 'a Sass compiler (sass-embedded, sassc or sass)')
+      @generator.append_static("</style>\n")
+    end
+
+    def compile_tilt_filter(node, dependency, name: node.name)
+      if node.body.empty?
+        append_tilt_result_rendered_at_compile_time(node, dependency, name)
+      else
+        append_tilt_rendering_for_render_time(node, dependency, name)
+      end
+    end
+
+    def append_tilt_result_rendered_at_compile_time(node, dependency, name)
+      @generator.append_static(FilterCompiler.render_with_tilt(name, dependency, Interpolations.unescape(filter_text(node))))
+    end
+
+    def append_tilt_rendering_for_render_time(node, dependency, name)
+      tilt_rendering_expression = "::Hamli::FilterCompiler.render_with_tilt(#{name.inspect}, #{dependency.inspect}, #{generated_filter_text_expression(node)})"
+      @generator.append_dynamic(tilt_rendering_expression, line: node.location.start_line + 1)
+    end
+
+    def generated_filter_text_expression(node)
+      fragments = []
+      offset = Interpolations.each(node.body, node.location.source.line_starts.fetch(node.location.start_line)) do |first, last, part|
+        fragments << generated_filter_literal(node, first, last, before_interpolation: true)
+        fragments << "(#{normalize_newlines(part.content_location.slice)}).to_s"
+      end
+      fragments << generated_filter_literal(node, offset, node.location.end_byte_offset)
+      "[#{fragments.join(', ')}].join"
+    end
+
+    def generated_filter_literal(node, first, last, before_interpolation: false)
+      text = node.location.source.text.byteslice(first...last)
+      text = text.sub(/\A[ \t]{0,#{node.body_indentation}}/, '') if first == node.location.source.line_starts[node.location.start_line]
+      text = normalize_newlines(text).gsub(/\n[ \t]{0,#{node.body_indentation}}/, "\n")
+      text = Interpolations.unescape(text, before_interpolation:)
+      ("\n" * text.count("\n")) + text.inspect
+    end
+
+    def compile_erb_filter(node)
+      lines = filter_lines(erb_source(node))
+      skipped = skip_leading_blank_lines(node, lines)
+      precompiled_expression = FilterCompiler.precompile_erb(filter_text(node, lines))
+      @generator.append_dynamic(precompiled_expression, line: node.location.start_line + skipped)
+      @generator.append_static("\n")
+    end
+
+    def erb_source(node)
+      following = following_content_offset(node)
+      return node.slice unless following
+
+      text = node.location.source.text
+      text.byteslice(node.location.start_byte_offset..text.byterindex(/[\r\n]/, following))
+    end
+
+    def compile_ruby_filter(node)
+      @generator.append_code(filter_lines(node.slice).join, line: node.location.start_line + 1)
+    end
+
+    def compile_text_filter(node)
+      lines = filter_lines(node.slice)
+      opening, padding, closing = text_filter_wrapper(node.name)
+      @generator.append_static(opening)
+      skipped = skip_leading_blank_lines(node, lines)
+      lines << '' if lines.empty?
+      parts = node.body.reverse
+      line = node.location.start_line + skipped + 1
+      while line <= node.location.start_line + skipped + lines.size
+        @generator.append_static(padding)
+        line = compile_text_filter_line(node, line, node.body_indentation, parts) + 1
+      end
+      @generator.append_static(closing)
+      @generator.append_static("\n") if node.name == 'preserve'
+      @generator.append_static(plain_newlines(node)) if node.name == 'plain' && node.slice.match?(Interpolations::MARKER)
+    end
+
+    def text_filter_wrapper(name)
+      case name
+      when 'cdata' then ["<![CDATA[\n", '    ', "]]>\n"]
+      when 'css'
+        return ["<style>\n", '  ', "</style>\n"] unless @format == :xhtml
+
+        ["<style type='text/css'>\n  /*<![CDATA[*/\n", '    ', "  /*]]>*/\n</style>\n"]
+      when 'javascript'
+        return ["<script>\n", '  ', "</script>\n"] unless @format == :xhtml
+
+        ["<script type='text/javascript'>\n  //<![CDATA[\n", '    ', "  //]]>\n</script>\n"]
+      else ['', '', '']
+      end
+    end
+
+    def compile_text_filter_line(node, line, indentation, parts)
+      source = node.location.source
+      offset = source.line_starts[line - 1] || node.location.end_byte_offset
+      while parts.last && parts.last.location.start_line == line
+        part = parts.pop
+        append_static_text(node, source.text.byteslice(offset...part.location.start_byte_offset), indentation, before_interpolation: true)
+        @generator.append_expression(normalize_newlines(part.content_location.slice), escape: node.name == 'escaped', line:)
+        offset = part.location.end_byte_offset
+        line = part.location.end_line
+        indentation = 0
+      end
+      last = [source.line_starts[line], node.location.end_byte_offset].compact.min
+      append_static_text(node, source.text.byteslice(offset...last).chomp, indentation)
+      @generator.append_static(node.name == 'preserve' ? '&#x000A;' : "\n")
+      line
+    end
+
+    def append_static_text(node, text, indentation, before_interpolation: false)
+      text = Interpolations.unescape(text[indentation..].to_s, before_interpolation:)
+      @generator.append_static(node.name == 'escaped' ? ERB::Util.html_escape(text) : text)
+    end
+
+    def plain_newlines(node)
+      text = node.location.source.text
+      following = following_content_offset(node)
+      return "\n" unless following
+
+      normalize_newlines(text.byteslice(node.location.end_byte_offset...following)).delete(" \t")
+    end
+
     def trim_trailing_whitespace(node)
       return node if keep_trailing_whitespace?(node) && following_content_offset(node)
 
@@ -87,35 +210,6 @@ module Hamli
       node.location.source.text.byteindex(/\S/, node.location.end_byte_offset)
     end
 
-    def compile_erb(node)
-      lines = filter_lines(erb_source(node))
-      skipped = skip_leading_blank_lines(node, lines)
-      expression = FilterCompiler.precompile_erb(filter_text(node, lines))
-      @generator.append_dynamic(expression, line: node.location.start_line + skipped)
-      @generator.append_static("\n")
-    end
-
-    def erb_source(node)
-      following = following_content_offset(node)
-      return node.slice unless following
-
-      text = node.location.source.text
-      text.byteslice(node.location.start_byte_offset..text.byterindex(/[\r\n]/, following))
-    end
-
-    def compile_with_tilt(node, dependency, name: node.name)
-      if node.body.empty?
-        @generator.append_static(FilterCompiler.render_with_tilt(name, dependency, Interpolations.unescape(filter_text(node))))
-      else
-        expression = "::Hamli::FilterCompiler.render_with_tilt(#{name.inspect}, #{dependency.inspect}, #{filter_expression(node)})"
-        @generator.append_dynamic(expression, line: node.location.start_line + 1)
-      end
-    end
-
-    def normalize_newlines(text)
-      text.gsub(/\r\n?/, "\n")
-    end
-
     def filter_lines(source)
       normalize_newlines(source).lines.drop(1)
     end
@@ -124,37 +218,8 @@ module Hamli
       lines.map { |line| "#{line[node.body_indentation..].to_s.chomp}\n" }.join
     end
 
-    def filter_expression(node)
-      fragments = []
-      offset = Interpolations.each(node.body, node.location.source.line_starts.fetch(node.location.start_line)) do |first, last, part|
-        fragments << filter_literal(node, first, last, before_interpolation: true)
-        fragments << "(#{normalize_newlines(part.content_location.slice)}).to_s"
-      end
-      fragments << filter_literal(node, offset, node.location.end_byte_offset)
-      "[#{fragments.join(', ')}].join"
-    end
-
-    def filter_literal(node, first, last, before_interpolation: false)
-      text = node.location.source.text.byteslice(first...last)
-      text = text.sub(/\A[ \t]{0,#{node.body_indentation}}/, '') if first == node.location.source.line_starts[node.location.start_line]
-      text = normalize_newlines(text).gsub(/\n[ \t]{0,#{node.body_indentation}}/, "\n")
-      text = Interpolations.unescape(text, before_interpolation:)
-      ("\n" * text.count("\n")) + text.inspect
-    end
-
-    def filter_wrapper(name)
-      case name
-      when 'cdata' then ["<![CDATA[\n", '    ', "]]>\n"]
-      when 'javascript'
-        return ["<script>\n", '  ', "</script>\n"] unless @format == :xhtml
-
-        ["<script type='text/javascript'>\n  //<![CDATA[\n", '    ', "  //]]>\n</script>\n"]
-      when 'css'
-        return ["<style>\n", '  ', "</style>\n"] unless @format == :xhtml
-
-        ["<style type='text/css'>\n  /*<![CDATA[*/\n", '    ', "  /*]]>*/\n</style>\n"]
-      else ['', '', '']
-      end
+    def normalize_newlines(text)
+      text.gsub(/\r\n?/, "\n")
     end
 
     def skip_leading_blank_lines(node, lines)
@@ -164,53 +229,6 @@ module Hamli
         skipped += 1
       end
       skipped
-    end
-
-    def filter_content(node)
-      lines = filter_lines(node.slice)
-      opening, padding, closing = filter_wrapper(node.name)
-      @generator.append_static(opening)
-      skipped = skip_leading_blank_lines(node, lines)
-      lines << '' if lines.empty?
-      parts = node.body.reverse
-      line = node.location.start_line + skipped + 1
-      while line <= node.location.start_line + skipped + lines.size
-        @generator.append_static(padding)
-        line = filter_line(node, line, node.body_indentation, parts) + 1
-      end
-      @generator.append_static(closing)
-      @generator.append_static("\n") if node.name == 'preserve'
-      @generator.append_static(plain_newlines(node)) if node.name == 'plain' && node.slice.match?(Interpolations::MARKER)
-    end
-
-    def plain_newlines(node)
-      text = node.location.source.text
-      following = following_content_offset(node)
-      return "\n" unless following
-
-      normalize_newlines(text.byteslice(node.location.end_byte_offset...following)).delete(" \t")
-    end
-
-    def filter_line(node, line, indentation, parts)
-      source = node.location.source
-      offset = source.line_starts[line - 1] || node.location.end_byte_offset
-      while parts.last && parts.last.location.start_line == line
-        part = parts.pop
-        append_literal(node, source.text.byteslice(offset...part.location.start_byte_offset), indentation, before_interpolation: true)
-        @generator.append_expression(normalize_newlines(part.content_location.slice), escape: node.name == 'escaped', line:)
-        offset = part.location.end_byte_offset
-        line = part.location.end_line
-        indentation = 0
-      end
-      last = [source.line_starts[line], node.location.end_byte_offset].compact.min
-      append_literal(node, source.text.byteslice(offset...last).chomp, indentation)
-      @generator.append_static(node.name == 'preserve' ? '&#x000A;' : "\n")
-      line
-    end
-
-    def append_literal(node, text, indentation, before_interpolation: false)
-      text = Interpolations.unescape(text[indentation..].to_s, before_interpolation:)
-      @generator.append_static(node.name == 'escaped' ? ERB::Util.html_escape(text) : text)
     end
 
     def unsupported(node)
