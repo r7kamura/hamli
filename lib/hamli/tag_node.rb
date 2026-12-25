@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require_relative 'container_node'
-require_relative 'location'
 
 module Hamli
   class TagNode < ContainerNode
@@ -30,14 +29,13 @@ module Hamli
     def name_location
       return if implicit?
 
-      start = location.start_byte_offset + 1
-      Location.new(location.source, start, start + name.bytesize)
+      location.byte_subrange(1...(1 + name.bytesize))
     end
 
     def operator_location
       return if implicit?
 
-      Location.new(location.source, location.start_byte_offset, location.start_byte_offset + 1)
+      location.byte_subrange(0...1)
     end
 
     def implicit?

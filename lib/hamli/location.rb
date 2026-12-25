@@ -16,6 +16,15 @@ module Hamli
       source.text.byteslice(start_byte_offset...end_byte_offset)
     end
 
+    def byte_subrange(range)
+      first = resolve_byte_offset(range.begin || 0)
+      last = range.end ? resolve_byte_offset(range.end) : byte_length
+      last += 1 if range.end && !range.exclude_end?
+      raise ::RangeError, "#{range} is outside a location of #{byte_length} bytes" unless first.between?(0, last) && last <= byte_length
+
+      self.class.new(source, start_byte_offset + first, start_byte_offset + last)
+    end
+
     def byte_length
       end_byte_offset - start_byte_offset
     end
@@ -57,6 +66,10 @@ module Hamli
     end
 
     private
+
+    def resolve_byte_offset(offset)
+      offset.negative? ? offset + byte_length : offset
+    end
 
     def line_at(offset)
       starts = source.line_starts

@@ -247,6 +247,10 @@ interpolated text without a marker.
   `String#byteslice`. `start_character_offset` and `end_character_offset`
   count characters from 0 for `String#[]`. Both end offsets are exclusive.
   `byte_length` and `character_length` measure the same span in each unit.
+- `byte_subrange(range)` returns a new location inside this one. The range
+  counts bytes from the start of the location, as in `String#byteslice`.
+  For example, `tag.location.byte_subrange(0...4)` selects `%div`.
+  A range outside the location raises `RangeError`.
 - `start_line` and `end_line` count from 1. Columns count from 0 in bytes
   (`start_byte_column`, `end_byte_column`) or Ruby characters
   (`start_character_column`, `end_character_column`).
