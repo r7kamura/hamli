@@ -2,50 +2,47 @@
 
 module Hamli
   class AttributeParser
-    def initialize(source, scanner, errors)
+    def initialize(source, scanner)
       @source = source
       @scanner = scanner
-      @errors = errors
     end
 
-    def parse
-      attributes = []
+    def parse_into(attributes)
       while @scanner.skip(/([.#])([\w:@-]+)/)
         type = @scanner[1] == '.' ? ClassNode : IdNode
         attributes << type.new(location(@scanner.pos - @scanner.matched_size, @scanner.pos), @scanner[2])
       end
       parse_attribute_groups(attributes)
-      attributes
     end
 
     private
 
-    def location(first, last)
-      Location.new(@source, first, last)
-    end
-
     def parse_attribute_groups(attributes)
-      hash_group = html = reference = nil
-      while @scanner.match?(/[{(\[]/)
-        group = if !hash_group && @scanner.match?(/\{/)
-                  hash_group = parse_hash_attributes
-                elsif !html && @scanner.match?(/\(/)
-                  html = retry_with_joined_lines { parse_html_attributes }
-                elsif !reference && @scanner.match?(/\[/)
-                  reference = retry_with_joined_lines { parse_object_reference }
-                end
-        if group.is_a?(Diagnostic)
-          @errors << group
-          break
+      hash_group = html_group = object_reference = nil
+      while (opening = @scanner.check(/[{(\[]/))
+        case opening
+        when '{'
+          break if hash_group
+
+          group = hash_group = parse_hash_attributes
+        when '('
+          break if html_group
+
+          group = html_group = retry_with_joined_lines { parse_html_attributes }
+        when '['
+          break if object_reference
+
+          group = object_reference = retry_with_joined_lines { parse_object_reference }
         end
-        break unless group
+        return group if group.is_a?(Diagnostic)
 
         attributes << group
       end
+      nil
     end
 
     def hash_location(start, text)
-      finish = RubyScanner.hash_end(text, start)
+      finish = RubyScanner.hash_end_byte_offset(text, start)
       location(start, finish) if finish
     end
 
@@ -77,17 +74,22 @@ module Hamli
       @pipe_continuations ||= PipeContinuations.new(@source.text)
     end
 
-    def retry_with_joined_lines
+    def retry_with_joined_lines(&)
       result = yield
       return result unless result.is_a?(Diagnostic)
 
-      original_scanner = @scanner
+      with_masked_scanner(&)
+    end
+
+    def with_masked_scanner
+      original = @scanner
       @scanner = Scanner.new(pipe_continuations.masked_text)
-      @scanner.pos = original_scanner.pos
+      @scanner.pos = original.pos
       result = yield
-      original_scanner.pos = @scanner.pos
-      @scanner = original_scanner
+      original.pos = @scanner.pos
       result
+    ensure
+      @scanner = original
     end
 
     def parse_html_attributes
@@ -149,7 +151,7 @@ module Hamli
         next if @scanner.skip(/\\./)
 
         if @scanner.skip(/#(?=\{)/)
-          length = RubyScanner.closing_brace_end(@scanner.check(/[^\r\n]*/))
+          length = RubyScanner.braced_expression_bytesize(@scanner.check(/[^\r\n]*/))
           return unless length
 
           first = @scanner.pos - 1
@@ -165,12 +167,16 @@ module Hamli
     def parse_object_reference
       start = @scanner.pos
       fragment = @scanner.check(/[^\r\n]*/)
-      length = RubyScanner.object_reference_length(fragment)
+      length = RubyScanner.object_reference_bytesize(fragment)
       return Diagnostic.new(location(start, start + 1), 'unclosed object reference') unless length
       return Diagnostic.new(location(start, start + length), 'invalid object reference') unless RubyScanner.valid?(fragment.byteslice(0, length))
 
       @scanner.pos = start + length
       ObjectReferenceNode.new(location(start, @scanner.pos))
+    end
+
+    def location(start_byte_offset, end_byte_offset)
+      Location.new(@source, start_byte_offset, end_byte_offset)
     end
   end
 end

@@ -11,17 +11,17 @@ module Hamli
       skip_byte_order_mark
     end
 
-    def advance_to_next_line
+    def seek_nonblank_line
       skip_line_break
       @depth = read_depth
     end
 
     def indentation
-      @depth * @unit.to_i
+      @depth * @indentation_width.to_i
     end
 
     def child_indentation
-      indentation + @unit.to_i
+      indentation + @indentation_width.to_i
     end
 
     def skip_flat_body
@@ -33,14 +33,14 @@ module Hamli
         next if match?(/[\r\n]/)
         break if spaces <= indent
 
-        @tabs = string.getbyte(pos - spaces) == 9 if @tabs.nil?
-        @unit ||= spaces - indent
-        break if spaces < indent + @unit
+        @uses_tabs = string.getbyte(pos - spaces) == "\t".ord if @uses_tabs.nil?
+        @indentation_width ||= spaces - indent
+        break if spaces < indent + @indentation_width
 
-        width = indent + @unit
+        width = child_indentation
         first = pos - spaces
         prefix = string.byteslice(first, width)
-        yield first, first + width unless prefix == (@tabs ? "\t" : ' ') * width
+        yield first, first + width unless prefix == (@uses_tabs ? "\t" : ' ') * width
         skip_line_content
         finish = pos
       end
@@ -51,12 +51,20 @@ module Hamli
       skip(/\r?\n|\r/)
     end
 
+    def scan_line_content
+      scan(/[^\r\n]*/)
+    end
+
     def skip_line_content
       skip(/[^\r\n]*/)
     end
 
     def end_of_line?
       match?(/[\r\n]|\z/)
+    end
+
+    def skip_pipe_continuations
+      loop { break unless next_script_line(pipe_only: true) }
     end
 
     def skip_closing_pipe
@@ -67,13 +75,13 @@ module Hamli
     end
 
     def after_space?(offset)
-      string.getbyte(offset - 1) == 32
+      string.getbyte(offset - 1) == ' '.ord
     end
 
     def next_script_line(pipe_only: false)
       position = pos
       while skip_line_break
-        line = scan(/[^\r\n]*/).strip
+        line = scan_line_content.strip
         next if line.empty?
         return line unless pipe_only && !PipeContinuations.marker?(line)
 
@@ -86,7 +94,8 @@ module Hamli
     private
 
     def skip_byte_order_mark
-      self.pos = 3 if string.byteslice(0, 3).b == "\xEF\xBB\xBF".b
+      byte_order_mark = "\xEF\xBB\xBF".b
+      self.pos = byte_order_mark.bytesize if string.byteslice(0, byte_order_mark.bytesize).b == byte_order_mark
     end
 
     def read_depth
@@ -94,12 +103,12 @@ module Hamli
       return :invalid if width == :mixed
       return width if width.nil? || width.zero?
 
-      tabs = string.getbyte(pos - width) == 9
-      @tabs = tabs if @tabs.nil?
-      @unit ||= width
-      return :invalid if @tabs != tabs || (width % @unit).positive?
+      tabs = string.getbyte(pos - width) == "\t".ord
+      @uses_tabs = tabs if @uses_tabs.nil?
+      @indentation_width ||= width
+      return :invalid if @uses_tabs != tabs || (width % @indentation_width).positive?
 
-      width / @unit
+      width / @indentation_width
     end
 
     def read_indentation

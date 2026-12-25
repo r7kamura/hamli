@@ -4,29 +4,29 @@ require 'prism'
 
 module Hamli
   class RubyScanner
-    BRACE_DEPTH = {
+    BRACE_DEPTH_CHANGES = {
       BRACE_LEFT: 1, BRACE_LEFT_ARGUMENT: 1, BRACE_LEFT_HASH: 1, BRACE_RIGHT: -1,
       EMBEXPR_BEGIN: 1, EMBEXPR_END: -1, LAMBDA_BEGIN: 1
     }.freeze
-    BRACKET_DEPTH = { BRACKET_LEFT: 1, BRACKET_LEFT_ARRAY: 1, BRACKET_RIGHT: -1 }.freeze
+    BRACKET_DEPTH_CHANGES = { BRACKET_LEFT: 1, BRACKET_LEFT_ARRAY: 1, BRACKET_RIGHT: -1 }.freeze
 
     def self.valid?(source)
       ::Prism.parse_success?(source)
     end
 
-    def self.object_reference_length(fragment)
-      closing_delimiter_end(fragment, BRACKET_DEPTH, 0)
+    def self.object_reference_bytesize(fragment)
+      closing_delimiter_byte_offset(fragment, BRACKET_DEPTH_CHANGES, initial_depth: 0)
     end
 
     def self.hash_arguments?(source)
       valid?("a(#{source[1...-1]}\n)")
     end
 
-    def self.hash_end(text, start)
+    def self.hash_end_byte_offset(text, start)
       additional_lines = 1
       limit = text.byteindex("\n", start) || text.bytesize
       loop do
-        length = closing_brace_end(text.byteslice(start...limit))
+        length = braced_expression_bytesize(text.byteslice(start...limit))
         return start + length if length
         return if limit == text.bytesize
 
@@ -39,20 +39,20 @@ module Hamli
       end
     end
 
-    def self.interpolation_length(text, opening)
-      return text.byteslice(opening..)[Interpolations::VARIABLE].bytesize unless text.getbyte(opening + 1) == 123
+    def self.interpolation_bytesize(text, opening)
+      return text.byteslice(opening..)[Interpolations::VARIABLE].bytesize unless text.getbyte(opening + 1) == '{'.ord
 
       closing = text.byteindex(/\W/, opening + 2)
-      return closing - opening + 1 if closing && text.getbyte(closing) == 125
+      return closing - opening + 1 if closing && text.getbyte(closing) == '}'.ord
 
-      braced_interpolation_length(text, opening + 1)
+      braced_interpolation_bytesize(text, opening + 1)
     end
 
-    def self.braced_interpolation_length(text, start)
+    def self.braced_interpolation_bytesize(text, start)
       limit = text.byteindex('}', start)
       additional_braces = 1
       while limit
-        length = closing_brace_end(text.byteslice(start..limit))
+        length = braced_expression_bytesize(text.byteslice(start..limit))
         return length + 1 if length
         return if limit == text.bytesize - 1
 
@@ -71,11 +71,14 @@ module Hamli
 
     # Haml accepts arguments such as { defaults, title: title }. Lex them
     # as a call, counting the original opening brace separately.
-    def self.closing_brace_end(fragment)
-      closing_delimiter_end(fragment.sub('{', 'a('), BRACE_DEPTH, 1)&.pred
+    def self.braced_expression_bytesize(fragment)
+      call = fragment.sub('{', 'a(')
+      closing = closing_delimiter_byte_offset(call, BRACE_DEPTH_CHANGES, initial_depth: 1)
+      closing - (call.bytesize - fragment.bytesize) if closing
     end
 
-    def self.closing_delimiter_end(fragment, changes, depth)
+    def self.closing_delimiter_byte_offset(fragment, changes, initial_depth:)
+      depth = initial_depth
       ::Prism.lex(fragment).value.each do |token,|
         change = changes[token.type]
         next unless change
@@ -86,6 +89,6 @@ module Hamli
       nil
     end
 
-    private_class_method :braced_interpolation_length, :closing_delimiter_end, :next_brace_limit
+    private_class_method :braced_interpolation_bytesize, :closing_delimiter_byte_offset, :next_brace_limit
   end
 end

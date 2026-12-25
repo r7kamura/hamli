@@ -7,6 +7,23 @@ RSpec.describe 'Hamli::Parser' do
     Hamli.parse(source)
   end
 
+  context 'with blank lines before a malformed tag' do
+    let(:source) do
+      "\r\n  \r\n%a.link(\r\n%p= user.name\r\n"
+    end
+
+    it 'keeps the whole source and the successfully parsed attributes' do
+      expect(result.document.slice).to eq(source)
+      expect(result.document.body.first.attributes.map(&:slice)).to eq(['.link'])
+      expect(result.errors.map(&:message)).to eq(['invalid attribute list'])
+    end
+
+    it 'resumes at the next tag without losing its output expression' do
+      expect(result.document.body.map(&:name)).to eq(%w[a p])
+      expect(result.document.body.last.body.first.ruby_source).to eq('user.name')
+    end
+  end
+
   context 'with an inline output block' do
     let(:source) do
       <<~HAML
