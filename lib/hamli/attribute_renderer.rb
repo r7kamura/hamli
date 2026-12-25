@@ -4,12 +4,15 @@ require_relative 'unsupported_feature_error'
 
 module Hamli
   class AttributeRenderer
+    NESTED_PREFIXES = { 'aria' => 'aria-', 'data' => 'data-' }.freeze
+    VALUE_METHODS = { 'class' => :class_value, 'id' => :id_value }.freeze
     BOOLEAN = %w[
       allowfullscreen async autobuffer autofocus autoplay checked controls default
       defer disabled download formnovalidate hidden inert ismap itemscope loop
       multiple muted novalidate open pubdate readonly required reversed scoped
       seamless selected sortable truespeed typemustmatch
     ].freeze
+    BOOLEAN_NAMES = BOOLEAN.to_h { |name| [name, true] }.freeze
 
     def initialize(escape, quote, xhtml)
       @escape = escape
@@ -18,7 +21,11 @@ module Hamli
     end
 
     def self.special?(name)
-      name == 'data' || name == 'aria' || name.start_with?('data-', 'aria-') || BOOLEAN.include?(name)
+      nested_name?(name) || BOOLEAN_NAMES.key?(name)
+    end
+
+    def self.nested_name?(name)
+      NESTED_PREFIXES.key?(name) || name.start_with?('data-', 'aria-')
     end
 
     def self.valid_name?(name)
@@ -81,6 +88,10 @@ module Hamli
     def format_attribute(name, value, &)
       raise ArgumentError, 'Invalid attribute name' unless self.class.valid_name?(name)
 
+      format_valid_attribute(name, value, &)
+    end
+
+    def format_valid_attribute(name, value, &)
       if self.class.special?(name)
         return nested_attributes(name, value, &) if value.is_a?(Hash)
         return '' if value.nil? || value == false

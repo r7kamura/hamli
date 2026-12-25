@@ -47,21 +47,15 @@ module Hamli
     end
 
     def append_attribute_assignment(code, line:)
-      return append_code(code, line:) unless capturing?
+      return append_code(code, line:) unless interpolate_attributes?
 
-      append_attribute("(#{code}; nil)", line:)
+      interpolate_attribute("(#{code}; nil)", line:)
     end
 
     def append_attribute(expression, line:)
-      return append_dynamic(expression, line:) unless capturing?
+      return append_dynamic(expression, line:) unless interpolate_attributes?
 
-      flush unless mergeable_text?(line)
-      @source << @prefixes.last << '"' unless @interpolating
-      @after_code = false
-      @interpolating = true
-      @source << @pending.dump[1...-1] << '#{' << ("\n" * [line - @line, 0].max) << expression << '}'
-      @pending.clear
-      @line = [line, @line].max + expression.count("\n")
+      interpolate_attribute(expression, line:)
     end
 
     def append_dynamic(expression, line: @line)
@@ -127,8 +121,18 @@ module Hamli
       @buffer_initialized = true
     end
 
-    def capturing?
-      @prefixes.size > 1
+    def interpolate_attributes?
+      @after_code || @interpolating || @output_mode == :rails || @prefixes.size > 1
+    end
+
+    def interpolate_attribute(expression, line:)
+      flush unless mergeable_text?(line)
+      @source << @prefixes.last << '"' unless @interpolating
+      @after_code = false
+      @interpolating = true
+      @source << @pending.dump[1...-1] << '#{' << ("\n" * [line - @line, 0].max) << expression << '}'
+      @pending.clear
+      @line = [line, @line].max + expression.count("\n")
     end
 
     def template_variable

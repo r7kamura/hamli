@@ -56,8 +56,25 @@ RSpec.describe Hamli::RailsTemplate do
   end
 
   {
+    'after an assignment' => '  - x = 1',
+    'after plain text' => '  before',
+    'after a static tag' => '  %u ok',
+    'at the start of the block' => nil
+  }.each do |position, prefix|
+    { 'CRLF' => "\r\n", 'LF' => "\n" }.each do |ending, newline|
+      it "matches Haml when an attribute raises #{position} with #{ending}" do
+        source = ['= content_tag :b do', prefix, '  %i{x: raise}', '- rescue', '  recovered'].compact.join(newline)
+
+        expect(render(source)).to eq(render(source, type: :haml))
+      end
+    end
+  end
+
+  {
     'a block containing a tag' => "= link_to '/x' do\n  %b hi",
     'a block containing escaped output' => "= content_tag :p do\n  = '<'",
+    'a block that calls concat inside an attribute' => "= content_tag :b do\n  %i{x: (concat 'C'; 'v')}",
+    'a block that rescues a failing attribute splat' => "= content_tag :b do\n  %i{**raise}\n- rescue\n  recovered",
     'a block with a parameter' => "= form_with url: '/x', authenticity_token: false do |form|\n  = form.text_field :name\n  %b hi",
     'a block with branches' => "= content_tag :p do\n  - if true\n    %b yes\n  - else\n    %b no",
     'nested blocks' => "%div\n  = content_tag :p do\n    = link_to '/x' do\n      %b hi\n  %i after"

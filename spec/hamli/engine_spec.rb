@@ -262,6 +262,29 @@ RSpec.describe Hamli::Engine do
     expect(calls).to eq([1, 2, 3])
   end
 
+  it 'discards an opening tag when the first attribute raises after begin' do
+    expect(render("- begin\n  %i{title: raise}\n- rescue\n  ok")).to eq("ok\n")
+  end
+
+  it 'keeps nested attributes before individual attributes with the same prefix' do
+    source = "%a{data: {z: 1}, 'data-a': 2, aria: {z: 3}, 'aria-a': 4}"
+
+    expect(Hamli.compile(source)).not_to include('AttributeRenderer')
+    expect(render(source)).to eq(%(<a aria-z="3" aria-a="4" data-z="1" data-a="2"></a>\n))
+  end
+
+  it 'evaluates mixed attributes once in source order and escapes both values' do
+    calls = []
+    source = %q(%a{'data-a': (calls << 1; '<&'), data: {z: (calls << 2; '"&')}})
+
+    expect(render(source, calls:)).to eq(%(<a data-z="&quot;&amp;" data-a="&lt;&amp;"></a>\n))
+    expect(calls).to eq([1, 2])
+  end
+
+  it 'retains both values when a nested attribute has the same name as an individual one' do
+    expect(render("%a{'aria-a': 2, aria: {a: 1}}")).to eq(%(<a aria-a="1" aria-a="2"></a>\n))
+  end
+
   it 'compiles literal hash attributes into one static string' do
     source = '%input{width: 0x10, disabled: true, checked: false, title: nil, type: :submit}'
 

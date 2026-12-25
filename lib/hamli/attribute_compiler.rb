@@ -11,33 +11,17 @@ module Hamli
       @quote = options.fetch(:attr_quote, '"').to_s
       @xhtml = options[:format] == :xhtml
       @single_group = nodes.one?(AttributesGroupNode)
-      @shorthand = {}
       @argument_line = @field_line = nodes.first.location.start_line
       @arguments = []
       @constants = {}
       @fields = {}
-      nodes.each do |node|
-        case node
-        when ClassNode
-          (@shorthand['class'] ||= []) << node.value
-        when ObjectReferenceNode
-          @fields = nil
-          @reference = "::Hamli::AttributeRenderer.reference(#{node.content_location.slice})"
-        when IdNode
-          @shorthand['id'] = node.value
-        else
-          @arguments << argument(node)
-        end
-      end
+      collect_arguments(nodes)
       @variable_prefix = variable_prefix(nodes.first.location.source.text, options[:buffer]) if @fields && @fields.size > 1
-      @arguments << @reference if @reference
-      @shorthand['class'] = @shorthand['class'].join(' ') if @shorthand.key?('class')
     end
 
     def each_instruction(&)
-      if !@fields || @shorthand.keys.intersect?(@fields.keys + @constants.keys)
-        groups = @shorthand.empty? ? @arguments : [@shorthand.inspect, *@arguments]
-        yield :attributes, "#{renderer}.render(#{groups.join(', ')})"
+      unless @fields
+        yield :attributes, "#{renderer}.render(#{@arguments.join(', ')})"
         return
       end
 
@@ -47,13 +31,44 @@ module Hamli
       end
 
       # Evaluate in source order before emitting attributes in name order.
-      variables = @fields.keys.each_with_index.to_h { |name, index| [name, "#{@variable_prefix}#{index}"] }
-      expressions = @fields.values.map { |source| "(#{source})" }
+      variables = {}
+      expressions = @fields.map do |name, source|
+        variables[name] = "#{@variable_prefix}#{variables.size}"
+        "(#{source})"
+      end
       yield :code, "#{variables.values.join(', ')} = #{expressions.join(', ')}"
       emit_fields(variables, &)
     end
 
     private
+
+    def collect_arguments(nodes)
+      shorthand = {}
+      reference = nil
+      nodes.each do |node|
+        case node
+        when ClassNode
+          (shorthand['class'] ||= []) << node.value
+        when ObjectReferenceNode
+          @fields = nil
+          reference = "::Hamli::AttributeRenderer.reference(#{node.content_location.slice})"
+        when IdNode
+          shorthand['id'] = node.value
+        else
+          @arguments << argument(node)
+        end
+      end
+      @arguments << reference if reference
+      return if shorthand.empty?
+
+      shorthand['class'] = shorthand['class'].join(' ') if shorthand.key?('class')
+      if @fields && shorthand.none? { |name, _| recorded?(name) }
+        @constants.merge!(shorthand)
+      else
+        @fields = nil
+        @arguments.unshift(shorthand.inspect)
+      end
+    end
 
     def variable_prefix(source, buffer)
       prefix = '_hamli_attribute_'
@@ -62,10 +77,13 @@ module Hamli
     end
 
     def emit_fields(expressions, &block)
-      constants = @shorthand.merge(@constants)
-      (constants.keys + expressions.keys).sort.each do |name|
-        if constants.key?(name)
-          yield :static, AttributeRenderer.new(@escape, @quote, @xhtml).format_attribute(name, constants[name])
+      formatter = nil
+      names = @constants.keys
+      names.concat(expressions.keys) unless expressions.empty?
+      names.sort!.each do |name|
+        if @constants.key?(name)
+          formatter ||= AttributeRenderer.new(@escape, @quote, @xhtml)
+          yield :static, formatter.format_valid_attribute(name, @constants[name])
         else
           emit_field(name, expressions.fetch(name), &block)
         end
@@ -74,12 +92,13 @@ module Hamli
 
     def emit_field(name, value)
       if AttributeRenderer.special?(name)
-        yield :attributes, "#{renderer}.format_attribute(#{name.dump}, (#{value}))"
+        yield :attributes, "#{renderer}.format_valid_attribute(#{name.dump}, (#{value}))"
         return
       end
 
       yield :static, " #{name}=#{@quote}"
-      if @interpolation && @fields.one? && !%w[class id].include?(name)
+      method = AttributeRenderer::VALUE_METHODS[name]
+      if @interpolation && @fields.one? && !method
         prefix, expression, suffix = @interpolation
         yield :static, @escape ? ERB::Escape.html_escape(prefix) : prefix
         yield :dynamic, @escape ? "::ERB::Escape.html_escape((#{expression}).to_s)" : "(#{expression}).to_s"
@@ -87,11 +106,7 @@ module Hamli
         return
       end
 
-      text = case name
-             when 'class' then "::Hamli::AttributeRenderer.class_value((#{value}))"
-             when 'id' then "::Hamli::AttributeRenderer.id_value((#{value}))"
-             else "(#{value}).to_s"
-             end
+      text = method ? "::Hamli::AttributeRenderer.#{method}((#{value}))" : "(#{value}).to_s"
       yield :dynamic, @escape ? "::ERB::Escape.html_escape(#{text})" : text
       yield :static, @quote
     end
@@ -161,22 +176,32 @@ module Hamli
         return parsed.success? ? source : "*[#{source[1...-1]}]"
       end
 
-      names = hash.elements.filter_map { |pair| pair.key.unescaped if literal_pair?(pair) }
-      @fields = nil unless names.uniq.size == hash.elements.size
-      hash.elements.each { |pair| record_pair(pair) } if @fields
+      record_pairs(hash.elements) if @fields
       @fields = nil if source.include?("\n") && @fields&.any?
       source
     end
 
-    def record_pair(pair)
-      unless literal_pair?(pair)
-        @fields = nil
-        return
+    def record_pairs(pairs)
+      if pairs.size == 1
+        pair = pairs.first
+        return @fields = nil unless literal_pair?(pair)
+
+        return record_pair(pair.key.unescaped, pair.value, nil)
       end
 
-      name = pair.key.unescaped
-      nested = pair.value
-      if @single_group && %w[data aria].include?(name) && nested.is_a?(Prism::HashNode)
+      names = pairs.map do |pair|
+        return @fields = nil unless literal_pair?(pair)
+
+        pair.key.unescaped
+      end
+      return @fields = nil if names.uniq!
+
+      pairs.each_with_index { |pair, index| record_pair(names[index], pair.value, names) }
+    end
+
+    def record_pair(name, nested, names)
+      prefix = AttributeRenderer::NESTED_PREFIXES[name] if @single_group && nested.is_a?(Prism::HashNode)
+      if prefix && !names&.any? { |key| key.start_with?(prefix) }
         record_nested(name, nested)
       else
         record(name, nested.slice, nested)
@@ -221,10 +246,14 @@ module Hamli
       @interpolation = [parts.first, padding + parts[1], parts.last] if parts
     end
 
+    def recorded?(name)
+      @fields.key?(name) || @constants.key?(name)
+    end
+
     def record(name, value, node)
       return unless @fields
 
-      if !AttributeRenderer.valid_name?(name) || @fields.key?(name) || @constants.key?(name) ||
+      if !AttributeRenderer.valid_name?(name) || recorded?(name) ||
          value.empty? || value.include?("\n")
         @fields = nil
         return
@@ -237,21 +266,18 @@ module Hamli
           return
         end
         literal = parts ? parts.first : Literal::DYNAMIC
-      elsif node.is_a?(Prism::HashNode) && name.start_with?('data-', 'aria-')
+      elsif node.is_a?(Prism::HashNode) && AttributeRenderer.nested_name?(name)
         literal = literal_hash(node)
       else
         literal = Literal.value(node)
       end
-      if literal.equal?(Literal::DYNAMIC) || (literal.is_a?(Array) && !%w[class id].include?(name))
+      method = AttributeRenderer::VALUE_METHODS[name]
+      if literal.equal?(Literal::DYNAMIC) || (literal.is_a?(Array) && !method)
         record_field(name, value)
         return
       end
 
-      @constants[name] = case name
-                         when 'class' then AttributeRenderer.class_value(literal)
-                         when 'id' then AttributeRenderer.id_value(literal)
-                         else literal
-                         end
+      @constants[name] = method ? AttributeRenderer.public_send(method, literal) : literal
     end
   end
 end
