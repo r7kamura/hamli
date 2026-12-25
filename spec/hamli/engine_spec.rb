@@ -8,6 +8,26 @@ RSpec.describe Hamli::Engine do
     Hamli::Template.new { source }.render(Object.new, locals)
   end
 
+  it 'joins pipe-terminated text and preserves the space before the final pipe' do
+    expect(render("a |\n  b |\nc")).to eq("a b \nc\n")
+  end
+
+  it 'joins interpolated text across blank lines without losing escaping' do
+    expect(render("a |  \r\n\r\n  \#{value} |", value: '<')).to eq("a &lt; \n")
+  end
+
+  it 'strips trailing whitespace from joined inline text' do
+    expect(render("%p a |\n  b |")).to eq("<p>a b</p>\n")
+  end
+
+  it 'leaves literal pipes and Ruby block parameters intact' do
+    expect(render("a|\n- [1].each do |x |\n  = x")).to eq("a|\n1\n")
+  end
+
+  it 'evaluates pipe-terminated Ruby separately from the next text line' do
+    expect(render("= 'a' +  |\n  'b' + |\n  'c' |\n'd'")).to eq("abc\n'd'\n")
+  end
+
   it 'renders nested tags and escapes output' do
     source = "%ul\n  - items.each do |item|\n    %li.row{title: item}= item"
 

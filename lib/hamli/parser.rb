@@ -262,14 +262,15 @@ module Hamli
     end
 
     def parse_text(text, first, last, operator)
-      if text.end_with?(' |') && pipe?(text)
+      multiline = pipe?(text.rstrip)
+      if multiline
         last = @scanner.pos while next_script_line(pipe_only: true)
         text = @source.text.byteslice(first...last)
       end
       span = location(first, last)
-      return TextNode.new(span) unless text.include?('#{')
+      return TextNode.new(span, multiline:) unless text.include?('#{')
 
-      InterpolatedTextNode.new(span, interpolations(text, first).freeze, operator)
+      InterpolatedTextNode.new(span, interpolations(text, first).freeze, operator, multiline:)
     end
 
     def interpolations(text, first)

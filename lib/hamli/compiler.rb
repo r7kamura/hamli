@@ -54,8 +54,8 @@ module Hamli
         return output_block(node) unless node.body.empty?
 
         output(node, inline:)
-      when InterpolatedTextNode then interpolate(node)
-      when TextNode then literal(node.slice.rstrip.gsub('\\#{', '#{'))
+      when InterpolatedTextNode then interpolate(node, inline:)
+      when TextNode then text_content(node.slice, node.multiline, inline:)
       when HamlCommentNode then return
       when HtmlCommentNode then comment(node)
       when FilterNode then return FilterCompiler.new(@generator, @options[:format]).call(node)
@@ -222,16 +222,26 @@ module Hamli
       operator.start_with?('&') || (@escape && !operator.start_with?('!'))
     end
 
-    def interpolate(node)
+    def text_content(text, multiline, inline:, final: true)
+      text = text.rstrip if final
+      if multiline
+        text = text.gsub(/\|[ \t]*[\r\n]\s*/, '')
+        text = text.delete_suffix('|') if final
+        text = text.rstrip if final && inline
+      end
+      literal(text.gsub('\\#{', '#{'))
+    end
+
+    def interpolate(node, inline: false)
       source = node.location.source.text
       offset = node.location.start_byte_offset
       escape = escape_output?(node.operator.to_s)
       node.body.each do |part|
-        literal(source.byteslice(offset...part.location.start_byte_offset).gsub('\\#{', '#{'))
+        text_content(source.byteslice(offset...part.location.start_byte_offset), node.multiline, inline:, final: false)
         @generator.append_expression(part.content_location.slice, escape: escape, line: part.location.start_line)
         offset = part.location.end_byte_offset
       end
-      literal(source.byteslice(offset...node.location.end_byte_offset).rstrip.gsub('\\#{', '#{'))
+      text_content(source.byteslice(offset...node.location.end_byte_offset), node.multiline, inline:)
     end
 
     def literal(text)
