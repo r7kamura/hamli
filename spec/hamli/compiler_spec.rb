@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'active_support/core_ext/string/output_safety'
+require 'haml'
 require 'hamli/tilt'
 
 RSpec.describe Hamli::Compiler do
@@ -608,10 +609,19 @@ RSpec.describe Hamli::Compiler do
     end
   end
 
-  it 'locates unsupported output blocks' do
-    expect { Hamli.compile("%br\n~ helper do\n  child") }.to raise_error(Hamli::UnsupportedFeatureError) do |error|
-      expect(error.location.slice).to eq('helper do')
-      expect(error.line).to eq(2)
+  %w[!~ &~ ~].each do |operator|
+    [false, true].each do |escape_html|
+      it "renders #{operator} blocks like Haml with escape_html: #{escape_html}" do
+        source = "- def self.wrap = yield\n#{operator} wrap do\n  %b x\n  != html"
+        html = "<pre>a\nb\n</pre><textarea>c\r\nd\r\n</textarea>"
+
+        expect(Hamli::Template.new(escape_html:) { source }.render(Object.new, html:))
+          .to eq(Haml::Template.new(escape_html:) { source }.render(Object.new, html:))
+      end
+    end
+
+    it "rejects #{operator} blocks on the same line as a tag" do
+      expect { Hamli.compile("%p#{operator} helper do\n  child") }.to raise_error(Hamli::UnsupportedFeatureError)
     end
   end
 

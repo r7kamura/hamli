@@ -16,6 +16,7 @@ require_relative 'unsupported_feature_error'
 
 module Hamli
   class Compiler
+    OUTPUT_OPERATORS = %w[!= !~ &= &~ = ~].freeze
     VOID_ELEMENTS = %w[area base br col embed hr img input link meta param source track wbr].freeze
 
     def initialize(options = {})
@@ -113,6 +114,7 @@ module Hamli
       when HamlCommentNode then return @generator.preserve_whitespace
       when TagNode then return tag(node)
       when OutputNode
+        unsupported(node) if inline && !node.body.empty? && node.operator.end_with?('~')
         return output_block(node, suppress_inner_whitespace:) unless node.body.empty?
 
         output(node, inline:)
@@ -221,7 +223,7 @@ module Hamli
     end
 
     def output_block(node, branches = [], suppress_inner_whitespace:)
-      unsupported(node) unless %w[= != &=].include?(node.operator) && node.ruby_source.match?(/\bdo\b/)
+      unsupported(node) unless OUTPUT_OPERATORS.include?(node.operator) && node.ruby_source.match?(/\bdo\b/)
       variable = "_hamli_block_#{node.location.start_byte_offset}"
       @generator.append_code("#{variable} = #{node.ruby_source}", line: node.location.start_line)
       @generator.capture(variable) do
@@ -230,12 +232,13 @@ module Hamli
         @generator.trim if suppress_inner_whitespace
       end
       @generator.append_code('end')
-      @generator.append_expression(variable, escape: escape_output?(node.operator))
+      escape = escape_output?(node.operator)
+      @generator.append_expression(variable, escape:, preserve: !escape && node.operator.end_with?('~'))
     end
 
     def output(node, inline:)
       operator = node.operator
-      unsupported(node) unless %w[= &= != ~ &~ !~].include?(operator)
+      unsupported(node) unless OUTPUT_OPERATORS.include?(operator)
       source = node.ruby_source
       escape = escape_output?(operator)
       preserve = !inline && !escape && operator.end_with?('~') && !string_literal?(source)

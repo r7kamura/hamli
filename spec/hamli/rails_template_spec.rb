@@ -81,6 +81,14 @@ RSpec.describe Hamli::RailsTemplate do
     end
   end
 
+  %w[!~ &~ ~].each do |operator|
+    it "renders #{operator} blocks with safe HTML like Haml" do
+      source = "#{operator} content_tag :div do\n  %pre\n    A\n    B\n  %textarea\n    C\n    D\n  = '<&'"
+
+      expect(render(source)).to eq(render(source, type: :haml))
+    end
+  end
+
   it 'does not escape the body of a link_to block again' do
     expect(render("= link_to '/x' do\n  %b hi")).to eq(%(<a href="/x"><b>hi</b>\n</a>))
   end
