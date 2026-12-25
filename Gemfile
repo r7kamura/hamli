@@ -5,6 +5,7 @@ source 'https://rubygems.org'
 # Specify your gem's dependencies in hamli.gemspec
 gemspec
 
+gem 'actionview'
 gem 'activesupport'
 gem 'coffee-script', require: false
 gem 'erb', '>= 4.0'

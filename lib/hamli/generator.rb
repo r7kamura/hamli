@@ -4,6 +4,7 @@ module Hamli
   class Generator
     def initialize(rails: false, buffer: nil, save_buffer: false, use_html_safe: true)
       @use_html_safe = use_html_safe
+      @rails = rails
       @buffer = buffer || (rails ? '@output_buffer' : '_buf')
       @save_buffer = save_buffer
       @prefix = rails ? "#{@buffer}.safe_concat(" : "#{@buffer} << ("
