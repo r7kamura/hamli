@@ -3,6 +3,7 @@
 require 'erb/escape'
 
 module Hamli
+  # rubocop:disable Naming/BlockForwarding, Style/ArgumentsForwarding -- Ruby 3.3.0 rejects anonymous block forwarding inside a block.
   class AttributeRenderer
     NESTED_PREFIXES = { 'aria' => 'aria-', 'data' => 'data-' }.freeze
     VALUE_METHODS = { 'class' => :class_value, 'id' => :id_value }.freeze
@@ -45,9 +46,9 @@ module Hamli
       { class: name, id: [name, identifier || 'new'] }
     end
 
-    def render(*groups, &)
+    def render(*groups, &block)
       collect_attributes(groups).sort.map do |name, value|
-        format_attribute(name, merged_value(name, value), &)
+        format_attribute(name, merged_value(name, value), &block)
       end.join
     end
 
@@ -118,15 +119,15 @@ module Hamli
       end
     end
 
-    def format_attribute(name, value, &)
+    def format_attribute(name, value, &block)
       raise ArgumentError, 'Invalid attribute name' unless self.class.valid_name?(name)
 
-      format_valid_attribute(name, value, &)
+      format_valid_attribute(name, value, &block)
     end
 
-    def format_valid_attribute(name, value, &)
+    def format_valid_attribute(name, value, &block)
       if self.class.special?(name)
-        return nested_attributes(name, value, &) if value.is_a?(Hash)
+        return nested_attributes(name, value, &block) if value.is_a?(Hash)
         return '' if value.nil? || value == false
         return " #{name}" if value == true && !@xhtml
 
@@ -138,7 +139,7 @@ module Hamli
       " #{name}=#{@quote}#{text}#{@quote}"
     end
 
-    def nested_attributes(name, attributes, &)
+    def nested_attributes(name, attributes, &block)
       flattened = {}
       flatten_attributes(attributes).each do |key, value|
         if key.nil?
@@ -147,7 +148,7 @@ module Hamli
           flattened["#{name}-#{normalize_key(key)}"] = value
         end
       end
-      flattened.sort.map { |key, value| format_attribute(key, value, &) }.join
+      flattened.sort.map { |key, value| format_attribute(key, value, &block) }.join
     end
 
     def flatten_attributes(attributes)
@@ -180,4 +181,5 @@ module Hamli
       key.include?('_') ? key.tr('_', '-') : key
     end
   end
+  # rubocop:enable Naming/BlockForwarding, Style/ArgumentsForwarding
 end
