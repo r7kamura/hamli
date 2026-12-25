@@ -11,9 +11,8 @@ module Hamli
 
     def parse
       validate_encoding
-      return ParseResult.new(nil, @errors) unless @errors.empty?
-
-      ParseResult.new(parse_document, @errors)
+      document = @errors.empty? ? parse_document : nil
+      ParseResult.new(document, @errors)
     end
 
     private
