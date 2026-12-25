@@ -17,6 +17,7 @@ module Hamli
       @source = Source.new(text)
       @errors = []
       @scanner = StringScanner.new(@source.text)
+      @scanner.pos = 3 if text.byteslice(0, 3).b == "\xEF\xBB\xBF".b
       @pipe_continuations = nil
       @bodies = []
       root = Document.new(location(0, text.bytesize), new_body)
@@ -76,7 +77,7 @@ module Hamli
                     nil
                   elsif @scanner.skip(/:(\w+)[ \t]*(?=\r|\n|\z)/)
                     name = @scanner[1]
-                    parent.body << parse_filter(flat_location(start, indent), name)
+                    parent.body << parse_filter(flat_location(start, indent), name, indent)
                     nil
                   elsif (line = @scanner.scan(%r{/[^\r\n]*}))
                     comment = parse_comment(start, line)
@@ -301,10 +302,10 @@ module Hamli
       nil
     end
 
-    def parse_filter(span, name)
+    def parse_filter(span, name, indentation)
       name = name.downcase
       expressions = INTERPOLATING_FILTERS.include?(name) ? interpolations(span.slice, span.start_byte_offset) : []
-      FilterNode.new(span, name, expressions, body_indentation: span.start_byte_column + @unit.to_i)
+      FilterNode.new(span, name, expressions, indentation:, body_indentation: indentation + @unit.to_i)
     end
 
     def continued_end(last)

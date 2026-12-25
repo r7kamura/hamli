@@ -34,10 +34,9 @@ module Hamli
       bytes = bytes.byteslice(3..) if bom
       declared = declared_encoding(bytes) if source.encoding.ascii_compatible?
       encoding = source_encoding(source, bytes, bom, declared)
-      text = bytes.dup.force_encoding(encoding)
-      return text.delete_prefix("\uFEFF") if encoding == ::Encoding::UTF_8
+      return source.b.force_encoding(encoding) if encoding == ::Encoding::UTF_8
 
-      transcode_source(text, encoding, bytes, declared)
+      transcode_source(bytes.dup.force_encoding(encoding), encoding, bytes, declared)
     end
 
     def declared_encoding(bytes)
@@ -68,7 +67,7 @@ module Hamli
     def transcode_source(text, encoding, bytes, declared)
       raise_encoding_error(bytes, declared[1], declared[2], "unsupported encoding #{encoding.name}") if encoding == ::Encoding::BINARY
 
-      text.encode(::Encoding::UTF_8).delete_prefix("\uFEFF")
+      text.encode(::Encoding::UTF_8)
     rescue ::Encoding::ConverterNotFoundError
       offset, length = declared ? declared[1, 2] : [0, 0]
       raise_encoding_error(bytes, offset, length, "unsupported encoding #{encoding.name}")

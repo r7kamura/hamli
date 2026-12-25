@@ -140,7 +140,7 @@ module Hamli
       return 0 unless %w[escaped plain].include?(node.name)
 
       skipped = 0
-      while (line = lines.first) && line.strip.empty? && line[/\A[ \t]*/].size <= node.location.start_byte_column
+      while (line = lines.first) && line.strip.empty? && line[/\A[ \t]*/].size <= node.indentation
         lines.shift
         skipped += 1
       end
