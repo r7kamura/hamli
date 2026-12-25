@@ -230,17 +230,23 @@ module Hamli
       return visit_branches(nodes.grep_v(HamlCommentNode), suppress_inner_whitespace:) if case_statement && continuation?(nodes.first)
 
       trim_end ||= suppress_inner_whitespace && !before_branch
-      index = 0
-      while index < nodes.size
+      each_group(nodes) do |index, last|
         node = nodes[index]
-        last = group_end_index(nodes, index)
         if node.is_a?(ControlNode)
-          control_group(nodes, index, last, trim_end, suppress_inner_whitespace:)
+          control_group(nodes, index, last, trim_end:, suppress_inner_whitespace:)
         elsif node.is_a?(OutputNode) && last > index
           output_block(node, nodes[(index + 1)..last], suppress_inner_whitespace:)
         else
           visit(node, suppress_inner_whitespace:)
         end
+      end
+    end
+
+    def each_group(nodes)
+      index = 0
+      while index < nodes.size
+        last = group_end_index(nodes, index)
+        yield index, last
         index = last + 1
       end
     end
@@ -253,15 +259,19 @@ module Hamli
       index
     end
 
-    def control_group(nodes, index, last, trim_end, suppress_inner_whitespace:)
-      node = nodes[index]
-      @generator.trim if trim_before?(node)
-      trim = node.ruby_source.match?(/\Aif\s/) &&
-             (trim_before?(nodes[last + 1]) || (trim_end && last == nodes.size - 1))
+    def control_group(nodes, index, last, trim_end:, suppress_inner_whitespace:)
+      @generator.trim if trim_before?(nodes[index])
+      trim_group_end = trim_group_end?(nodes[index], nodes[last + 1], trim_end:)
       index.upto(last) do |position|
-        trim_after = trim && (position == last || nodes[position + 1].ruby_source == 'else')
-        control(nodes[position], trim_after, before_branch: position < last, suppress_inner_whitespace:)
+        next_branch = position < last ? nodes[position + 1] : nil
+        control(nodes[position], next_branch:, trim_group_end:, suppress_inner_whitespace:)
       end
+    end
+
+    def trim_group_end?(node, following_node, trim_end:)
+      return false unless node.ruby_source.match?(/\Aif\s/)
+
+      following_node ? trim_before?(following_node) : trim_end
     end
 
     def nodes_for_compilation(nodes, before_branch:, trim_end:)
@@ -394,14 +404,17 @@ module Hamli
       end
     end
 
-    def control(node, trim_after, before_branch:, suppress_inner_whitespace:)
+    def control(node, next_branch:, trim_group_end:, suppress_inner_whitespace:)
       @generator.append_code(node.ruby_source, line: node.location.start_line)
-      visit_body(node.body, suppress_inner_whitespace:, case_statement: node.case_statement?, trim_end: trim_after && !before_branch, before_branch:)
-      @generator.trim if trim_after || (suppress_inner_whitespace && !before_branch)
-      return if before_branch
-      return if node.body.empty? && !node.continuation?
+      if next_branch
+        visit_body(node.body, suppress_inner_whitespace:, case_statement: node.case_statement?, before_branch: true)
+        @generator.trim if trim_group_end && next_branch.ruby_source == 'else'
+        return
+      end
 
-      @generator.append_code('end')
+      visit_body(node.body, suppress_inner_whitespace:, case_statement: node.case_statement?, trim_end: trim_group_end)
+      @generator.trim if trim_group_end || suppress_inner_whitespace
+      @generator.append_code('end') unless node.body.empty? && !node.continuation?
     end
 
     def continuation?(node)
