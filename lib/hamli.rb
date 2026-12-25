@@ -8,6 +8,7 @@ module Hamli
   autoload :AttributesGroupNode, 'hamli/attributes_group_node'
   autoload :ClassNode, 'hamli/class_node'
   autoload :Compiler, 'hamli/compiler'
+  autoload :CompilerSource, 'hamli/compiler_source'
   autoload :ContainerNode, 'hamli/container_node'
   autoload :ControlNode, 'hamli/control_node'
   autoload :Diagnostic, 'hamli/diagnostic'
@@ -54,6 +55,7 @@ module Hamli
   private_constant(
     :AttributeCompiler,
     :Compiler,
+    :CompilerSource,
     :DoctypeCompiler,
     :Generator,
     :Helpers,
