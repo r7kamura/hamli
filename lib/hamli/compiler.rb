@@ -35,13 +35,44 @@ module Hamli
     def call(source)
       raise ::ArgumentError, 'Expected template source' unless source.is_a?(::String)
 
-      result = Hamli.parse(normalize_source(source))
-      raise TemplateError.new(result.errors.first, filename: @options[:filename]) unless result.success?
+      normalized = normalize_source(source)
+      result = Hamli.parse(normalized)
+      raise TemplateError.new(original_diagnostic(result.errors.first, source, normalized), filename: @options[:filename]) unless result.success?
 
       compile_document(result.document)
     end
 
     private
+
+    def original_diagnostic(diagnostic, source, normalized)
+      location = diagnostic.location
+      return diagnostic if original_source?(location, source)
+
+      Diagnostic.new(
+        Location.new(original_source(source), *original_byte_range(location, source, normalized)),
+        diagnostic.message
+      )
+    end
+
+    def original_source?(location, source)
+      location.source.text.b == source.b && location.source.text.encoding == source.encoding
+    end
+
+    def original_source(source)
+      source.encoding.ascii_compatible? ? Source.new(source) : OriginalSource.new(source)
+    end
+
+    def original_byte_range(location, source, normalized)
+      return [location.start_byte_offset, location.end_byte_offset] if normalized.b == source.b
+
+      bytes = source.b
+      bom_bytes = source.encoding.ascii_compatible? && bytes.start_with?("\xEF\xBB\xBF".b) ? 3 : 0
+      body = bytes.byteslice(bom_bytes..)
+      declared = declared_encoding(body) if source.encoding.ascii_compatible?
+      encoding = source_encoding(source, body, bom_bytes.positive?, declared)
+      mapper = OriginalOffsetMap.new(body, encoding, bom_bytes)
+      [mapper.start_offset(location.start_byte_offset), mapper.end_offset(location.end_byte_offset)]
+    end
 
     def warn_ignored_options(options)
       ignored_option_names = options.keys - SUPPORTED_OPTION_NAMES

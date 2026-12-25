@@ -32,6 +32,8 @@ module Hamli
   autoload :Location, 'hamli/location'
   autoload :Node, 'hamli/node'
   autoload :ObjectReferenceNode, 'hamli/object_reference_node'
+  autoload :OriginalOffsetMap, 'hamli/original_offset_map'
+  autoload :OriginalSource, 'hamli/original_source'
   autoload :OutputNode, 'hamli/output_node'
   autoload :ParseResult, 'hamli/parse_result'
   autoload :Parser, 'hamli/parser'
