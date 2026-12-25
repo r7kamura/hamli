@@ -258,7 +258,7 @@ module Hamli
     def parse_filter(span, name)
       name = name.downcase
       expressions = INTERPOLATING_FILTERS.include?(name) ? interpolations(span.slice, span.start_byte_offset) : []
-      FilterNode.new(span, name, expressions)
+      FilterNode.new(span, name, expressions, body_indentation: span.start_byte_column + @unit.to_i)
     end
 
     def parse_text(text, first, last, operator)

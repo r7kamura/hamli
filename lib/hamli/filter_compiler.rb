@@ -34,9 +34,15 @@ module Hamli
       end
     end
 
+    def filter_indentation(node, lines)
+      return node.body_indentation if node.name == 'javascript' && node.body_indentation
+
+      lines.reject { |line| line.strip.empty? }.map { |line| line[/\A\s*/].size }.min || 0
+    end
+
     def filter_content(node)
       lines = node.slice.gsub("\r\n", "\n").lines.drop(1)
-      indentation = lines.reject { |line| line.strip.empty? }.map { |line| line[/\A\s*/].size }.min || 0
+      indentation = filter_indentation(node, lines)
       opening, padding, closing = filter_wrapper(node.name)
       @generator.append_static(opening)
       expressions = node.body.group_by { |part| part.location.start_line }

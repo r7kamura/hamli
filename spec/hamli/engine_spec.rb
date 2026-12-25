@@ -28,6 +28,18 @@ RSpec.describe Hamli::Engine do
     expect(render("= 'a' +  |\n  'b' + |\n  'c' |\n'd'")).to eq("abc\n'd'\n")
   end
 
+  it 'keeps extra indentation in a second JavaScript filter inside a template literal' do
+    source = ":javascript\n void 0;\n:javascript\n   const text = `a\n   b`;"
+
+    expect(render(source)).to eq("<script>\n  void 0;\n</script>\n<script>\n    const text = `a\n    b`;\n</script>\n")
+  end
+
+  it 'removes the enclosing tag and filter indentation from nested JavaScript' do
+    source = "%div\n  :javascript\n    if (ok) {\n      run();\n    }"
+
+    expect(render(source)).to eq("<div>\n<script>\n  if (ok) {\n    run();\n  }\n</script>\n</div>\n")
+  end
+
   it 'renders nested tags and escapes output' do
     source = "%ul\n  - items.each do |item|\n    %li.row{title: item}= item"
 
