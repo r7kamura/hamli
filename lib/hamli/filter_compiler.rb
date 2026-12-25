@@ -11,6 +11,7 @@ module Hamli
     end
 
     def call(node)
+      node = trim_trailing_whitespace(node)
       case node.name
       when 'coffee', 'coffeescript'
         @generator.append_static("<script>\n")
@@ -62,19 +63,44 @@ module Hamli
 
     private
 
+    def trim_trailing_whitespace(node)
+      return node if keep_trailing_whitespace?(node) && following_content_offset(node)
+
+      FilterNode.new(
+        node.location.byte_subrange(0...node.slice.rstrip.bytesize),
+        node.name,
+        node.body,
+        body_indentation: node.body_indentation,
+        indentation: node.indentation
+      )
+    end
+
+    def keep_trailing_whitespace?(node)
+      case node.name
+      when 'cdata', 'css', 'escaped', 'javascript', 'preserve' then false
+      when 'plain' then node.slice.match?(Interpolations::MARKER)
+      else true
+      end
+    end
+
+    def following_content_offset(node)
+      node.location.source.text.byteindex(/\S/, node.location.end_byte_offset)
+    end
+
     def compile_erb(node)
-      expression = FilterCompiler.precompile_erb(filter_text(node, erb_source(node)))
-      @generator.append_dynamic(expression, line: node.location.start_line)
+      lines = filter_lines(erb_source(node))
+      skipped = skip_leading_blank_lines(node, lines)
+      expression = FilterCompiler.precompile_erb(filter_text(node, lines))
+      @generator.append_dynamic(expression, line: node.location.start_line + skipped)
       @generator.append_static("\n")
     end
 
     def erb_source(node)
-      location = node.location
-      text = location.source.text
-      following = text.byteindex(/\S/, location.end_byte_offset)
-      return node.slice.rstrip unless following
+      following = following_content_offset(node)
+      return node.slice unless following
 
-      text.byteslice(location.start_byte_offset..text.byterindex(/[\r\n]/, following))
+      text = node.location.source.text
+      text.byteslice(node.location.start_byte_offset..text.byterindex(/[\r\n]/, following))
     end
 
     def compile_with_tilt(node, dependency, name: node.name)
@@ -94,8 +120,8 @@ module Hamli
       normalize_newlines(source).lines.drop(1)
     end
 
-    def filter_text(node, source = node.slice)
-      filter_lines(source).map { |line| "#{line[node.body_indentation..].to_s.chomp}\n" }.join
+    def filter_text(node, lines = filter_lines(node.slice))
+      lines.map { |line| "#{line[node.body_indentation..].to_s.chomp}\n" }.join
     end
 
     def filter_expression(node)
@@ -131,15 +157,7 @@ module Hamli
       end
     end
 
-    def filter_indentation(node, lines)
-      return node.body_indentation if %w[escaped javascript plain].include?(node.name) && node.body_indentation
-
-      lines.reject { |line| line.strip.empty? }.map { |line| line[/\A\s*/].size }.min || 0
-    end
-
     def skip_leading_blank_lines(node, lines)
-      return 0 unless %w[escaped plain].include?(node.name)
-
       skipped = 0
       while (line = lines.first) && line.strip.empty? && line[/\A[ \t]*/].size <= node.indentation
         lines.shift
@@ -150,16 +168,15 @@ module Hamli
 
     def filter_content(node)
       lines = filter_lines(node.slice)
-      indentation = filter_indentation(node, lines)
       opening, padding, closing = filter_wrapper(node.name)
       @generator.append_static(opening)
       skipped = skip_leading_blank_lines(node, lines)
-      lines << '' if lines.empty? && (node.name == 'plain' || !opening.empty?)
+      lines << '' if lines.empty?
       parts = node.body.reverse
       line = node.location.start_line + skipped + 1
       while line <= node.location.start_line + skipped + lines.size
         @generator.append_static(padding)
-        line = filter_line(node, line, indentation, parts) + 1
+        line = filter_line(node, line, node.body_indentation, parts) + 1
       end
       @generator.append_static(closing)
       @generator.append_static("\n") if node.name == 'preserve'
@@ -168,11 +185,10 @@ module Hamli
 
     def plain_newlines(node)
       text = node.location.source.text
-      offset = node.location.end_byte_offset
-      following = text.byteindex(/\S/, offset)
+      following = following_content_offset(node)
       return "\n" unless following
 
-      normalize_newlines(text.byteslice(offset...following)).delete(" \t")
+      normalize_newlines(text.byteslice(node.location.end_byte_offset...following)).delete(" \t")
     end
 
     def filter_line(node, line, indentation, parts)

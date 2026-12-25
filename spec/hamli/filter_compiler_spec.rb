@@ -87,6 +87,37 @@ RSpec.describe Hamli::FilterCompiler do
     end
   end
 
+  %w[cdata css erb escaped javascript markdown plain preserve].each do |name|
+    {
+      'a blank first line' => "%pre\n  :NAME\n\n    a\n",
+      'a deeply indented body' => "%pre\n  :NAME\n        a\n        b\n",
+      'a deeply indented first line' => "%pre\n  :NAME\n        a\#{1}\n     b\n",
+      'an empty body' => "%pre\n  :NAME\n%b z\n",
+      'an empty body followed by blank lines' => ":NAME\n\n\n%b z\n",
+      'CRLF newlines' => "%pre\r\n  :NAME\r\n\r\n      a  \r\n    b  \r\n%b z\r\n",
+      'trailing whitespace after an interpolation' => "%pre\n  :NAME\n    a \#{1}  \n%b z\n",
+      'trailing whitespace at the end of the template' => "%pre\n  :NAME\n    a  \n    b \t",
+      'trailing whitespace before another element' => "%pre\n  :NAME\n    a  \n    b  \n\n%b z\n"
+    }.each do |description, template|
+      it "matches Haml for the #{name} filter with #{description}" do
+        source = template.sub('NAME', name)
+        expect(Hamli::Template.new { source }.render).to eq(Haml::Template.new { source }.render)
+      end
+    end
+  end
+
+  it 'keeps line numbers after skipped blank lines' do
+    source = ":preserve\n\n  \#{__LINE__}\n:javascript\n\n  \#{__LINE__}\n= __LINE__"
+    expect(Hamli::Template.new { source }.render).to eq("3&#x000A;\n<script>\n  6\n</script>\n7\n")
+  end
+
+  it 'keeps ERB line numbers with and without skipped blank lines' do
+    lines = [":erb\n  <%= __LINE__ %>", ":erb\n\n  <%= __LINE__ %>"].map do |source|
+      Hamli::Template.new { source }.render.to_i
+    end
+    expect(lines.last - lines.first).to eq(1)
+  end
+
   it 'uses template locals, Haml assignments and the receiver inside ERB' do
     scope = Object.new
     scope.instance_variable_set(:@prefix, 'Hello')
