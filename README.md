@@ -14,6 +14,11 @@ line to your Gemfile and run `bundle install` in a separate project.
 gem 'hamli', github: 'r7kamura/hamli', branch: 'experimental-parser'
 ```
 
+Parsing alone needs no other gem. Hamli installs `prism` as its only
+runtime dependency, and does not require Rails, Tilt or `erb`. The
+compiler and the Tilt and Action View integrations use the optional
+dependencies described under [Experimental compiler](#experimental-compiler).
+
 ## Public API for analysis tools
 
 Use the following interfaces on this branch. The upcoming API may still
@@ -86,8 +91,16 @@ This prints `Line 1: expected Ruby expression`.
 ## Experimental compiler
 
 To generate Ruby from trusted templates, add `erb` (>= 4.0) to your Gemfile.
+
+```ruby
+gem 'erb', '>= 4.0'
+```
+
 Require `hamli` for both parsing and compilation. Hamli loads the compiler
-and `erb` on the first call to `Hamli.compile`.
+and `erb` on the first call to `Hamli.compile`. Generated Ruby also calls
+`ERB::Escape` and `ERB::Util` while rendering, so keep `erb` in the
+Gemfile of the process that runs the generated Ruby, not only in the
+process that compiles the template.
 
 ```ruby
 require 'hamli'
@@ -101,12 +114,19 @@ still works, but the experimental `Hamli::Engine` class has been removed.
 Use `Hamli.compile(source, **options)` instead. Generated code can call internal
 attribute helpers, so regenerate cached Ruby when upgrading Hamli.
 
-For Tilt, install `tilt` and require
-`hamli/tilt`. In a Rails application, require `hamli/rails` to register
-the Action View handler and make `capture_haml`, `find_and_preserve`,
-`precede`, `preserve`, `succeed`, and `surround` available in views.
-Both integrations use the `.hamli` extension
-and leave existing `.haml` handlers in place.
+For Tilt, add `tilt` alongside `erb` and require `hamli/tilt`.
+
+```ruby
+gem 'erb', '>= 4.0'
+gem 'tilt'
+```
+
+In a Rails application, add `erb` as above and require `hamli/rails` to
+register the Action View handler and make `capture_haml`,
+`find_and_preserve`, `precede`, `preserve`, `succeed`, and `surround`
+available in views. To use Action View without Rails, also add
+`actionview` to your Gemfile. Both integrations use the `.hamli`
+extension and leave existing `.haml` handlers in place.
 
 This prototype supports a subset of Haml. Filters, error reporting and
 whitespace handling still differ from Haml. Review rendered output before
