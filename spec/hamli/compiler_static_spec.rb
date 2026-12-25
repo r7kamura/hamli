@@ -7,6 +7,25 @@ RSpec.describe Hamli::Compiler do
     Hamli::Template.new { source }.render(Object.new, locals)
   end
 
+  it 'initializes the buffer without appending the static body' do
+    expect(Hamli.compile("%p #{'日本語' * 1000}")).not_to include('<<')
+  end
+
+  [
+    ['Hi', 'Hi'],
+    ['日本語' * 1000, '日本語' * 1000],
+    ['Hi #{name}', 'Hi &lt;']
+  ].each do |body, expected|
+    it "returns independent mutable strings for #{body.size} characters" do
+      template = Hamli::Template.new { "%p #{body}" }
+      first = template.render(Object.new, name: '<')
+
+      expect(first).to eq("<p>#{expected}</p>\n")
+      first << '!'
+      expect(template.render(Object.new, name: '<')).to eq("<p>#{expected}</p>\n")
+    end
+  end
+
   it 'renders multiline static attributes as a single literal' do
     source = "%div{title: 'hi',\n  id: 'main',\n  class: 'card'}"
 

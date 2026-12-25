@@ -13,7 +13,8 @@ module Hamli
       @source << "begin; _hamli_saved_buffer = #{@buffer} if defined?(#{@buffer}); " if save_buffer
       @source << @buffer << ' = '
       @source << 'output_buffer || ' if rails && @buffer == '@output_buffer'
-      @source << (rails ? 'ActionView::OutputBuffer.new; ' : "''.dup; ")
+      @source << 'ActionView::OutputBuffer.new; ' if rails
+      @buffer_initialized = rails
     end
 
     def append_static(text)
@@ -46,7 +47,7 @@ module Hamli
     end
 
     def finish
-      flush
+      flush(final: true)
       @source << @buffer
       @source << "; ensure; #{@buffer} = _hamli_saved_buffer; end" if @save_buffer
       @source
@@ -63,7 +64,17 @@ module Hamli
       @line += code.count("\n")
     end
 
-    def flush
+    def flush(final: false)
+      unless @buffer_initialized
+        @buffer_initialized = true
+        if final
+          @source << @pending.inspect << '.freeze.dup; '
+          return
+        end
+
+        @source << "''.dup; "
+      end
+
       return if @pending.empty?
 
       @source << @prefix << @pending.inspect << '.freeze); '
