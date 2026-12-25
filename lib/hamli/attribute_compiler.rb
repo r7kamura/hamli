@@ -15,21 +15,28 @@ module Hamli
       @arguments = []
       @constants = {}
       @fields = {}
+      @runtime_rendering = false
       collect_arguments(nodes)
       @variable_prefix = variable_prefix(nodes.first.location.source.text, options[:buffer]) if variables_required?
     end
 
     def each_instruction(&)
-      unless @fields
-        yield :attributes, "#{renderer}.render(#{@arguments.join(', ')})"
-        return
-      end
-
-      unless @variable_prefix
+      if @runtime_rendering
+        emit_runtime_rendering(&)
+      elsif @variable_prefix
+        emit_fields_through_variables(&)
+      else
         emit_fields(@fields, &)
-        return
       end
+    end
 
+    private
+
+    def emit_runtime_rendering
+      yield :attributes, "#{renderer}.render(#{@arguments.join(', ')})"
+    end
+
+    def emit_fields_through_variables(&)
       # Evaluate in source order before emitting attributes in name order.
       variables = {}
       expressions = @fields.map do |name, source|
@@ -40,7 +47,9 @@ module Hamli
       emit_fields(variables, &)
     end
 
-    private
+    def fall_back_to_runtime_rendering
+      @runtime_rendering = true
+    end
 
     def collect_arguments(nodes)
       @shorthand = shorthand_attributes(nodes)
@@ -49,7 +58,7 @@ module Hamli
         case node
         when ClassNode, IdNode then next
         when ObjectReferenceNode
-          @fields = nil
+          fall_back_to_runtime_rendering
           reference = "::Hamli::AttributeRenderer.reference(#{PipeContinuations.join(node.content_location.slice)})"
         else
           @arguments << argument(node)
@@ -57,10 +66,10 @@ module Hamli
         end
       end
       @arguments << reference if reference
-      if @fields
+      if @runtime_rendering
+        @arguments.unshift(@shorthand.inspect) if @shorthand.any?
+      else
         @shorthand.each { |name, value| @constants[name] = value unless recorded?(name) }
-      elsif @shorthand.any?
-        @arguments.unshift(@shorthand.inspect)
       end
     end
 
@@ -80,7 +89,7 @@ module Hamli
     end
 
     def variables_required?
-      return false if !@fields || @fields.empty?
+      return false if @runtime_rendering || @fields.empty?
 
       @fields.size > 1 || AttributeRenderer::BOOLEAN_NAMES.key?(@fields.keys.first)
     end
@@ -199,29 +208,29 @@ module Hamli
       parsed = Prism.parse(source)
       hash = parsed.value.statements.body.first
       unless parsed.success? && hash.is_a?(Prism::HashNode) && !(source.include?("\n") && source.include?('<<'))
-        @fields = nil
+        fall_back_to_runtime_rendering
         return parsed.success? ? source : "*[#{source[1...-1]}]"
       end
 
-      record_pairs(hash.elements) if @fields
-      @fields = nil if source.include?("\n") && @fields&.any?
+      record_pairs(hash.elements) unless @runtime_rendering
+      fall_back_to_runtime_rendering if source.include?("\n") && @fields.any?
       source
     end
 
     def record_pairs(pairs)
       if pairs.size == 1
         pair = pairs.first
-        return @fields = nil unless literal_pair?(pair)
+        return fall_back_to_runtime_rendering unless literal_pair?(pair)
 
         return record_pair(pair.key.unescaped, pair.value, nil)
       end
 
       names = pairs.map do |pair|
-        return @fields = nil unless literal_pair?(pair)
+        return fall_back_to_runtime_rendering unless literal_pair?(pair)
 
         pair.key.unescaped
       end
-      return @fields = nil if names.uniq!
+      return fall_back_to_runtime_rendering if names.uniq!
 
       pairs.each_with_index { |pair, index| record_pair(names[index], pair.value, names) }
     end
@@ -236,11 +245,11 @@ module Hamli
     end
 
     def record_nested(prefix, hash)
-      return @fields = nil unless hash.elements.all? { |pair| literal_pair?(pair) }
+      return fall_back_to_runtime_rendering unless hash.elements.all? { |pair| literal_pair?(pair) }
 
       names = hash.elements.map { |pair| "#{prefix}-#{pair.key.unescaped.tr('_', '-')}" }
       prefixes = names.map { |name| "#{name}-" }
-      return @fields = nil if names.any? { |name| name.start_with?(*prefixes) }
+      return fall_back_to_runtime_rendering if names.any? { |name| name.start_with?(*prefixes) }
 
       hash.elements.each_with_index { |pair, index| record(names[index], pair.value.slice, pair.value) }
     end
@@ -277,11 +286,11 @@ module Hamli
     end
 
     def record(name, value, node)
-      return unless @fields
+      return if @runtime_rendering
 
       if !AttributeRenderer.valid_name?(name) || recorded?(name) ||
          value.empty? || value.include?("\n")
-        @fields = nil
+        fall_back_to_runtime_rendering
         return
       end
 
