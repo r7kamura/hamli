@@ -5,8 +5,8 @@ require 'open3'
 
 RSpec.describe Hamli, '.compile' do
   def expect_successful_run(script, *arguments)
-    output, status = Open3.capture2e(RbConfig.ruby, '-I', File.expand_path('../lib', __dir__), '-e', script, *arguments)
-    expect(status).to be_success, output
+    output, error, status = Open3.capture3(RbConfig.ruby, '-I', File.expand_path('../lib', __dir__), '-e', script, *arguments)
+    expect(status).to be_success, error
     output
   end
 
