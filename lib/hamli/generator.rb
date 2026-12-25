@@ -2,21 +2,13 @@
 
 module Hamli
   class Generator
-    def initialize(rails: false, buffer: nil, save_buffer: false, use_html_safe: true)
-      @use_html_safe = use_html_safe
-      @rails = rails
-      @buffer = buffer || (rails ? '@output_buffer' : '_buf')
-      @save_buffer = save_buffer
-      @prefix = rails ? "#{@buffer}.safe_concat(" : "#{@buffer} << ("
-      @outer_prefix = @prefix
+    def initialize(options = {})
+      @escape_all = options[:use_html_safe] == false
+      @save_buffer = options[:save_buffer]
       @source = +''
       @line = 1
       @pending = +''
-      @source << "begin; _hamli_saved_buffer = #{@buffer} if defined?(#{@buffer}); " if save_buffer
-      @source << @buffer << ' = '
-      @source << 'output_buffer || ' if rails && @buffer == '@output_buffer'
-      @source << 'ActionView::OutputBuffer.new; ' if rails
-      @buffer_initialized = rails
+      initialize_buffer(options)
     end
 
     def append_static(text)
@@ -34,13 +26,17 @@ module Hamli
     end
 
     def append_expression(source, escape:, preserve: false, line: @line)
-      code = "(#{source}#{"\n" if source.include?('#')})"
+      code = source.include?('#') ? "(#{source}\n)" : "(#{source})"
       code = "::Hamli::Preserver.call(#{code})" if preserve
       append_dynamic(escape ? escape_expression(code) : code, line:)
     end
 
+    def escape_interpolation_parts?
+      @output_mode == :rails
+    end
+
     def escape_expression(code)
-      @use_html_safe == false ? "::ERB::Escape.html_escape(#{code}.to_s)" : "::ERB::Util.html_escape(#{code})"
+      @escape_all ? "::ERB::Escape.html_escape(#{code}.to_s)" : "::ERB::Util.html_escape(#{code})"
     end
 
     def append_attributes(expression, node)
@@ -51,16 +47,16 @@ module Hamli
     end
 
     def append_attribute_assignment(code, line:)
-      return append_code(code, line:) if @prefix == @outer_prefix
+      return append_code(code, line:) unless capturing?
 
       append_attribute("(#{code}; nil)", line:)
     end
 
     def append_attribute(expression, line:)
-      return append_dynamic(expression, line:) if @prefix == @outer_prefix
+      return append_dynamic(expression, line:) unless capturing?
 
       flush unless mergeable_text?(line)
-      @source << @prefix << '"' unless @interpolating
+      @source << @prefixes.last << '"' unless @interpolating
       @after_code = false
       @interpolating = true
       @source << @pending.dump[1...-1] << '#{' << ("\n" * [line - @line, 0].max) << expression << '}'
@@ -70,7 +66,7 @@ module Hamli
 
     def append_dynamic(expression, line: @line)
       advance(expression, line)
-      @source << @prefix << '(' << expression << ').to_s); '
+      @source << @prefixes.last << '(' << expression << ').to_s); '
     end
 
     def append_code(code, line: @line)
@@ -80,16 +76,22 @@ module Hamli
       @after_code = true
     end
 
-    def capture(buffer)
-      return yield if @rails
+    def capture(variable)
+      return yield unless @output_mode == :capture
 
-      append_code("#{buffer} = ''.dup")
+      buffer = "#{variable}_buffer"
+      flush
+      @source << buffer << " = ''.dup; "
       @after_code = false
-      previous = @prefix
-      @prefix = "#{buffer} << ("
-      yield
-      append_code(buffer)
-      @prefix = previous
+      @prefixes << "#{buffer} << ("
+      begin
+        yield
+        flush
+        @source << buffer << '; '
+        @after_code = true
+      ensure
+        @prefixes.pop
+      end
     end
 
     def finish
@@ -101,6 +103,33 @@ module Hamli
     end
 
     private
+
+    def initialize_buffer(options)
+      if options[:rails]
+        @output_mode = :rails
+        @buffer = options[:buffer] || '@output_buffer'
+        @prefixes = ["#{@buffer}.safe_concat("]
+      else
+        @output_mode = options[:disable_capture] ? :direct : :capture
+        @buffer = options[:buffer] || '_buf'
+        @prefixes = ["#{@buffer} << ("]
+      end
+      start_buffer_assignment
+    end
+
+    def start_buffer_assignment
+      @source << "begin; _hamli_saved_buffer = #{@buffer} if defined?(#{@buffer}); " if @save_buffer
+      @source << @buffer << ' = '
+      return unless @output_mode == :rails
+
+      @source << 'output_buffer || ' if @buffer == '@output_buffer'
+      @source << 'ActionView::OutputBuffer.new; '
+      @buffer_initialized = true
+    end
+
+    def capturing?
+      @prefixes.size > 1
+    end
 
     def template_variable
       name = '_hamli_template'
@@ -146,7 +175,7 @@ module Hamli
 
       return if @pending.empty?
 
-      @source << @prefix << @pending.inspect << '.freeze); '
+      @source << @prefixes.last << @pending.inspect << '.freeze); '
       @pending.clear
     end
   end

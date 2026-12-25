@@ -21,7 +21,7 @@ module Hamli
     end
 
     def call(document)
-      @generator = Generator.new(**@options.slice(:buffer, :rails, :save_buffer, :use_html_safe))
+      @generator = Generator.new(@options)
       visit_body(document.body, compact: false)
       @generator.finish
     end
@@ -196,7 +196,7 @@ module Hamli
       unsupported(node) unless %w[= != &=].include?(node.operator) && node.ruby_source.match?(/\bdo\b/)
       variable = "_hamli_block_#{node.location.start_byte_offset}"
       @generator.append_code("#{variable} = #{node.ruby_source}", line: node.location.start_line)
-      @generator.capture("#{variable}_buffer") do
+      @generator.capture(variable) do
         visit_body(node.body, compact:)
         visit_branches(branches, compact:)
         @generator.trim if compact
@@ -228,7 +228,7 @@ module Hamli
 
     def static_output(parsed, escape, line)
       if parsed.is_a?(Prism::InterpolatedStringNode)
-        return rails_interpolated_output(parsed, line) if escape && @options[:rails]
+        return escaped_interpolated_output(parsed, line) if escape && @generator.escape_interpolation_parts?
 
         parts = Literal.string_parts(parsed)
         return false unless parts
@@ -247,7 +247,7 @@ module Hamli
       true
     end
 
-    def rails_interpolated_output(node, line)
+    def escaped_interpolated_output(node, line)
       parts = node.parts.map do |part|
         case part
         when ::Prism::StringNode then ::ERB::Escape.html_escape(part.unescaped).inspect
@@ -295,9 +295,9 @@ module Hamli
     end
 
     def append_interpolation(expression, escape, line)
-      if escape && @options[:rails]
+      if escape && @generator.escape_interpolation_parts?
         parsed = Literal.parse(expression.strip)
-        return if parsed.is_a?(Prism::InterpolatedStringNode) && rails_interpolated_output(parsed, line)
+        return if parsed.is_a?(Prism::InterpolatedStringNode) && escaped_interpolated_output(parsed, line)
       end
 
       @generator.append_expression(expression, escape:, line:)

@@ -79,6 +79,12 @@ RSpec.describe Hamli::Engine do
     expect(render("= 2.times do\n  inside")).to eq('2')
   end
 
+  it 'renders each iteration before the return value when capture is disabled' do
+    template = Hamli::Template.new(disable_capture: true) { "= 3.times do |i|\n  = i" }
+
+    expect(template.render).to eq("0\n1\n2\n3")
+  end
+
   it 'returns the captured body to the helper' do
     expect(render("= tapper.call do\n  one\n  = value", tapper: ->(&block) { block.call }, value: 'two')).to eq("one\ntwo\n")
   end
