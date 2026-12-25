@@ -5,6 +5,7 @@ source 'https://rubygems.org'
 # Specify your gem's dependencies in hamli.gemspec
 gemspec
 
+gem 'activesupport'
 gem 'erb', '>= 4.0'
 gem 'haml', '~> 7.5'
 gem 'rake', '~> 13.0'

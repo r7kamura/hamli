@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'active_support/core_ext/string/output_safety'
 require 'hamli/tilt'
 
 RSpec.describe Hamli::Engine do
@@ -199,13 +200,25 @@ RSpec.describe Hamli::Engine do
     expect(scope.instance_variable_get(:@buffer)).to eq('original')
   end
 
-  it 'writes escaped text to the Rails output buffer' do
+  def render_rails(source, **locals)
     buffer = +''
     buffer.define_singleton_method(:safe_concat) { |value| self << value }
-    template = Hamli::Template.new(rails: true) { '%p= name' }
+    expect(Hamli::Template.new(rails: true) { source }.render(Object.new, output_buffer: buffer, **locals)).to be(buffer)
+    buffer
+  end
 
-    expect(template.render(Object.new, output_buffer: buffer, name: '<&')).to be(buffer)
-    expect(buffer).to eq("<p>&lt;&amp;</p>\n")
+  it 'writes escaped text to the Rails output buffer' do
+    expect(render_rails('%p= name', name: '<&')).to eq("<p>&lt;&amp;</p>\n")
+  end
+
+  it 'preserves safe HTML in Rails string interpolation' do
+    expect(render_rails('%p= "#{html}"', html: '<b>&amp;</b>'.html_safe)).to eq("<p><b>&amp;</b></p>\n")
+  end
+
+  it 'escapes plain text alongside safe HTML in Rails string interpolation' do
+    source = '%p= "<#{html.to_s} & #{text}>"'
+
+    expect(render_rails(source, html: '<b>&amp;</b>'.html_safe, text: '<&')).to eq("<p>&lt;<b>&amp;</b> &amp; &lt;&amp;&gt;</p>\n")
   end
 
   it 'renders an HTML5 doctype' do

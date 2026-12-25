@@ -178,6 +178,8 @@ module Hamli
 
     def static_output(parsed, escape, line)
       if parsed.is_a?(Prism::InterpolatedStringNode)
+        return rails_interpolated_output(parsed, line) if escape && @options[:rails]
+
         parts = Literal.string_parts(parsed)
         return false unless parts
         return interpolated_output(*parts, escape, line) if parts.size == 3
@@ -193,6 +195,18 @@ module Hamli
 
       literal(escape ? ERB::Util.html_escape(text) : text)
       true
+    end
+
+    def rails_interpolated_output(node, line)
+      parts = node.parts.map do |part|
+        case part
+        when ::Prism::StringNode then ::ERB::Escape.html_escape(part.unescaped).inspect
+        when ::Prism::EmbeddedStatementsNode then "::ERB::Util.html_escape((#{part.statements&.slice}))"
+        when ::Prism::EmbeddedVariableNode then "::ERB::Util.html_escape(#{part.variable.slice})"
+        else return false
+        end
+      end
+      @generator.append_dynamic("[#{parts.join(', ')}].join('')", line:)
     end
 
     def interpolated_output(prefix, expression, suffix, escape, line)

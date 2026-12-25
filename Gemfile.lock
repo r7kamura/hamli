@@ -7,17 +7,41 @@ PATH
 GEM
   remote: https://rubygems.org/
   specs:
+    activesupport (8.1.4.1)
+      base64
+      bigdecimal
+      concurrent-ruby (~> 1.0, >= 1.3.1)
+      connection_pool (>= 2.2.5)
+      drb
+      i18n (>= 1.6, < 2)
+      json
+      logger (>= 1.4.2)
+      minitest (>= 5.1)
+      securerandom (>= 0.3)
+      tzinfo (~> 2.0, >= 2.0.5)
+      uri (>= 0.13.1)
     ast (2.4.3)
+    base64 (0.3.0)
+    bigdecimal (4.1.4)
+    concurrent-ruby (1.3.8)
+    connection_pool (3.0.3)
     diff-lcs (1.5.0)
+    drb (2.3.2)
     erb (6.1.0)
     haml (7.5.2)
       prism (>= 1.1.0)
       temple (>= 0.8.2)
       thor
       tilt
+    i18n (1.15.2)
+      concurrent-ruby (~> 1.0)
     json (2.19.4)
     language_server-protocol (3.17.0.5)
     lint_roller (1.1.0)
+    logger (1.7.0)
+    minitest (6.1.0)
+      drb (~> 2.0)
+      prism (>= 1.5, < 3)
     parallel (1.28.0)
     parser (3.3.11.1)
       ast (~> 2.4.1)
@@ -58,17 +82,22 @@ GEM
       lint_roller (~> 1.1)
       rubocop (~> 1.81)
     ruby-progressbar (1.13.0)
+    securerandom (0.4.1)
     temple (0.10.7)
     thor (1.5.0)
     tilt (2.10.0)
+    tzinfo (2.0.6)
+      concurrent-ruby (~> 1.0)
     unicode-display_width (3.2.0)
       unicode-emoji (~> 4.1)
     unicode-emoji (4.2.0)
+    uri (1.1.4)
 
 PLATFORMS
   x86_64-linux
 
 DEPENDENCIES
+  activesupport
   erb (>= 4.0)
   haml (~> 7.5)
   hamli!
