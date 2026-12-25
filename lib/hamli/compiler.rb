@@ -21,7 +21,7 @@ module Hamli
       raise ::ArgumentError, 'Expected template source' unless source.is_a?(::String)
 
       result = Hamli.parse(normalize_source(source))
-      raise TemplateError, result.errors.first unless result.success?
+      raise TemplateError.new(result.errors.first, filename: @options[:filename]) unless result.success?
 
       compile_document(result.document)
     end
@@ -163,7 +163,7 @@ module Hamli
 
     def raise_encoding_error(text, offset, length, message)
       location = Location.new(Source.new(text), offset, offset + length)
-      raise TemplateError, Diagnostic.new(location, message)
+      raise TemplateError.new(Diagnostic.new(location, message), filename: @options[:filename])
     end
 
     def compile_document(document)
@@ -248,7 +248,7 @@ module Hamli
         return if suppress_inner_whitespace
       when TextNode then text_content(node.slice, node.multiline, inline:)
       when HtmlCommentNode then comment(node, suppress_inner_whitespace:)
-      when FilterNode then return FilterCompiler.new(@generator, @options[:format]).call(node)
+      when FilterNode then return FilterCompiler.new(@generator, @options[:format], filename: @options[:filename]).call(node)
       when DoctypeNode then return literal(DoctypeCompiler.call(node, @options[:format]).to_s)
       else unsupported(node)
       end
@@ -473,7 +473,7 @@ module Hamli
     end
 
     def unsupported(node)
-      raise UnsupportedFeatureError.new(node.location, "#{node.class} #{node.slice.inspect}")
+      raise UnsupportedFeatureError.new(node.location, "#{node.class} #{node.slice.inspect}", filename: @options[:filename])
     end
   end
 end

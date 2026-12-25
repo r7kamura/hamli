@@ -15,10 +15,11 @@ module Hamli
     ].freeze
     BOOLEAN_NAMES = BOOLEAN.to_h { |name| [name, true] }.freeze
 
-    def initialize(escape, quote, xhtml)
+    def initialize(escape, quote, xhtml, filename = nil)
       @escape = escape
       @quote = quote
       @xhtml = xhtml
+      @filename = filename
     end
 
     def self.special?(name)
@@ -133,7 +134,7 @@ module Hamli
 
         value = name if value == true
       end
-      raise UnsupportedFeatureError.new(yield, 'Nested attributes') if value.is_a?(Hash)
+      raise UnsupportedFeatureError.new(yield, 'Nested attributes', filename: @filename) if value.is_a?(Hash)
 
       text = @escape ? ERB::Escape.html_escape(value.to_s) : value.to_s
       " #{name}=#{@quote}#{text}#{@quote}"

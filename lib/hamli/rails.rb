@@ -6,7 +6,9 @@ require 'hamli'
 module Hamli
   class RailsTemplate
     def call(template, source = nil)
-      Hamli.compile(source || template.source, rails: true)
+      options = { rails: true }
+      options[:filename] = template.identifier if template.respond_to?(:identifier)
+      Hamli.compile(source || template.source, **options)
     end
   end
 end

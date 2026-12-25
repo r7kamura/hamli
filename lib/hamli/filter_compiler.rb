@@ -4,9 +4,10 @@ require 'erb'
 
 module Hamli
   class FilterCompiler
-    def initialize(generator, format)
+    def initialize(generator, format, filename: nil)
       @generator = generator
       @format = format
+      @filename = filename
     end
 
     def call(node)
@@ -197,7 +198,7 @@ module Hamli
     end
 
     def unsupported(node)
-      raise UnsupportedFeatureError.new(node.location, "unsupported filter #{node.name}")
+      raise UnsupportedFeatureError.new(node.location, "unsupported filter #{node.name}", filename: @filename)
     end
   end
 end

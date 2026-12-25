@@ -2,11 +2,12 @@
 
 module Hamli
   class UnsupportedFeatureError < ::StandardError
-    attr_reader :location
+    attr_reader :filename, :location
 
-    def initialize(location, message)
+    def initialize(location, message, filename: nil)
       @location = location
-      super("Line #{line}: #{message}")
+      @filename = filename.to_s unless filename.nil? || filename.to_s.empty?
+      super(@filename ? "#{@filename}:#{line}: #{message}" : "Line #{line}: #{message}")
     end
 
     def line

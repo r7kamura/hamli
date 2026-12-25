@@ -4,6 +4,8 @@ require 'action_view'
 require 'haml'
 require 'haml/rails_template'
 require 'hamli/rails'
+require 'fileutils'
+require 'tmpdir'
 
 RSpec.describe Hamli::RailsTemplate do
   def render(source, type: :hamli)
@@ -128,5 +130,34 @@ RSpec.describe Hamli::RailsTemplate do
     it "renders #{description} like Haml" do
       expect(render(source)).to eq(render(source, type: :haml))
     end
+  end
+
+  def bad_template_error
+    Dir.mktmpdir do |directory|
+      FileUtils.mkdir_p(File.join(directory, 'pages'))
+      path = File.join(directory, 'pages/bad.html.hamli')
+      File.write(path, "%div\n  %p\n %b")
+      lookup_context = ActionView::LookupContext.new([directory])
+      view = ActionView::Base.with_empty_template_cache.new(lookup_context, {}, nil)
+      begin
+        view.render(template: 'pages/bad')
+      rescue ActionView::Template::Error => e
+        return [path, e, e.annotated_source_code]
+      end
+    end
+  end
+
+  it 'reports a syntax error with the template filename and line once' do
+    path, error, annotated_source_code = bad_template_error
+    expect(error.message).to eq("#{path}:3: unexpected indentation")
+    expect(error.message.scan(path).size).to eq(1)
+    expect(error).to have_attributes(file_name: path, line_number: '3')
+    expect(annotated_source_code.join).to include('3:  %b')
+  end
+
+  it 'keeps the Hamli syntax error as the cause' do
+    path, error, = bad_template_error
+    expect(error.cause).to be_a(Hamli::TemplateError)
+    expect(error.cause).to have_attributes(filename: path, line: 3, location: have_attributes(start_line: 3))
   end
 end

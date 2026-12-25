@@ -3,6 +3,7 @@
 require 'active_support/core_ext/string/output_safety'
 require 'haml'
 require 'hamli/tilt'
+require 'tempfile'
 
 RSpec.describe Hamli::Compiler do
   def render(source, **locals)
@@ -653,6 +654,23 @@ RSpec.describe Hamli::Compiler do
     expect(Tilt['hamli']).to eq(Hamli::Template)
   end
 
+  it 'includes the Tilt template filename and line in a syntax error' do
+    file = Tempfile.new(['bad', '.hamli']).tap { |tempfile| tempfile.write("%div\n  %p\n %b") && tempfile.close }
+    expect { Hamli::Template.new(file.path) }.to raise_error(Hamli::TemplateError, "#{file.path}:3: unexpected indentation") do |error|
+      expect(error).to have_attributes(filename: file.path, line: 3, location: have_attributes(start_line: 3))
+    end
+  end
+
+  it 'includes an explicit Tilt filename in a syntax error' do
+    expect { Hamli::Template.new(filename: 'app/views/pages/show.html.hamli') { '  %a' } }
+      .to raise_error(Hamli::TemplateError, 'app/views/pages/show.html.hamli:1: unexpected indentation')
+  end
+
+  it 'keeps the previous Tilt syntax error message without a filename' do
+    expect { Hamli::Template.new { '  %a' } }
+      .to raise_error(Hamli::TemplateError, 'Line 1: unexpected indentation')
+  end
+
   it 'provides the preserve helper through Tilt' do
     source = "= preserve(text)\n!= preserve(text)"
     text = "<b>a & b</b>\nsecond\r\nthird\n\n"
@@ -757,5 +775,20 @@ RSpec.describe Hamli::Compiler do
       expect(error.location.slice).to eq('{**attrs}')
       expect(error.line).to eq(2)
     end
+  end
+
+  it 'includes the filename in an unsupported filter error' do
+    expect { Hamli.compile("%div\n  :custom\n    hi", filename: 'app/views/pages/show.html.hamli') }
+      .to raise_error(Hamli::UnsupportedFeatureError, 'app/views/pages/show.html.hamli:2: unsupported filter custom') do |error|
+        expect(error).to have_attributes(filename: 'app/views/pages/show.html.hamli', line: 2, location: have_attributes(start_character_column: 2))
+      end
+  end
+
+  it 'includes the filename in an unsupported attribute error' do
+    template = Hamli::Template.new(filename: 'app/views/pages/show.html.hamli') { "%br\n%p{**attrs}" }
+    expect { template.render(Object.new, attrs: { title: { foo: 1 } }) }
+      .to raise_error(Hamli::UnsupportedFeatureError, 'app/views/pages/show.html.hamli:2: Nested attributes') do |error|
+        expect(error).to have_attributes(filename: 'app/views/pages/show.html.hamli', location: have_attributes(slice: '{**attrs}'))
+      end
   end
 end

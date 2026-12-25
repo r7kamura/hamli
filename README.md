@@ -146,8 +146,14 @@ with the appropriate exception.
   as an unknown filter. It inherits directly from `StandardError`.
 - `LoadError` still indicates a missing filter dependency or runtime.
 
-Both Hamli exceptions expose `line` (one-based) and `location`. To handle
-both together and report the line of each failure, use this pattern.
+Both Hamli exceptions expose `line` (one-based), `location`, and `filename`.
+Pass `filename:` to `Hamli.compile` to include it in the error message, as
+in `app/views/pages/show.html.hamli:3: unexpected indentation`. Without a
+filename, the message keeps the previous form, such as
+`Line 3: unexpected indentation`. The Tilt integration uses the template
+file (or an explicit `filename:` option), and the Rails integration uses the
+template identifier. To handle both together and report the line of each
+failure, use this pattern.
 
 ```ruby
 require 'hamli'

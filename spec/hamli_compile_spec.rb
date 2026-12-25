@@ -52,6 +52,25 @@ RSpec.describe Hamli, '.compile' do
     expect(Object.new.instance_eval(described_class.compile("\uFEFF%br"))).to eq("<br>\n")
   end
 
+  it 'includes the filename and line in a syntax error' do
+    expect { described_class.compile("%div\n  %p\n %b", filename: 'app/views/pages/show.html.hamli') }
+      .to raise_error(Hamli::TemplateError, 'app/views/pages/show.html.hamli:3: unexpected indentation') do |error|
+        expect(error).to have_attributes(filename: 'app/views/pages/show.html.hamli', line: 3, location: have_attributes(start_line: 3))
+      end
+  end
+
+  it 'keeps the previous syntax error message without a filename' do
+    expect { described_class.compile('  %a') }.to raise_error(Hamli::TemplateError, 'Line 1: unexpected indentation') do |error|
+      expect(error).to have_attributes(filename: nil, line: 1)
+    end
+    expect { described_class.compile('  %a', filename: '') }.to raise_error(Hamli::TemplateError, 'Line 1: unexpected indentation')
+  end
+
+  it 'includes the filename and line in an encoding error' do
+    expect { described_class.compile("-# coding: NoSuchEncoding\n%p hi", filename: 'app/views/pages/show.html.hamli') }
+      .to raise_error(Hamli::TemplateError, 'app/views/pages/show.html.hamli:1: unknown encoding NoSuchEncoding')
+  end
+
   it 'reports the first diagnostic at its normalized location' do
     expect { described_class.compile("\uFEFF%div\n  =".b) }.to raise_error(Hamli::TemplateError) do |error|
       expect(error.line).to eq(2)

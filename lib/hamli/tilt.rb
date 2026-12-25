@@ -12,6 +12,7 @@ module Hamli
         settings[:buffer] = settings.delete(:outvar)
         settings[:save_buffer] = true
       end
+      settings[:filename] ||= file
       @source = Hamli.compile(data, **settings)
     end
 

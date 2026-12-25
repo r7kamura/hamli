@@ -9,6 +9,7 @@ module Hamli
       @escape = options.fetch(:escape_attrs, true) != false
       @quote = options.fetch(:attr_quote, '"').to_s
       @xhtml = options[:format] == :xhtml
+      @filename = options[:filename]
       @single_group = nodes.one?(AttributesGroupNode)
       @argument_line = @field_line = nodes.first.location.start_line
       @arguments = []
@@ -122,7 +123,7 @@ module Hamli
       names.concat(expressions.keys) unless expressions.empty?
       names.sort!.each do |name|
         if @constants.key?(name)
-          formatter ||= AttributeRenderer.new(@escape, @quote, @xhtml)
+          formatter ||= AttributeRenderer.new(@escape, @quote, @xhtml, @filename)
           yield :static, formatter.format_valid_attribute(name, @constants[name])
         else
           emit_field(name, expressions.fetch(name), &block)
@@ -163,7 +164,8 @@ module Hamli
     end
 
     def renderer
-      "::Hamli::AttributeRenderer.new(#{@escape}, #{@quote.dump}, #{@xhtml})"
+      filename_argument = @filename.nil? || @filename.to_s.empty? ? '' : ", #{@filename.to_s.dump}"
+      "::Hamli::AttributeRenderer.new(#{@escape}, #{@quote.dump}, #{@xhtml}#{filename_argument})"
     end
 
     def argument(node)
@@ -175,7 +177,7 @@ module Hamli
         padding + source
       when HtmlAttributesNode
         "{#{node.attributes.map { |attribute| html_pair(attribute) }.join(', ')}}"
-      else raise UnsupportedFeatureError.new(node.location, node.class.name)
+      else raise UnsupportedFeatureError.new(node.location, node.class.name, filename: @filename)
       end
     end
 
