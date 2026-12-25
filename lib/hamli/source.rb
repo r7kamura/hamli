@@ -8,6 +8,15 @@ module Hamli
       @text = text.frozen? ? text : text.dup.freeze
     end
 
+    def find_encoding_error
+      return Diagnostic.new(Location.new(self, 0, 0), "unsupported encoding #{text.encoding}") unless text.encoding.ascii_compatible?
+      return if text.valid_encoding?
+
+      byte_offset = first_invalid_byte_offset
+      location = Location.new(self, byte_offset, byte_offset + 1)
+      Diagnostic.new(location, "invalid #{text.encoding} character")
+    end
+
     def line_starts
       @line_starts ||= build_line_starts
     end
@@ -21,6 +30,16 @@ module Hamli
     end
 
     private
+
+    def first_invalid_byte_offset
+      byte_offset = 0
+      text.each_char do |character|
+        break unless character.valid_encoding?
+
+        byte_offset += character.bytesize
+      end
+      byte_offset
+    end
 
     def build_character_line_starts
       starts = [0]

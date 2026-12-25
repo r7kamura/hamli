@@ -10,7 +10,7 @@ module Hamli
     end
 
     def parse
-      if (error = find_encoding_error)
+      if (error = @source.find_encoding_error)
         ParseResult.new(errors: [error])
       else
         ParseResult.new(document: parse_document, errors: @errors)
@@ -335,20 +335,6 @@ module Hamli
 
     def comma?(line)
       line.end_with?(',') && line.bytesize > 1 && !line.match?(/(?:\A|\W)\?,\z|\?\\,\z/)
-    end
-
-    def find_encoding_error
-      text = @source.text
-      return Diagnostic.new(location(0, 0), "unsupported encoding #{text.encoding}") unless text.encoding.ascii_compatible?
-      return if text.valid_encoding?
-
-      offset = 0
-      text.each_char do |character|
-        break unless character.valid_encoding?
-
-        offset += character.bytesize
-      end
-      Diagnostic.new(location(offset, offset + 1), "invalid #{text.encoding} character")
     end
   end
 end
