@@ -141,8 +141,8 @@ module Hamli
           when :attributes
             @generator.append_attributes(value, node)
           when :static then literal(value)
-          when :code then @generator.append_code(value, line: node.location.start_line)
-          when :dynamic then @generator.append_dynamic(value, line: node.location.start_line)
+          when :code then @generator.append_attribute_assignment(value, line: node.location.start_line)
+          when :dynamic then @generator.append_attribute(value, line: node.location.start_line)
           end
         end
       end
@@ -288,10 +288,19 @@ module Hamli
         text_content(source.byteslice(offset...part.location.start_byte_offset), node.multiline, inline:, final: false)
         expression = part.content_location.slice
         expression = expression.gsub(PIPE_CONTINUATION, '') if node.multiline
-        @generator.append_expression(expression, escape:, line: part.location.start_line)
+        append_interpolation(expression, escape, part.location.start_line)
         offset = part.location.end_byte_offset
       end
       text_content(source.byteslice(offset...node.location.end_byte_offset), node.multiline, inline:)
+    end
+
+    def append_interpolation(expression, escape, line)
+      if escape && @options[:rails]
+        parsed = Literal.parse(expression.strip)
+        return if parsed.is_a?(Prism::InterpolatedStringNode) && rails_interpolated_output(parsed, line)
+      end
+
+      @generator.append_expression(expression, escape:, line:)
     end
 
     def literal(text)

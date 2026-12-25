@@ -46,6 +46,29 @@ RSpec.describe Hamli::Engine do
         expect(render_lines('%p<', '  != wrap.call do', '    A', wrap: ->(&block) { "[#{block.call}]" })).to eq("<p>[A]</p>\n")
       end
 
+      it 'discards pending text and attributes when an attribute raises in a capture' do
+        lines = ['= wrap.call do', '  before', '  %i{x: fail_value.call}', '- rescue', '  recovered']
+        expect(render_lines(*lines, fail_value: -> { raise }, wrap: ->(&block) { block.call })).to eq("recovered\n")
+      end
+
+      it 'groups consecutive tags with dynamic attributes in each yield' do
+        lines = ['= twice.call do', '  %b{x: value}', '  %i{x: value,', '    y: fail_value.call}', '- rescue', '  recovered']
+        twice = ->(&block) { [block.call, block.call].join('|') }
+
+        expect(render_lines(*lines, fail_value: -> { raise }, twice:, value: 1)).to eq("recovered\n|recovered\n")
+      end
+
+      it 'keeps the prefix already written inside a nested begin' do
+        lines = ['= wrap.call do', '  - begin', '    before', '    %i{x: fail_value.call}', '  - rescue', '    recovered']
+
+        expect(render_lines(*lines, fail_value: -> { raise }, wrap: ->(&block) { block.call })).to eq("before\n&lt;i x=&quot;recovered\n")
+      end
+
+      it 'keeps text before a silent raise in a capture' do
+        lines = ['= wrap.call do', '  before', '  - raise', '- rescue', '  recovered', '- ensure', '  done']
+        expect(render_lines(*lines, wrap: ->(&block) { block.call })).to eq("before\nrecovered\ndone\n")
+      end
+
       it 'stops trimming at a Haml comment' do
         expect(render_lines('A', '-# hidden', '%b> B')).to eq("A\n<b>B</b>")
       end
@@ -440,6 +463,16 @@ RSpec.describe Hamli::Engine do
     source = '%p= "<#{html.to_s} & #{text}>"'
 
     expect(render_rails(source, html: '<b>&amp;</b>'.html_safe, text: '<&')).to eq("<p>&lt;<b>&amp;</b> &amp; &lt;&amp;&gt;</p>\n")
+  end
+
+  it 'preserves safe HTML in nested Rails interpolation' do
+    expect(render_rails('#{"#{html}"}', html: '&lt;'.html_safe)).to eq("&lt;\n")
+  end
+
+  it 'escapes literal and plain text alongside safe HTML in nested Rails interpolation' do
+    source = '%p #{"<#{html}#{text}"}'
+
+    expect(render_rails(source, html: '&lt;'.html_safe, text: '&lt;')).to eq("<p>&lt;&lt;&amp;lt;</p>\n")
   end
 
   it 'renders an HTML5 doctype' do

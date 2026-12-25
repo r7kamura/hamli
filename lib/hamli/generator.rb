@@ -8,6 +8,7 @@ module Hamli
       @buffer = buffer || (rails ? '@output_buffer' : '_buf')
       @save_buffer = save_buffer
       @prefix = rails ? "#{@buffer}.safe_concat(" : "#{@buffer} << ("
+      @outer_prefix = @prefix
       @source = +''
       @line = 1
       @pending = +''
@@ -46,7 +47,25 @@ module Hamli
       @template ||= node.location.source.text
       @template_variable ||= template_variable
       span = "::Hamli::Location.new(::Hamli::Source.new(#{@template_variable}), #{node.attributes.first.location.start_byte_offset}, #{node.attributes.last.location.end_byte_offset})"
-      append_dynamic("#{expression} { #{span} }", line: node.location.start_line)
+      append_attribute("#{expression} { #{span} }", line: node.location.start_line)
+    end
+
+    def append_attribute_assignment(code, line:)
+      return append_code(code, line:) if @prefix == @outer_prefix
+
+      append_attribute("(#{code}; nil)", line:)
+    end
+
+    def append_attribute(expression, line:)
+      return append_dynamic(expression, line:) if @prefix == @outer_prefix
+
+      flush unless mergeable_text?(line)
+      @source << @prefix << '"' unless @interpolating
+      @after_code = false
+      @interpolating = true
+      @source << @pending.dump[1...-1] << '#{' << ("\n" * [line - @line, 0].max) << expression << '}'
+      @pending.clear
+      @line = [line, @line].max + expression.count("\n")
     end
 
     def append_dynamic(expression, line: @line)
@@ -58,12 +77,14 @@ module Hamli
       code = "#{code}\n" if code.include?('#')
       advance(code, line)
       @source << code << '; '
+      @after_code = true
     end
 
     def capture(buffer)
       return yield if @rails
 
       append_code("#{buffer} = ''.dup")
+      @after_code = false
       previous = @prefix
       @prefix = "#{buffer} << ("
       yield
@@ -89,11 +110,20 @@ module Hamli
 
     def advance(code, line)
       flush
+      @after_code = false
       if line > @line
         @source << ("\n" * (line - @line)) << '; '
         @line = line
       end
       @line += code.count("\n")
+    end
+
+    def mergeable_text?(line)
+      newlines = @pending.count("\n")
+      return true if newlines.zero?
+      return false if @after_code && newlines == 1
+
+      newlines == line - @line - (@interpolating ? 0 : 1)
     end
 
     def flush(final: false)
@@ -105,6 +135,13 @@ module Hamli
         end
 
         @source << "''.dup; "
+      end
+
+      if @interpolating
+        @source << @pending.dump[1...-1] << '"); '
+        @pending.clear
+        @interpolating = false
+        return
       end
 
       return if @pending.empty?
