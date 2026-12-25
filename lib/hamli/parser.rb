@@ -17,6 +17,7 @@ require_relative 'id_node'
 require_relative 'interpolated_string_node'
 require_relative 'interpolated_text_node'
 require_relative 'interpolation_node'
+require_relative 'interpolations'
 require_relative 'location'
 require_relative 'object_reference_node'
 require_relative 'output_node'
@@ -243,10 +244,14 @@ module Hamli
     def unsupported?(body, marker, tag, spaced)
       return body.start_with?('=') if marker
 
-      return !spaced && body.start_with?('{', '(', '[', '.', '#') if tag
+      return !spaced && body.start_with?('{', '(', '[', '.', '#') && !variable_after_attributes?(body, tag) if tag
       return true if body.start_with?('%', ':', '.')
 
       body.empty? || body.start_with?("\t")
+    end
+
+    def variable_after_attributes?(body, tag)
+      body.match?(/\A#{Interpolations::VARIABLE}/o) && tag.slice.end_with?('}', ')', ']', '<', '>')
     end
 
     def parse_doctype(start)
@@ -260,7 +265,7 @@ module Hamli
     def parse_comment(start)
       span = location(start, @scanner.pos)
       text = span.slice
-      content = if text.include?('#{')
+      content = if text.match?(Interpolations::OPENING)
                   first = start + text[%r{\A/[ \t]*}].bytesize
                   InterpolatedTextNode.new(location(first, @scanner.pos), interpolations(text, start).freeze)
                 end
@@ -280,7 +285,7 @@ module Hamli
         text = @source.text.byteslice(first...last)
       end
       span = location(first, last)
-      return TextNode.new(span, operator, multiline:) unless text.include?('#{')
+      return TextNode.new(span, operator, multiline:) unless text.match?(Interpolations::OPENING)
 
       InterpolatedTextNode.new(span, interpolations(text, first).freeze, operator, multiline:)
     end
@@ -288,7 +293,7 @@ module Hamli
     def interpolations(text, first)
       parts = []
       offset = 0
-      while (opening = text.byteindex('#{', offset))
+      while (opening = text.byteindex(Interpolations::OPENING, offset))
         slashes = 0
         slashes += 1 while opening > slashes && text.getbyte(opening - slashes - 1) == 92
         if slashes.odd?
@@ -296,16 +301,22 @@ module Hamli
           next
         end
 
-        length = closing_brace_end(text.byteslice((opening + 1)..))
+        length = interpolation_length(text.byteslice(opening..))
         unless length
           @errors << Diagnostic.new(location(first + opening, first + text.bytesize), 'unclosed interpolation')
           break
         end
 
-        offset = opening + 1 + length
+        offset = opening + length
         parts << InterpolationNode.new(location(first + opening, first + offset))
       end
       parts
+    end
+
+    def interpolation_length(fragment)
+      return fragment[Interpolations::VARIABLE].bytesize unless fragment.start_with?('#{')
+
+      closing_brace_end(fragment.byteslice(1..))&.succ
     end
 
     # A comma consumes the next nonblank line. A pipe only joins other
@@ -512,6 +523,7 @@ module Hamli
     def parse_tag(start)
       name = @scanner[1] if @scanner.skip(/%([\w:-]+)/)
       return unless name || @scanner.match?(/[.#][\w:@-]/)
+      return if !name && @scanner.match?(Interpolations::VARIABLE)
 
       attributes = []
       while @scanner.skip(/([.#])([\w:@-]+)/)

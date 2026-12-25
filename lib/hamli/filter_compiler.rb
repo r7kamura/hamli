@@ -96,7 +96,7 @@ module Hamli
 
     def filter_text(node, source = node.slice)
       text = filter_lines(source).map { |line| "#{line[node.body_indentation..].to_s.chomp}\n" }.join
-      %w[coffee coffeescript].include?(node.name) ? text.gsub('\#{', '#{') : text
+      %w[coffee coffeescript].include?(node.name) ? text.gsub(Interpolations::ESCAPED_MARKER, '#') : text
     end
 
     def filter_expression(node)
@@ -112,7 +112,7 @@ module Hamli
     def filter_literal(node, first, last)
       text = node.location.source.text.byteslice(first...last)
       text = text.sub(/\A[ \t]{0,#{node.body_indentation}}/, '') if first == node.location.source.line_starts[node.location.start_line]
-      text = normalize_newlines(text).gsub(/\n[ \t]{0,#{node.body_indentation}}/, "\n").gsub('\#{', '#{')
+      text = normalize_newlines(text).gsub(/\n[ \t]{0,#{node.body_indentation}}/, "\n").gsub(Interpolations::ESCAPED_MARKER, '#')
       ("\n" * text.count("\n")) + text.inspect
     end
 
@@ -181,7 +181,7 @@ module Hamli
     end
 
     def append_literal(node, text, indentation)
-      text = text[indentation..].to_s.gsub('\#{', '#{')
+      text = text[indentation..].to_s.gsub(Interpolations::ESCAPED_MARKER, '#')
       @generator.append_static(node.name == 'escaped' ? ERB::Util.html_escape(text) : text)
     end
 

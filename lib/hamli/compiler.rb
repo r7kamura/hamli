@@ -297,7 +297,7 @@ module Hamli
         text = text.delete_suffix('|') if final
         text = text.rstrip if final && inline
       end
-      literal(text.gsub('\\#{', '#{'))
+      literal(text.gsub(Interpolations::ESCAPED_MARKER, '#'))
     end
 
     def interpolate(node, inline: false)
