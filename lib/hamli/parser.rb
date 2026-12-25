@@ -10,9 +10,11 @@ module Hamli
     end
 
     def parse
-      validate_encoding
-      document = @errors.empty? ? parse_document : nil
-      ParseResult.new(document, @errors)
+      if (error = find_encoding_error)
+        ParseResult.new(errors: [error])
+      else
+        ParseResult.new(document: parse_document, errors: @errors)
+      end
     end
 
     private
@@ -335,24 +337,18 @@ module Hamli
       line.end_with?(',') && line.bytesize > 1 && !line.match?(/(?:\A|\W)\?,\z|\?\\,\z/)
     end
 
-    def validate_encoding
+    def find_encoding_error
       text = @source.text
-      unless text.encoding.ascii_compatible?
-        @errors << Diagnostic.new(location(0, 0), "unsupported encoding #{text.encoding}")
-        return
-      end
+      return Diagnostic.new(location(0, 0), "unsupported encoding #{text.encoding}") unless text.encoding.ascii_compatible?
+      return if text.valid_encoding?
 
-      report_invalid_encoding(text) unless text.valid_encoding?
-    end
-
-    def report_invalid_encoding(text)
       offset = 0
       text.each_char do |character|
         break unless character.valid_encoding?
 
         offset += character.bytesize
       end
-      @errors << Diagnostic.new(location(offset, offset + 1), "invalid #{text.encoding} character")
+      Diagnostic.new(location(offset, offset + 1), "invalid #{text.encoding} character")
     end
   end
 end

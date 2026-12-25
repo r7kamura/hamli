@@ -4,7 +4,7 @@ module Hamli
   class ParseResult
     attr_reader :document, :errors
 
-    def initialize(document, errors)
+    def initialize(errors:, document: nil)
       @document = document
       @errors = errors.freeze
       freeze
