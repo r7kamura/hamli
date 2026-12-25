@@ -306,6 +306,29 @@ RSpec.describe Hamli::Compiler do
     expect(render(source)).to eq(%(<a aria-z="3" aria-a="4" data-z="1" data-a="2"></a>\n))
   end
 
+  it 'merges HTML attributes before hash attributes in either source order' do
+    hash = "{a: 3, class: 'a', id: 'a'}"
+    html = "(a='1' class='b' id='b')"
+    expected = %(<p a="3" class="b a" id="b_a"></p>\n)
+
+    expect(render("%p#{hash}#{html}")).to eq(expected)
+    expect(render("%p#{html}#{hash}")).to eq(expected)
+  end
+
+  it 'merges dynamic attributes between shorthand and object references' do
+    object = stub_const('Record', Struct.new(:id)).new(4)
+    source = '%p.c#d{a: x, class: x, id: x}(a=y class=y id=y)[object]'
+
+    expect(render(source, object:, x: 'a', y: 'b')).to eq(%(<p a="a" class="c b a record" id="d_b_a_record_4"></p>\n))
+  end
+
+  it 'evaluates hash and HTML values once in source order before merging' do
+    values = %w[a b]
+
+    expect(render('%p{class: values.shift}(class="#{values.shift}")', values:)).to eq(%(<p class="b a"></p>\n))
+    expect(values).to be_empty
+  end
+
   it 'evaluates mixed attributes once in source order and escapes both values' do
     calls = []
     source = %q(%a{'data-a': (calls << 1; '<&'), data: {z: (calls << 2; '"&')}})

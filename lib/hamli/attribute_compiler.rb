@@ -57,6 +57,7 @@ module Hamli
           shorthand['id'] = node.value
         else
           @arguments << argument(node)
+          merge_html_before_hash if node.is_a?(HtmlAttributesNode) && @arguments.size == 2
         end
       end
       @arguments << reference if reference
@@ -69,6 +70,10 @@ module Hamli
         @fields = nil
         @arguments.unshift(shorthand.inspect)
       end
+    end
+
+    def merge_html_before_hash
+      @arguments = ["*[#{@arguments.join(', ')}].rotate!(-1)"]
     end
 
     def variable_prefix(source, buffer)
