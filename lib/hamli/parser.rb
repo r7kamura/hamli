@@ -21,17 +21,17 @@ module Hamli
 
     def parse_document
       @scanner.seek_nonblank_line
-      body = parse_body(depth: 0)
+      body = parse_body(expected_indentation_level: 0)
       Document.new(@source.location, body)
     end
 
-    def parse_body(depth:)
+    def parse_body(expected_indentation_level:)
       nodes = []
-      while (current = @scanner.depth)
-        if current == depth
+      while (current_indentation_level = @scanner.indentation_level)
+        if current_indentation_level == expected_indentation_level
           node = parse_line(nodes)
           nodes << node if node
-        elsif current == :invalid || current > depth
+        elsif current_indentation_level == :invalid || current_indentation_level > expected_indentation_level
           reject_indentation
         else
           break
@@ -59,12 +59,12 @@ module Hamli
     end
 
     def parse_nested_body
-      child_depth = @scanner.depth + 1
+      child_indentation_level = @scanner.indentation_level + 1
       @scanner.seek_nonblank_line
-      return [].freeze unless @scanner.depth == child_depth
+      return [].freeze unless @scanner.indentation_level == child_indentation_level
 
       yield if block_given?
-      parse_body(depth: child_depth)
+      parse_body(expected_indentation_level: child_indentation_level)
     end
 
     def finish_line(value)
@@ -288,7 +288,11 @@ module Hamli
     def parse_filter(span, name)
       name = name.downcase
       expressions = FilterNode.supports_interpolation?(name) ? interpolations(span.slice, span.start_byte_offset) : []
-      FilterNode.new(span, name, expressions, indentation: @scanner.indentation, body_indentation: @scanner.child_indentation)
+      FilterNode.new(
+        span, name, expressions,
+        indentation: @scanner.indentation_width,
+        body_indentation: @scanner.child_indentation_width
+      )
     end
 
     def flat_block_location(start)

@@ -4,7 +4,7 @@ require 'strscan'
 
 module Hamli
   class Scanner < ::StringScanner
-    attr_reader :depth
+    attr_reader :indentation_level
 
     def initialize(text)
       super
@@ -13,31 +13,31 @@ module Hamli
 
     def seek_nonblank_line
       skip_line_break
-      @depth = read_depth
+      @indentation_level = read_indentation_level
     end
 
-    def indentation
-      @depth * @indentation_width.to_i
+    def indentation_width
+      @indentation_level * @indentation_unit.to_i
     end
 
-    def child_indentation
-      indentation + @indentation_width.to_i
+    def child_indentation_width
+      indentation_width + @indentation_unit.to_i
     end
 
     def skip_flat_body
-      indent = indentation
+      parent_width = indentation_width
       finish = pos
       while skip_line_break
         spaces = skip(/[ \t]*/)
         break if eos?
         next if match?(/[\r\n]/)
-        break if spaces <= indent
+        break if spaces <= parent_width
 
         @uses_tabs = string.getbyte(pos - spaces) == "\t".ord if @uses_tabs.nil?
-        @indentation_width ||= spaces - indent
-        break if spaces < indent + @indentation_width
+        @indentation_unit ||= spaces - parent_width
+        width = child_indentation_width
+        break if spaces < width
 
-        width = child_indentation
         first = pos - spaces
         prefix = string.byteslice(first, width)
         yield first, first + width unless prefix == (@uses_tabs ? "\t" : ' ') * width
@@ -98,20 +98,20 @@ module Hamli
       self.pos = byte_order_mark.bytesize if string.byteslice(0, byte_order_mark.bytesize).b == byte_order_mark
     end
 
-    def read_depth
-      width = read_indentation
+    def read_indentation_level
+      width = read_indentation_width
       return :invalid if width == :mixed
       return width if width.nil? || width.zero?
 
       tabs = string.getbyte(pos - width) == "\t".ord
       @uses_tabs = tabs if @uses_tabs.nil?
-      @indentation_width ||= width
-      return :invalid if @uses_tabs != tabs || (width % @indentation_width).positive?
+      @indentation_unit ||= width
+      return :invalid if @uses_tabs != tabs || (width % @indentation_unit).positive?
 
-      width / @indentation_width
+      width / @indentation_unit
     end
 
-    def read_indentation
+    def read_indentation_width
       until eos?
         width = skip(/\t+| */)
         return width unless match?(/[ \t\r\n]|\z/)
