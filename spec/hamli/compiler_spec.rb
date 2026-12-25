@@ -25,6 +25,14 @@ RSpec.describe Hamli::Compiler do
         ['/[if IE] x |', '  #{name} |'],
         ['/![if IE] x |', '  y |'],
         ['/ | literal'],
+        ['/[[if IE]]', '  %span hello', '  world'],
+        ['/[[if IE]] a'],
+        ['/[]'],
+        ['/![[if IE]]', '  %p a'],
+        ['/[[[if IE]]]'],
+        ['/[[if |', '  IE]] |', '  %p body'],
+        ['/[[if IE]] |', '  %p body'],
+        ['/[[日本 IE]] \#{name}'],
         ['%p{a: 1}', "  \t"],
         ['%div', "\t  ", '  %p body']
       ].each do |lines|

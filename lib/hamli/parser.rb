@@ -10,7 +10,7 @@ module Hamli
       EMBEXPR_BEGIN: 1, EMBEXPR_END: -1, LAMBDA_BEGIN: 1
     }.freeze
     BRACKET_DEPTH = { BRACKET_LEFT: 1, BRACKET_LEFT_ARRAY: 1, BRACKET_RIGHT: -1 }.freeze
-    COMMENT_PREFIX = %r{\A/\s*#{PipeContinuations::LINE_BREAK}?(!?\[[^\]]*\])?\s*#{PipeContinuations::LINE_BREAK}?}
+    COMMENT_PREFIX = %r{\A/\s*#{PipeContinuations::LINE_BREAK}?(!?)\[}
     INTERPOLATING_FILTERS = %w[cdata coffee coffeescript css escaped javascript less markdown plain preserve sass scss].freeze
 
     def call(text)
@@ -272,11 +272,33 @@ module Hamli
       multiline = pipe?(line.rstrip)
       last = multiline ? continued_end(@scanner.pos) : @scanner.pos
       span = location(start, last)
-      prefix = span.slice.match(COMMENT_PREFIX)
-      first = start + prefix[0].bytesize
+      condition, prefix_length = comment_condition(span.slice)
+      first = start + prefix_length
       text = @source.text.byteslice(first...last)
       content = InterpolatedTextNode.new(location(first, last), interpolations(text, first).freeze, multiline:) if text.match?(Interpolations::OPENING)
-      HtmlCommentNode.new(span, new_body, content, condition: prefix[1], text:, multiline:)
+      HtmlCommentNode.new(span, new_body, content, condition:, text:, multiline:)
+    end
+
+    def comment_condition(slice)
+      prefix = slice.match(COMMENT_PREFIX)
+      opening = prefix.end(0) - 1 if prefix
+      closing = opening && balanced_bracket_end(slice, opening)
+      return [nil, slice.match(%r{\A/\s*#{PipeContinuations::LINE_BREAK}?\s*#{PipeContinuations::LINE_BREAK}?}).end(0)] unless closing
+
+      trailer = slice.byteslice(closing..).match(/\A\s*#{PipeContinuations::LINE_BREAK}?/).end(0)
+      [slice.byteslice(prefix.begin(1)...closing), closing + trailer]
+    end
+
+    def balanced_bracket_end(slice, opening)
+      depth = 0
+      offset = opening
+      slice.byteslice(opening..).each_char do |char|
+        depth += 1 if char == '['
+        depth -= 1 if char == ']'
+        offset += char.bytesize
+        return offset if depth.zero?
+      end
+      nil
     end
 
     def parse_filter(span, name)

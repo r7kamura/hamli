@@ -41,6 +41,22 @@ RSpec.describe Hamli, '.parse' do
     expect([comment, comment.content.body.first, sibling].map { |node| node.location.start_line }).to eq([2, 3, 4])
   end
 
+  it 'retains the original ranges of a nested conditional comment and its interpolation' do
+    source = "/[[日本 IE]] |\r\n  \#{name} |"
+    comment, sibling = described_class.parse("%p before\r\n#{source}\r\n%p after").document.body.drop(1)
+    expect([comment.slice, comment.condition, comment.content.body.first.slice]).to eq([source, '[[日本 IE]]', '#{name}'])
+    expect([comment, comment.content.body.first, sibling].map { |node| node.location.start_line }).to eq([2, 3, 4])
+    expect(comment.content.body.first.location.start_character_column).to eq(2)
+  end
+
+  it 'keeps the children of a nested conditional comment inside it' do
+    comment, sibling = described_class.parse("/[[if IE]]\n  %span hello\n  world\n%p after").document.body
+    expect(comment.body.map { |node| node.location.start_line }).to eq([2, 3])
+    expect(comment.body.first).to be_a(Hamli::TagNode)
+    expect(comment.condition).to eq('[[if IE]]')
+    expect(sibling.location.start_line).to eq(4)
+  end
+
   it 'distinguishes HTML comments from silent comments' do
     tree = described_class.parse("/[if IE]\n  %p= title\n-# hidden\n  %p= ignored").document
     expect(tree.body.map(&:class)).to eq([Hamli::HtmlCommentNode, Hamli::HamlCommentNode])

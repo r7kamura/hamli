@@ -125,7 +125,7 @@ module Hamli
     def comment(node, suppress_inner_whitespace:)
       revealed = node.condition&.start_with?('!')
       literal('<!--')
-      literal("#{node.condition.delete_prefix('!')}>") if node.condition
+      literal("[#{conditional_comment_condition(node.condition)}]>") if node.condition
       literal('<!-->') if revealed
       if node.body.empty?
         inline_comment(node)
@@ -135,6 +135,11 @@ module Hamli
       literal('<!--') if revealed
       literal('<![endif]') if node.condition
       literal('-->')
+    end
+
+    def conditional_comment_condition(condition)
+      condition = condition.delete_prefix('!')
+      condition =~ /\A\[(\[*[^\[\]]+\]*)\]/ ? Regexp.last_match(1) : condition
     end
 
     def inline_comment(node)
