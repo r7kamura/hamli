@@ -27,6 +27,7 @@ module Hamli
           @arguments << argument(node)
         end
       end
+      @variable_prefix = variable_prefix(nodes.first.location.source.text, options[:buffer]) if @fields && @fields.size > 1
       @arguments << @reference if @reference
       @shorthand['class'] = @shorthand['class'].join(' ') if @shorthand.key?('class')
     end
@@ -38,18 +39,25 @@ module Hamli
         return
       end
 
-      if @fields.size > 1
-        parameters = @fields.keys.each_with_index.to_h { |name, index| [name, "_hamli_attribute_#{index}"] }
-        arguments = @fields.values.map { |source| "(#{source})" }
-        yield :code, "[#{arguments.join(', ')}].then do |#{parameters.values.join(', ')}|"
-        emit_fields(parameters, &)
-        yield :code, 'end'
-      else
+      unless @variable_prefix
         emit_fields(@fields, &)
+        return
       end
+
+      # Evaluate in source order before emitting attributes in name order.
+      variables = @fields.keys.each_with_index.to_h { |name, index| [name, "#{@variable_prefix}#{index}"] }
+      expressions = @fields.values.map { |source| "(#{source})" }
+      yield :code, "#{variables.values.join(', ')} = #{expressions.join(', ')}"
+      emit_fields(variables, &)
     end
 
     private
+
+    def variable_prefix(source, buffer)
+      prefix = '_hamli_attribute_'
+      prefix = "_#{prefix}" while source.include?(prefix) || buffer.to_s.include?(prefix)
+      prefix
+    end
 
     def emit_fields(expressions, &block)
       constants = @shorthand.merge(@constants)

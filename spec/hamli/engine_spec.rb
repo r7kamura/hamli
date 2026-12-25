@@ -63,6 +63,24 @@ RSpec.describe Hamli::Engine do
     expect(render(source, name: 'x')).to eq(%(<a lang="en" title="x"></a>\nen\n))
   end
 
+  it 'keeps array values intact without an intermediate array for multiple attributes' do
+    source = '%p{title: name, id: identifier, class: classes}'
+
+    expect(Hamli.compile(source)).not_to include('.then do')
+    expect(render(source, name: '<&', identifier: %w[a b], classes: %w[c d])).to eq(
+      %(<p class="c d" id="a_b" title="&lt;&amp;"></p>\n)
+    )
+  end
+
+  it 'avoids collisions with the output buffer and template locals' do
+    source = "- __hamli_attribute_0 = 'ok'\n%p{title: name, lang: language}\n= __hamli_attribute_0"
+    template = Hamli::Template.new(buffer: '_hamli_attribute_0') { source }
+
+    expect(template.render(Object.new, name: 'n', language: 'en')).to eq(
+      %(<p lang="en" title="n"></p>\nok\n)
+    )
+  end
+
   it 'merges shorthand and computed attributes' do
     expect(render('.box{props}', props: { class: %w[box large] })).to eq(%(<div class="box large"></div>\n))
   end
