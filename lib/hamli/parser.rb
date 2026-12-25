@@ -374,7 +374,8 @@ module Hamli
         length = closing_brace_end(text.byteslice(start...limit))
         if length
           @scanner.pos = start + length
-          return HashAttributesNode.new(location(start, @scanner.pos))
+          span = location(start, @scanner.pos)
+          return HashAttributesNode.new(span, join_hash_lines(span))
         end
         return Diagnostic.new(location(start, start + 1), 'unclosed attribute hash') if limit == text.bytesize
 
@@ -385,6 +386,17 @@ module Hamli
         end
         additional_lines *= 2
       end
+    end
+
+    def join_hash_lines(span)
+      return unless @scanner.match?(/ +\|[ \t]*(?=[\r\n]|\z)/)
+
+      lines = span.slice.split(/\r?\n|\r/).reject { |line| line.strip.empty? }
+      last = lines.pop
+      return if lines.empty? || !lines.all? { |line| pipe?(line.rstrip) }
+
+      @scanner.skip(/ +\|[ \t]*/)
+      lines.map { |line| line.strip.chop }.join + last.lstrip
     end
 
     def parse_html_attributes

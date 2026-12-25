@@ -16,6 +16,24 @@ RSpec.describe Hamli::Engine do
     expect(render("a |  \r\n\r\n  \#{value} |", value: '<')).to eq("a &lt; \n")
   end
 
+  it 'joins hash attributes without rendering the closing pipe as content' do
+    expect(render("%input{ |\n  type: \"checkbox\" |\n} |\n%hr")).to eq("<input type=\"checkbox\">\n<hr>\n")
+  end
+
+  it 'keeps Ruby operators and block parameters in ordinary multiline attributes' do
+    source = "%p{title: [1].map { |x |\n  x |\n  2 }.first || 0}"
+
+    expect(render(source)).to eq("<p title=\"3\"></p>\n")
+  end
+
+  it 'joins arguments inside a text interpolation' do
+    expect(render("x = \#{ \"a\". |\n  slice(0, |\n  1) } |")).to eq("x = a \n")
+  end
+
+  it 'joins a method call without evaluating a pipe operator' do
+    expect(render("x = \#{ \"a\". |\n  upcase } |")).to eq("x = A \n")
+  end
+
   it 'strips trailing whitespace from joined inline text' do
     expect(render("%p a |\n  b |")).to eq("<p>a b</p>\n")
   end

@@ -151,7 +151,7 @@ module Hamli
     end
 
     def hash_argument(node)
-      source = node.slice
+      source = node.ruby_source
       source = source.gsub(/\n[ \t]+/, "\n") if source.include?("\n")
       parsed = Prism.parse(source)
       hash = parsed.value.statements.body.first

@@ -98,6 +98,22 @@ RSpec.describe Hamli do
     expect(filter.children).to be_empty
   end
 
+  it 'keeps the original range of pipe-continued attributes' do
+    source = "%input{ |\n  type: \"checkbox\" |\n} |"
+    attributes = described_class.parse(source).document.body.first.attributes.first
+
+    expect(attributes.slice).to eq("{ |\n  type: \"checkbox\" |\n}")
+    expect(attributes.location).to have_attributes(start_byte_column: 6, end_line: 3, end_byte_column: 1)
+  end
+
+  it 'keeps the original range of a pipe-continued interpolation' do
+    source = "x = \#{ \"a\". |\n  upcase } |"
+    expression = described_class.parse(source).document.body.first.body.first
+
+    expect(expression.content_location.slice).to eq(" \"a\". |\n  upcase ")
+    expect(expression.location).to have_attributes(start_byte_column: 4, end_line: 2, end_byte_column: 10)
+  end
+
   it 'keeps pipe-continued text together without treating it as another script' do
     source = "%p Hello |\n  =name \#{name} |\n%p=title"
     result = described_class.parse(source)

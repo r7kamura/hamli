@@ -8,6 +8,7 @@ require_relative 'preserver'
 
 module Hamli
   class Compiler
+    PIPE_CONTINUATION = /\|[ \t]*[\r\n]\s*/
     VOID_ELEMENTS = %w[area base br col embed hr img input link meta param source track wbr].freeze
 
     def initialize(options = {})
@@ -225,7 +226,7 @@ module Hamli
     def text_content(text, multiline, inline:, final: true)
       text = text.rstrip if final
       if multiline
-        text = text.gsub(/\|[ \t]*[\r\n]\s*/, '')
+        text = text.gsub(PIPE_CONTINUATION, '')
         text = text.delete_suffix('|') if final
         text = text.rstrip if final && inline
       end
@@ -238,7 +239,9 @@ module Hamli
       escape = escape_output?(node.operator.to_s)
       node.body.each do |part|
         text_content(source.byteslice(offset...part.location.start_byte_offset), node.multiline, inline:, final: false)
-        @generator.append_expression(part.content_location.slice, escape: escape, line: part.location.start_line)
+        expression = part.content_location.slice
+        expression = expression.gsub(PIPE_CONTINUATION, '') if node.multiline
+        @generator.append_expression(expression, escape:, line: part.location.start_line)
         offset = part.location.end_byte_offset
       end
       text_content(source.byteslice(offset...node.location.end_byte_offset), node.multiline, inline:)
