@@ -102,6 +102,26 @@ Hamli converts static Markdown at compile time. When the body contains
 Ruby expressions, Hamli interpolates them before converting the whole
 body at render time. The result can contain raw HTML, so use trusted input.
 
+### Sass and SCSS filters
+
+Add `tilt` and a Sass compiler supported by Tilt to your Gemfile. The
+compatibility tests use `tilt` 2.10.0 and `sass` 3.7.4. Other compilers
+such as `sass-embedded` can format CSS differently.
+
+```haml
+:sass
+  .card
+    padding: 2px
+:scss
+  .card { color: #{color}; }
+```
+
+Each filter produces a `<style>` element. Hamli converts static stylesheets
+when compiling the template. With Ruby interpolation, Hamli evaluates the
+expressions without HTML escaping and converts the result on each render.
+Use trusted values. Parsing and templates without these filters do not
+load a Sass compiler.
+
 ## Traversal
 
 - `each_child` visits direct children. `children` returns them as an array.

@@ -20,6 +20,10 @@ module Hamli
         @generator.append_code(node.slice.lines.drop(1).join, line: node.location.start_line + 1)
       when 'cdata', 'css', 'plain', 'javascript', 'escaped', 'preserve'
         filter_content(node)
+      when 'sass', 'scss'
+        @generator.append_static("<style>\n")
+        compile_with_tilt(node, 'a Sass compiler (sass-embedded, sassc or sass)')
+        @generator.append_static("</style>\n")
       else unsupported(node)
       end
     end
@@ -27,6 +31,7 @@ module Hamli
     def self.render_with_tilt(name, dependency, text)
       template = tilt_template(name, dependency)
       return render_coffee(template, text) if name == 'coffee'
+      return template.new(cache: false) { text }.render.gsub(/^/, '  ') if %w[sass scss].include?(name)
 
       template.new { text }.render
     end

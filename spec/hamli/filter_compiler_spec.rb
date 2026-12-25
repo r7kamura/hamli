@@ -38,4 +38,37 @@ RSpec.describe Hamli::FilterCompiler do
 
     expect { Hamli.compile(':markdown') }.to raise_error(LoadError, /tilt and redcarpet/)
   end
+
+  it 'compiles nested Sass to static CSS' do
+    source = ":sass\n  .card\n    a\n      padding: 1px + 2px"
+
+    expect(Hamli.compile(source)).not_to include('render_with_tilt')
+    expect(Hamli::Template.new { source }.render).to eq("<style>\n  .card a {\n    padding: 3px; }\n</style>\n")
+  end
+
+  it 'renders unescaped Ruby expressions in indented Sass' do
+    source = ":sass\n  .card\n    content: \"\#{value}\""
+
+    expect(Hamli::Template.new { source }.render(Object.new, value: '<&>'))
+      .to eq("<style>\n  .card {\n    content: \"<&>\"; }\n</style>\n")
+  end
+
+  it 'keeps style and sibling newlines around nested SCSS' do
+    source = "%head\r\n  :scss\r\n    $size: 3px;\r\n    a { padding: $size; }\r\n%p next"
+
+    expect(Hamli::Template.new { source }.render).to eq("<head>\n<style>\n  a {\n    padding: 3px; }\n</style>\n</head>\n<p>next</p>\n")
+  end
+
+  it 'evaluates SCSS expressions on every render' do
+    template = Hamli::Template.new { ":scss\n  .\#{name} { padding: \#{size}px; }" }
+
+    expect(template.render(Object.new, name: 'a', size: 1)).to eq("<style>\n  .a {\n    padding: 1px; }\n</style>\n")
+    expect(template.render(Object.new, name: 'b', size: 2)).to eq("<style>\n  .b {\n    padding: 2px; }\n</style>\n")
+  end
+
+  it 'names the optional dependencies when Tilt cannot load Sass' do
+    allow(Tilt).to receive(:[]).with('t.sass').and_raise(LoadError)
+
+    expect { Hamli.compile(':sass') }.to raise_error(LoadError, /tilt.*sass-embedded.*:sass/)
+  end
 end

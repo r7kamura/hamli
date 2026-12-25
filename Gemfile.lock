@@ -34,6 +34,7 @@ GEM
     erb (6.1.0)
     execjs (2.10.2)
       json (>= 2)
+    ffi (1.17.4-x86_64-linux-gnu)
     haml (7.5.2)
       prism (>= 1.1.0)
       temple (>= 0.8.2)
@@ -56,6 +57,9 @@ GEM
     racc (1.8.1)
     rainbow (3.1.1)
     rake (13.4.2)
+    rb-fsevent (0.11.2)
+    rb-inotify (0.11.1)
+      ffi (~> 1.0)
     redcarpet (3.6.1)
     regexp_parser (2.12.0)
     rspec (3.10.0)
@@ -89,6 +93,11 @@ GEM
       lint_roller (~> 1.1)
       rubocop (~> 1.81)
     ruby-progressbar (1.13.0)
+    sass (3.7.4)
+      sass-listen (~> 4.0.0)
+    sass-listen (4.0.0)
+      rb-fsevent (~> 0.9, >= 0.9.4)
+      rb-inotify (~> 0.9, >= 0.9.7)
     securerandom (0.4.1)
     temple (0.10.7)
     thor (1.5.0)
@@ -114,6 +123,7 @@ DEPENDENCIES
   rspec (~> 3.0)
   rubocop
   rubocop-rspec
+  sass
   tilt
 
 BUNDLED WITH
