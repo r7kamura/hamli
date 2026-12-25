@@ -10,6 +10,36 @@ RSpec.describe Hamli::RailsTemplate do
     ActionView::Base.with_empty_template_cache.empty.render(inline: source, type:)
   end
 
+  context 'with escaped values' do
+    let(:source) do
+      <<~'HAML'
+        - values.each do |value|
+          %p= value.call
+          %p a#{value.call}b
+        - content_for :side do
+          - values.reverse_each do |value|
+            %b= value.call
+      HAML
+    end
+
+    def render_values(type)
+      calls = []
+      values = [nil, 'plain', '<b>&</b>'.html_safe, %q(<&"'), 1].map { |value| -> { value.tap { calls << value } } }
+      view = ActionView::Base.with_empty_template_cache.empty
+      body = view.render(inline: source, type:, locals: { values: })
+      side = view.content_for(:side)
+      [body, body.html_safe?, side, side.html_safe?, calls]
+    end
+
+    it 'keeps output, HTML safety and evaluation order like Haml' do
+      expect(render_values(:hamli)).to eq(render_values(:haml))
+    end
+
+    it 'evaluates each expression once' do
+      expect(render_values(:hamli).last.size).to eq(15)
+    end
+  end
+
   context 'with nested captures' do
     let(:view) do
       ActionView::Base.with_empty_template_cache.empty

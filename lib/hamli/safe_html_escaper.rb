@@ -1,0 +1,10 @@
+# frozen_string_literal: true
+
+module Hamli
+  module SafeHtmlEscaper
+    def self.call(value)
+      text = value.to_s
+      text.html_safe? ? text : ::ERB::Escape.html_escape(text)
+    end
+  end
+end

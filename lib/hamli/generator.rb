@@ -36,7 +36,9 @@ module Hamli
     end
 
     def escape_expression(code)
-      @escape_all ? "::ERB::Escape.html_escape(#{code}.to_s)" : "::ERB::Util.html_escape(#{code})"
+      return "::ERB::Escape.html_escape(#{code}.to_s)" if @escape_all
+
+      @output_mode == :rails ? "::Hamli::SafeHtmlEscaper.call(#{code})" : "::ERB::Util.html_escape(#{code})"
     end
 
     def append_attributes(expression, node)
