@@ -40,6 +40,33 @@ RSpec.describe Hamli::Engine do
     expect(render(source)).to eq("<div>\n<script>\n  if (ok) {\n    run();\n  }\n</script>\n</div>\n")
   end
 
+  it 'renders a multiline JavaScript interpolation' do
+    source = ":javascript\n  x = \#{[1,\n    2].size};\n"
+
+    expect(render(source)).to eq("<script>\n  x = 2;\n</script>\n")
+  end
+
+  it 'keeps indentation and blank lines around multiline interpolations with CRLF' do
+    source = ":javascript\r\n  if (ok) {\r\n    log(\"名前\", \#{[1,\r\n      2].size}, \#{3});\r\n\r\n  }"
+
+    expect(render(source)).to eq("<script>\n  if (ok) {\n    log(\"名前\", 2, 3);\n  \n  }\n</script>\n")
+  end
+
+  it 'escapes both literals and multiline expressions in an escaped filter' do
+    source = ":escaped\n  <\#{[1,\n    2].join('&')}>"
+
+    expect(render(source)).to eq("&lt;1&amp;2&gt;\n")
+  end
+
+  it 'interpolates only the unescaped occurrence of the same expression' do
+    source = <<~'HAML'
+      :plain
+        \#{1} #{1}
+    HAML
+
+    expect(render(source)).to eq("\#{1} 1\n\n")
+  end
+
   it 'renders nested tags and escapes output' do
     source = "%ul\n  - items.each do |item|\n    %li.row{title: item}= item"
 

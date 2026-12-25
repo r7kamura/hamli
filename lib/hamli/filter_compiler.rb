@@ -133,27 +133,37 @@ module Hamli
       indentation = filter_indentation(node, lines)
       opening, padding, closing = filter_wrapper(node.name)
       @generator.append_static(opening)
-      expressions = node.body.group_by { |part| part.location.start_line }
       lines << '' if lines.empty? && (node.name == 'plain' || !opening.empty?)
-      lines.each_with_index do |line, index|
+      parts = node.body.reverse
+      line = node.location.start_line + 1
+      while line <= node.location.start_line + lines.size
         @generator.append_static(padding)
-        parts = expressions.fetch(node.location.start_line + index + 1, [])
-        filter_line(node, line[indentation..].to_s.chomp, parts)
+        line = filter_line(node, line, indentation, parts) + 1
       end
       @generator.append_static(closing)
       @generator.append_static("\n") if node.name == 'preserve' || (node.name == 'plain' && !node.body.empty?)
     end
 
-    def filter_line(node, text, parts)
-      escaped = node.name == 'escaped'
-      parts.each do |part|
-        prefix, separator, text = text.partition(part.slice)
-        unsupported(node) if separator.empty? || !part.is_a?(InterpolationNode)
-        @generator.append_static(escaped ? ERB::Util.html_escape(prefix) : prefix)
-        @generator.append_expression(part.content_location.slice, escape: escaped, line: part.location.start_line)
+    def filter_line(node, line, indentation, parts)
+      source = node.location.source
+      offset = source.line_starts[line - 1] || node.location.end_byte_offset
+      while parts.last && parts.last.location.start_line == line
+        part = parts.pop
+        append_literal(node, source.text.byteslice(offset...part.location.start_byte_offset), indentation)
+        @generator.append_expression(part.content_location.slice, escape: node.name == 'escaped', line:)
+        offset = part.location.end_byte_offset
+        line = part.location.end_line
+        indentation = 0
       end
-      @generator.append_static(escaped ? ERB::Util.html_escape(text) : text)
+      last = [source.line_starts[line], node.location.end_byte_offset].compact.min
+      append_literal(node, source.text.byteslice(offset...last).chomp, indentation)
       @generator.append_static(node.name == 'preserve' ? '&#x000A;' : "\n")
+      line
+    end
+
+    def append_literal(node, text, indentation)
+      text = text[indentation..].to_s.gsub('\#{', '#{')
+      @generator.append_static(node.name == 'escaped' ? ERB::Util.html_escape(text) : text)
     end
 
     def unsupported(node)
