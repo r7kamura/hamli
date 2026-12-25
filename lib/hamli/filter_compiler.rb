@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'unsupported_feature_error'
+
 module Hamli
   class FilterCompiler
     def initialize(generator, format)
@@ -175,7 +177,7 @@ module Hamli
     end
 
     def unsupported(node)
-      raise NotImplementedError, "Line #{node.location.start_line}: unsupported filter #{node.name}"
+      raise UnsupportedFeatureError.new(node.location, "unsupported filter #{node.name}")
     end
   end
 end

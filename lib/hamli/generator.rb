@@ -35,6 +35,13 @@ module Hamli
       @use_html_safe == false ? "::ERB::Escape.html_escape(#{code}.to_s)" : "::ERB::Util.html_escape(#{code})"
     end
 
+    def append_attributes(expression, node)
+      @template ||= node.location.source.text
+      @template_variable ||= template_variable
+      span = "::Hamli::Location.new(::Hamli::Source.new(#{@template_variable}), #{node.attributes.first.location.start_byte_offset}, #{node.attributes.last.location.end_byte_offset})"
+      append_dynamic("#{expression} { #{span} }", line: node.location.start_line)
+    end
+
     def append_dynamic(expression, line: @line)
       advance(expression, line)
       @source << @prefix << '(' << expression << ').to_s); '
@@ -50,10 +57,17 @@ module Hamli
       flush(final: true)
       @source << @buffer
       @source << "; ensure; #{@buffer} = _hamli_saved_buffer; end" if @save_buffer
+      @source.prepend("#{@template_variable} = #{@template.inspect}.freeze; ") if @template
       @source
     end
 
     private
+
+    def template_variable
+      name = '_hamli_template'
+      name = "_#{name}" while @template.include?(name) || @buffer.to_s.include?(name)
+      name
+    end
 
     def advance(code, line)
       flush

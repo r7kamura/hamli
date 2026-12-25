@@ -2,6 +2,7 @@
 
 require_relative 'attribute_renderer'
 require_relative 'literal'
+require_relative 'unsupported_feature_error'
 
 module Hamli
   class AttributeCompiler
@@ -36,7 +37,7 @@ module Hamli
     def each_instruction(&)
       if !@fields || @shorthand.keys.intersect?(@fields.keys + @constants.keys)
         groups = @shorthand.empty? ? @arguments : [@shorthand.inspect, *@arguments]
-        yield :dynamic, "#{renderer}.render(#{groups.join(', ')})"
+        yield :attributes, "#{renderer}.render(#{groups.join(', ')})"
         return
       end
 
@@ -73,7 +74,7 @@ module Hamli
 
     def emit_field(name, value)
       if AttributeRenderer.special?(name)
-        yield :dynamic, "#{renderer}.format_attribute(#{name.dump}, (#{value}))"
+        yield :attributes, "#{renderer}.format_attribute(#{name.dump}, (#{value}))"
         return
       end
 
@@ -108,7 +109,7 @@ module Hamli
         padding + source
       when HtmlAttributesNode
         "{#{node.attributes.map { |attribute| html_pair(attribute) }.join(', ')}}"
-      else raise NotImplementedError, node.class.name
+      else raise UnsupportedFeatureError.new(node.location, node.class.name)
       end
     end
 

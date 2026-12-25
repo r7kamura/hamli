@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'unsupported_feature_error'
+
 module Hamli
   class AttributeRenderer
     BOOLEAN = %w[
@@ -36,7 +38,7 @@ module Hamli
       { class: name, id: [name, identifier || 'new'] }
     end
 
-    def render(*groups)
+    def render(*groups, &)
       attributes = {}
       groups.each do |group|
         raise ArgumentError, 'Expected attributes, got nil' if group.nil?
@@ -46,7 +48,7 @@ module Hamli
           attributes[name] = merge(name, attributes[name], value)
         end
       end
-      attributes.sort.map { |name, value| format_attribute(name, value) }.join
+      attributes.sort.map { |name, value| format_attribute(name, value, &) }.join
     end
 
     def self.class_value(value)
@@ -76,29 +78,29 @@ module Hamli
       end
     end
 
-    def format_attribute(name, value)
+    def format_attribute(name, value, &)
       raise ArgumentError, 'Invalid attribute name' unless self.class.valid_name?(name)
 
       if self.class.special?(name)
-        return nested_attributes(name, value) if value.is_a?(Hash)
+        return nested_attributes(name, value, &) if value.is_a?(Hash)
         return '' if value.nil? || value == false
         return " #{name}" if value == true && !@xhtml
 
         value = name if value == true
       end
-      raise NotImplementedError, 'Nested attributes' if value.is_a?(Hash)
+      raise UnsupportedFeatureError.new(yield, 'Nested attributes') if value.is_a?(Hash)
 
       text = @escape ? ERB::Escape.html_escape(value.to_s) : value.to_s
       " #{name}=#{@quote}#{text}#{@quote}"
     end
 
-    def nested_attributes(name, attributes)
+    def nested_attributes(name, attributes, &)
       @parents ||= {}.compare_by_identity
       return '' if @parents.key?(attributes)
 
       @parents[attributes] = true
       result = attributes.sort_by { |key, _| key.to_s }.map do |key, value|
-        format_attribute("#{name}-#{key.to_s.tr('_', '-')}", value)
+        format_attribute("#{name}-#{key.to_s.tr('_', '-')}", value, &)
       end.join
       @parents.delete(attributes)
       result

@@ -373,4 +373,57 @@ RSpec.describe Hamli::Engine do
   it 'keeps source lines across a Ruby filter' do
     expect(render(":ruby\n  line = __LINE__\n= line\n= __LINE__")).to eq("2\n4\n")
   end
+
+  it 'reports invalid nesting once and keeps parsing siblings' do
+    source = "%p= 1\n  %b hi\n  %i bye\n%hr"
+    result = Hamli.parse(source)
+
+    expect(result.errors.size).to eq(1)
+    expect(result.errors.first.location.slice).to eq('1')
+    expect(result.document.body.last.name).to eq('hr')
+  end
+
+  it 'raises a template error for invalid nesting' do
+    expect { Hamli.compile("%p= 1\n  %b hi") }.to raise_error(Hamli::TemplateError, /Line 1: cannot nest/)
+  end
+
+  it 'rejects nesting even when a complete expression contains the word do' do
+    expect(Hamli.parse("= 'do'\n  child")).not_to be_success
+  end
+
+  it 'accepts an output block with parameters' do
+    expect(Hamli.parse("= helper do |item|\n  = item")).to be_success
+  end
+
+  it 'distinguishes an unknown filter from a syntax error' do
+    source = "%div\n  :custom\n    hi"
+
+    expect(Hamli.parse(source)).to be_success
+    expect(Hamli::UnsupportedFeatureError.superclass).to eq(StandardError)
+  end
+
+  it 'locates the unknown filter' do
+    source = "%div\n  :custom\n    hi"
+
+    expect { Hamli.compile(source) }.to raise_error(Hamli::UnsupportedFeatureError, 'Line 2: unsupported filter custom') do |error|
+      expect(error.line).to eq(2)
+      expect(error.location.start_character_column).to eq(2)
+    end
+  end
+
+  it 'locates unsupported output blocks' do
+    expect { Hamli.compile("%br\n~ helper do\n  child") }.to raise_error(Hamli::UnsupportedFeatureError) do |error|
+      expect(error.location.slice).to eq('helper do')
+      expect(error.line).to eq(2)
+    end
+  end
+
+  it 'locates unsupported attributes discovered during rendering' do
+    source = "%br\n%p{**attrs}"
+
+    expect { render(source, attrs: { title: { foo: 1 } }) }.to raise_error(Hamli::UnsupportedFeatureError) do |error|
+      expect(error.location.slice).to eq('{**attrs}')
+      expect(error.line).to eq(2)
+    end
+  end
 end

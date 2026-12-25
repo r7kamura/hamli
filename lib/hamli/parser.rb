@@ -143,6 +143,7 @@ module Hamli
 
       depth = @unit ? indent / @unit : 0
       if depth == @parents.length && @previous
+        diagnose_output_nesting(@previous) if @previous.is_a?(OutputNode)
         @parents << @previous
       elsif depth >= @parents.length
         return
@@ -150,6 +151,12 @@ module Hamli
         @parents.pop while @parents.length > depth + 1
       end
       @parents.last
+    end
+
+    def diagnose_output_nesting(node)
+      return unless ::Prism.parse_success?(node.ruby_source)
+
+      @errors << Diagnostic.new(node.location, 'cannot nest content under an output expression')
     end
 
     def parse_content(parent, start)

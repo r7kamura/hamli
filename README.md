@@ -67,6 +67,23 @@ This prototype supports a subset of Haml. Filters, error reporting and
 whitespace handling still differ from Haml. Review rendered output before
 switching templates.
 
+### Handling errors
+
+`Hamli.parse` reports invalid nesting under a complete output expression
+such as `%p= 1` in `result.errors`. An output block such as `= helper do`
+can still have children.
+
+When compiling or rendering, replace rescues for `NotImplementedError`
+with the appropriate exception:
+
+- `Hamli::TemplateError` reports the first parse diagnostic.
+- `Hamli::UnsupportedFeatureError` reports an unsupported feature such
+  as an unknown filter. It inherits directly from `StandardError`.
+- `LoadError` still indicates a missing filter dependency or runtime.
+
+Both Hamli exceptions expose `line` (one-based) and `location`. To handle
+both together, use `rescue Hamli::TemplateError, Hamli::UnsupportedFeatureError`.
+
 ### CoffeeScript
 
 Add `tilt` and `coffee-script` to your Gemfile and install a

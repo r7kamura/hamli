@@ -5,6 +5,7 @@ require_relative 'doctype_compiler'
 require_relative 'filter_compiler'
 require_relative 'generator'
 require_relative 'preserver'
+require_relative 'unsupported_feature_error'
 
 module Hamli
   class Compiler
@@ -99,6 +100,8 @@ module Hamli
       unless node.attributes.empty?
         AttributeCompiler.new(node.attributes, @options).each_instruction do |type, value|
           case type
+          when :attributes
+            @generator.append_attributes(value, node)
           when :static then literal(value)
           when :code then @generator.append_code(value, line: node.location.start_line)
           when :dynamic then @generator.append_dynamic(value, line: node.location.start_line)
@@ -252,7 +255,7 @@ module Hamli
     end
 
     def unsupported(node)
-      raise NotImplementedError, "Line #{node.location.start_line}: #{node.class} #{node.slice.inspect}"
+      raise UnsupportedFeatureError.new(node.location, "#{node.class} #{node.slice.inspect}")
     end
   end
 end
