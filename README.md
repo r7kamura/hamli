@@ -109,7 +109,19 @@ p Hamli.compile('%p= title').class
 ```
 
 The result is a `String` of Ruby code. To run cached Ruby in a separate
-process, require `hamli/compiler` first. The previous `hamli/engine` require path
+process, require `hamli/compiler` first. Requiring only `hamli` leaves
+`erb` unloaded. For example, given the cached output of `Hamli.compile('%p= title')`:
+
+```ruby
+require 'hamli/compiler'
+
+title = 'A & B'
+puts eval(File.read('cached.rb'), binding, 'cached.rb')
+```
+
+This prints `<p>A &amp; B</p>`.
+
+The previous `hamli/engine` require path
 still works, but the experimental `Hamli::Engine` class has been removed.
 Use `Hamli.compile(source, **options)` instead. Generated code can call internal
 attribute helpers, so regenerate cached Ruby when upgrading Hamli.
