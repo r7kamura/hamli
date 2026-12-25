@@ -148,6 +148,43 @@ RSpec.describe Hamli::Parser do
     expect(node.operator_location).to be_nil
   end
 
+  ['!', '!==', '&', '&==', '==', '\\'].each do |operator|
+    it "exposes the #{operator} operator of plain text at the start of a line" do
+      node = Hamli.parse("日本語\n#{operator} Hello").document.body.last
+
+      expect(node).to be_a(Hamli::TextNode)
+      expect(node.operator).to eq(operator)
+      expect(node.operator_location.start_character_offset).to eq(4)
+      expect(node.operator_location.end_character_column).to eq(operator.length)
+    end
+  end
+
+  ['!', '!==', '&', '&==', '=='].each do |operator|
+    it "exposes the #{operator} operator of plain text after a tag" do
+      node = Hamli.parse("%p#{operator} Hello").document.body.first.body.first
+
+      expect(node).to be_a(Hamli::TextNode)
+      expect(node.operator).to eq(operator)
+      expect(node.operator_location.start_character_column).to eq(2)
+      expect(node.slice).to eq('Hello')
+    end
+  end
+
+  it 'treats a backslash after a tag as text' do
+    node = Hamli.parse('%p\\= Hello').document.body.first.body.first
+
+    expect(node.operator).to be_nil
+    expect(node.slice).to eq('\\= Hello')
+  end
+
+  it 'leaves plain text without an operator' do
+    nodes = Hamli.parse("Hello\n%p Hello\n%p == Hello").document.each_descendant(type: Hamli::TextNode).to_a
+
+    expect(nodes.size).to eq(3)
+    expect(nodes.map(&:operator)).to all(be_nil)
+    expect(nodes.map(&:operator_location)).to all(be_nil)
+  end
+
   it 'reports only explicit whitespace controls' do
     nodes = Hamli.parse("%pre\n%p<\n%p>\n%p<>").document.body
 

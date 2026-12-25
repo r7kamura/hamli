@@ -280,7 +280,7 @@ module Hamli
         text = @source.text.byteslice(first...last)
       end
       span = location(first, last)
-      return TextNode.new(span, multiline:) unless text.include?('#{')
+      return TextNode.new(span, operator, multiline:) unless text.include?('#{')
 
       InterpolatedTextNode.new(span, interpolations(text, first).freeze, operator, multiline:)
     end

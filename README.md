@@ -233,9 +233,9 @@ p source[location.start_character_offset...location.end_character_offset]
 
 `node.slice` returns the original text covered by `node.location`.
 A tag covers its header. A script covers the Ruby after its marker.
-Script and interpolated text nodes expose the original marker through
+Script, text and interpolated text nodes expose the original marker through
 `operator` and its span through `operator_location`. Both are `nil` for
-interpolated text without a marker.
+text without a marker.
 
 - `DoctypeNode#type` and `FilterNode#name` return lowercase strings.
   Use `type_location` and `name_location` for the original spelling.
