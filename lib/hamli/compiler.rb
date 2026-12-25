@@ -18,7 +18,7 @@ module Hamli
     end
 
     def call(document)
-      @generator = Generator.new(**@options.slice(:rails, :buffer, :save_buffer))
+      @generator = Generator.new(**@options.slice(:buffer, :rails, :save_buffer, :use_html_safe))
       visit_body(document.body)
       @generator.finish
     end
@@ -201,8 +201,8 @@ module Hamli
       parts = node.parts.map do |part|
         case part
         when ::Prism::StringNode then ::ERB::Escape.html_escape(part.unescaped).inspect
-        when ::Prism::EmbeddedStatementsNode then "::ERB::Util.html_escape((#{part.statements&.slice}))"
-        when ::Prism::EmbeddedVariableNode then "::ERB::Util.html_escape(#{part.variable.slice})"
+        when ::Prism::EmbeddedStatementsNode then @generator.escape_expression("(#{part.statements&.slice})")
+        when ::Prism::EmbeddedVariableNode then @generator.escape_expression(part.variable.slice)
         else return false
         end
       end

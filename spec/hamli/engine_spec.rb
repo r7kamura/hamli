@@ -271,6 +271,12 @@ RSpec.describe Hamli::Engine do
     expect(scope.instance_variable_get(:@buffer)).to eq('original')
   end
 
+  it 'escapes interpolated safe HTML when use_html_safe is false' do
+    template = Hamli::Template.new(use_html_safe: false) { '%p hello #{name}' }
+
+    expect(template.render(Object.new, name: '<b>'.html_safe)).to eq("<p>hello &lt;b&gt;</p>\n")
+  end
+
   def render_rails(source, **locals)
     buffer = +''
     buffer.define_singleton_method(:safe_concat) { |value| self << value }

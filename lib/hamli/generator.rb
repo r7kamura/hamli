@@ -2,7 +2,8 @@
 
 module Hamli
   class Generator
-    def initialize(rails: false, buffer: nil, save_buffer: false)
+    def initialize(rails: false, buffer: nil, save_buffer: false, use_html_safe: true)
+      @use_html_safe = use_html_safe
       @buffer = buffer || (rails ? '@output_buffer' : '_buf')
       @save_buffer = save_buffer
       @prefix = rails ? "#{@buffer}.safe_concat(" : "#{@buffer} << ("
@@ -26,7 +27,11 @@ module Hamli
     def append_expression(source, escape:, preserve: false, line: @line)
       code = "(#{source}#{"\n" if source.include?('#')})"
       code = "::Hamli::Preserver.call(#{code})" if preserve
-      append_dynamic(escape ? "::ERB::Util.html_escape(#{code})" : code, line:)
+      append_dynamic(escape ? escape_expression(code) : code, line:)
+    end
+
+    def escape_expression(code)
+      @use_html_safe == false ? "::ERB::Escape.html_escape(#{code}.to_s)" : "::ERB::Util.html_escape(#{code})"
     end
 
     def append_dynamic(expression, line: @line)
