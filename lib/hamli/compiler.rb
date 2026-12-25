@@ -8,9 +8,24 @@ require 'prism'
 module Hamli
   class Compiler
     OUTPUT_OPERATORS = %w[!= !~ &= &~ = ~].freeze
+    SUPPORTED_OPTION_NAMES = %i[
+      attr_quote
+      autoclose
+      buffer
+      disable_capture
+      escape_attrs
+      escape_html
+      filename
+      format
+      rails
+      remove_whitespace
+      save_buffer
+      use_html_safe
+    ].freeze
     VOID_ELEMENTS = %w[area base br col embed hr img input link meta param source track wbr].freeze
 
     def initialize(options = {})
+      warn_ignored_options(options)
       @options = options
       @escape = options.fetch(:escape_html, true)
       @autoclose = options.fetch(:autoclose, VOID_ELEMENTS)
@@ -27,6 +42,13 @@ module Hamli
     end
 
     private
+
+    def warn_ignored_options(options)
+      ignored_option_names = options.keys - SUPPORTED_OPTION_NAMES
+      return if ignored_option_names.empty?
+
+      warn "Hamli: ignoring unknown or unsupported options: #{ignored_option_names.sort_by(&:to_s).map(&:inspect).join(', ')}"
+    end
 
     def normalize_source(source)
       bytes = source.b
