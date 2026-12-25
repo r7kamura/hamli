@@ -40,7 +40,7 @@ module Hamli
       opening, padding, closing = filter_wrapper(node.name)
       @generator.append_static(opening)
       expressions = node.body.group_by { |part| part.location.start_line }
-      lines << '' if lines.empty? && !opening.empty?
+      lines << '' if lines.empty? && (node.name == 'plain' || !opening.empty?)
       lines.each_with_index do |line, index|
         @generator.append_static(padding)
         parts = expressions.fetch(node.location.start_line + index + 1, [])

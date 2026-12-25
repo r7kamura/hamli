@@ -268,6 +268,22 @@ RSpec.describe Hamli::Engine do
     expect(template.render(Object.new, name: '<&')).to eq("<p><&</p>\n<p>&lt;&amp;</p>\n")
   end
 
+  it 'renders an empty plain filter as a newline' do
+    expect(render(':plain')).to eq("\n")
+  end
+
+  it 'keeps the newline before a multiline expression after an empty plain filter' do
+    expect(render(<<~HAML)).to eq("\nBar\n")
+      :plain
+      = { :a => "Bar",      |
+          :b => "Baz" }[:a] |
+    HAML
+  end
+
+  it 'keeps a blank line between preformatted lines around an empty plain filter' do
+    expect(render("%pre\n  Foo\n  :plain\n  Bar")).to eq("<pre>Foo\n\nBar</pre>\n")
+  end
+
   it 'keeps source lines across a Ruby filter' do
     expect(render(":ruby\n  line = __LINE__\n= line\n= __LINE__")).to eq("2\n4\n")
   end
