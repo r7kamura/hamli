@@ -141,16 +141,16 @@ module Hamli
 
     def control(node, following, trim_after)
       @generator.append_code(node.ruby_source, line: node.location.start_line)
-      visit_body(node.body, case_statement: node.ruby_source.match?(/(?:\A|=\s*)case\b/))
+      visit_body(node.body, case_statement: node.case_statement?)
       @generator.trim if trim_after || (@compact && !node.body.empty? && (!following || continuation?(following)))
       return if continuation?(following)
-      return if node.body.empty? && !continuation?(node)
+      return if node.body.empty? && !node.continuation?
 
       @generator.append_code('end')
     end
 
     def continuation?(node)
-      node.is_a?(ControlNode) && node.ruby_source.match?(/\A(?:else|elsif|when|rescue|ensure|in)\b/)
+      node.is_a?(ControlNode) && node.continuation?
     end
 
     def output_block(node)

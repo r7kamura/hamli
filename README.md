@@ -255,6 +255,23 @@ interpolated text without a marker.
   `ruby_source` joins continuation lines. Use the original locations when
   editing because offsets in joined Ruby may differ.
 
+## Control flow
+
+For a silent Ruby line (`-`), `ControlNode#continuation?` checks whether
+the first Ruby token is `else`, `elsif`, `ensure`, `in`, `rescue` or `when`.
+An isolated `else` also returns true. A modifier such as `x rescue nil`
+returns false.
+
+`ControlNode#case_statement?` checks whether the first `case` keyword
+starts the line or immediately follows an assignment operator, as in
+`x[0] = case value`. Both predicates use the joined `ruby_source` and
+ignore keywords in literal text and comments.
+
+These checks classify individual lines. They do not validate branch order
+or determine where to insert `end`. Walk each parent's `body` in source
+order to handle sibling and nested branches. Comments retain their
+original positions in the tree.
+
 ## Attributes and embedded Ruby
 
 ```ruby
