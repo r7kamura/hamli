@@ -56,6 +56,7 @@ RSpec.describe Hamli::RailsHelpers do
         'render_hamli' => attempt { view.render(inline: source, type: :hamli) },
         'direct' => {
           'capture_haml_argument' => attempt { view.capture_haml('D') { |value| value } },
+          'capture_keyword_argument' => attempt { view.capture(key: 'v') { |key:| key } },
           'capture_haml_keyword_argument' => attempt { view.capture_haml(key: 'v') { |key:| key } },
           'find_and_preserve_uppercase_tag' => attempt { view.find_and_preserve("<PRE>a\nb</PRE>") },
           'find_and_preserve_custom_tag' => attempt { view.find_and_preserve("<i>a\nb</i>", ['i']) }
@@ -78,7 +79,7 @@ RSpec.describe Hamli::RailsHelpers do
     expect(result['owners'].values.uniq).to eq(['Hamli::RailsHelpers'])
     expect(result['handlers']['hamli']).to eq('Hamli::RailsTemplate')
     expect(result['handlers']['haml']).not_to eq('Haml::RailsTemplate')
-    expect(result['direct']['capture_haml_keyword_argument']).to eq('v')
+    expect(result['direct']['capture_haml_keyword_argument']).to eq(result['direct']['capture_keyword_argument'])
   end
 
   def expect_haml_helpers_to_take_precedence(integrations)
