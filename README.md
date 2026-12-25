@@ -14,6 +14,24 @@ line to your Gemfile and run `bundle install` in a separate project.
 gem 'hamli', github: 'r7kamura/hamli', branch: 'experimental-parser'
 ```
 
+## Public API for analysis tools
+
+Use the following interfaces on this branch. The upcoming API may still
+change before release.
+
+- Require `hamli` and call `Hamli.parse(source)`. Read `success?`, `document`
+  and `errors` on the returned `Hamli::ParseResult`.
+- Start at the `Hamli::Document`. Use [traversal](#traversal) and concrete
+  node types such as `Hamli::TagNode` and `Hamli::OutputNode` to read
+  template data.
+- Read `message` and `location` on each `Hamli::Diagnostic` in `errors`.
+  Nodes and diagnostics both expose a [`Hamli::Location`](#source-locations).
+
+Treat node constructors and the inheritance hierarchy as internal. For
+example, use `each_child` to walk a tree without testing for
+`Hamli::ContainerNode`. Leave parser construction (`Hamli::Parser.new`)
+and code generation (`Hamli::Compiler` and `Hamli::Generator`) to Hamli.
+
 ## Parsing a template
 
 ```ruby
@@ -42,23 +60,47 @@ end
 `Hamli.parse` returns a `Hamli::ParseResult`. Its `document` is a `Hamli::Document`,
 even when errors leave the tree incomplete. Check `success?` before applying
 edits. Nodes, locations, diagnostics and their collections are frozen.
-The source keeps a frozen copy of the text and builds its line index on
-the first line or column lookup.
+The source keeps a frozen copy of the text.
 The parser does not validate all Haml and Ruby syntax.
+
+### Parse diagnostics
+
+Parsing returns diagnostics without raising a template exception. A linter
+can report each diagnostic or raise its own exception. To convert the first
+diagnostic to Hamli's template exception without loading the compiler,
+require `hamli/template_error` explicitly.
+
+```ruby
+require 'hamli'
+require 'hamli/template_error'
+
+result = Hamli.parse('=')
+begin
+  raise Hamli::TemplateError, result.errors.first unless result.success?
+rescue Hamli::TemplateError => error
+  puts error.message
+end
+```
+
+This prints `Line 1: expected Ruby expression`.
 
 ## Experimental compiler
 
 To generate Ruby from trusted templates, add `erb` (>= 4.0) to your Gemfile.
+Require `hamli/engine` to load `Hamli.compile` and both compiler exceptions.
 Parsing alone does not require `erb`.
 
 ```ruby
 require 'hamli/engine'
 
-ruby = Hamli.compile('%p= title')
+p Hamli.compile('%p= title').class
 ```
 
-Keep the engine loaded when executing the generated Ruby. It can call
-Hamli's attribute helpers. For Tilt, install `tilt` and require
+The result is a `String` of Ruby code. Keep the engine loaded when executing
+it. Generated code can call internal attribute helpers, so regenerate cached
+Ruby when upgrading Hamli.
+
+For Tilt, install `tilt` and require
 `hamli/tilt`. In a Rails application, require `hamli/rails` to register
 the Action View handler. Both integrations use the `.hamli` extension
 and leave existing `.haml` handlers in place.
@@ -74,7 +116,7 @@ such as `%p= 1` in `result.errors`. An output block such as `= helper do`
 can still have children.
 
 When compiling or rendering, replace rescues for `NotImplementedError`
-with the appropriate exception:
+with the appropriate exception.
 
 - `Hamli::TemplateError` reports the first parse diagnostic.
 - `Hamli::UnsupportedFeatureError` reports an unsupported feature such
@@ -82,7 +124,17 @@ with the appropriate exception:
 - `LoadError` still indicates a missing filter dependency or runtime.
 
 Both Hamli exceptions expose `line` (one-based) and `location`. To handle
-both together, use `rescue Hamli::TemplateError, Hamli::UnsupportedFeatureError`.
+both together and report the line of each failure, use this pattern.
+
+```ruby
+require 'hamli/engine'
+
+['=', ":unknown\n  text"].each do |source|
+  Hamli.compile(source)
+rescue Hamli::TemplateError, Hamli::UnsupportedFeatureError => error
+  p [error.class, error.line]
+end
+```
 
 ### CoffeeScript
 
@@ -165,6 +217,18 @@ load a Sass compiler.
   to visit only the content nested inside a tag.
 
 ## Source locations
+
+For example, the tag after `猫\n` starts at byte 4 and character 2 in UTF-8.
+Both ranges below select `"%p"`.
+
+```ruby
+require 'hamli'
+
+source = "猫\n%p Hello"
+location = Hamli.parse(source).document.each_descendant(type: Hamli::TagNode).first.location
+p source.byteslice(location.start_byte_offset...location.end_byte_offset)
+p source[location.start_character_offset...location.end_character_offset]
+```
 
 `node.slice` returns the original text covered by `node.location`.
 A tag covers its header. A script covers the Ruby after its marker.
