@@ -11,4 +11,8 @@ module Hamli
   end
 end
 
+ActiveSupport.on_load(:action_view) do
+  include Hamli::RailsHelpers
+end
+
 ActionView::Template.register_template_handler(:hamli, Hamli::RailsTemplate.new)

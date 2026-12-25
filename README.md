@@ -103,7 +103,9 @@ attribute helpers, so regenerate cached Ruby when upgrading Hamli.
 
 For Tilt, install `tilt` and require
 `hamli/tilt`. In a Rails application, require `hamli/rails` to register
-the Action View handler. Both integrations use the `.hamli` extension
+the Action View handler and make `capture_haml`, `find_and_preserve`,
+`precede`, `preserve`, `succeed`, and `surround` available in views.
+Both integrations use the `.hamli` extension
 and leave existing `.haml` handlers in place.
 
 This prototype supports a subset of Haml. Filters, error reporting and
