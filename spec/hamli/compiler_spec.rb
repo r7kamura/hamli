@@ -3,7 +3,7 @@
 require 'active_support/core_ext/string/output_safety'
 require 'hamli/tilt'
 
-RSpec.describe Hamli::Engine do
+RSpec.describe Hamli::Compiler do
   def render(source, **locals)
     Hamli::Template.new { source }.render(Object.new, locals)
   end
@@ -104,12 +104,12 @@ RSpec.describe Hamli::Engine do
 
   it 'keeps multiline Haml comments in the tree when compiling adjacent branches' do
     source = "- if ok\n  yes\n-# note\n  hidden\n-# more\n- else\n  no"
-    document = Hamli.parse(source).document
+    result = Hamli.parse(source)
+    allow(Hamli).to receive(:parse).with(source).and_return(result)
 
-    Hamli::Compiler.new.call(document)
+    Hamli.compile(source)
 
-    expect(document.body[1]).to be_a(Hamli::HamlCommentNode)
-    expect(document.body[1].location).to have_attributes(slice: "-# note\n  hidden", start_line: 3, end_line: 4)
+    expect(result.document.body[1]).to be_a(Hamli::HamlCommentNode).and have_attributes(location: have_attributes(slice: "-# note\n  hidden", start_line: 3, end_line: 4))
   end
 
   it 'skips consecutive and multiline Haml comments between branches' do

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'action_view'
-require_relative 'engine'
+require 'hamli'
 
 module Hamli
   class RailsTemplate

@@ -68,11 +68,10 @@ The parser does not validate all Haml and Ruby syntax.
 Parsing returns diagnostics without raising a template exception. A linter
 can report each diagnostic or raise its own exception. To convert the first
 diagnostic to Hamli's template exception without loading the compiler,
-require `hamli/template_error` explicitly.
+use `Hamli::TemplateError`.
 
 ```ruby
 require 'hamli'
-require 'hamli/template_error'
 
 result = Hamli.parse('=')
 begin
@@ -87,18 +86,20 @@ This prints `Line 1: expected Ruby expression`.
 ## Experimental compiler
 
 To generate Ruby from trusted templates, add `erb` (>= 4.0) to your Gemfile.
-Require `hamli/engine` to load `Hamli.compile` and both compiler exceptions.
-Parsing alone does not require `erb`.
+Require `hamli` for both parsing and compilation. Hamli loads the compiler
+and `erb` on the first call to `Hamli.compile`.
 
 ```ruby
-require 'hamli/engine'
+require 'hamli'
 
 p Hamli.compile('%p= title').class
 ```
 
-The result is a `String` of Ruby code. Keep the engine loaded when executing
-it. Generated code can call internal attribute helpers, so regenerate cached
-Ruby when upgrading Hamli.
+The result is a `String` of Ruby code. To run cached Ruby in a separate
+process, require `hamli/compiler` first. The previous `hamli/engine` require path
+still works, but the experimental `Hamli::Engine` class has been removed.
+Use `Hamli.compile(source, **options)` instead. Generated code can call internal
+attribute helpers, so regenerate cached Ruby when upgrading Hamli.
 
 For Tilt, install `tilt` and require
 `hamli/tilt`. In a Rails application, require `hamli/rails` to register
@@ -127,7 +128,7 @@ Both Hamli exceptions expose `line` (one-based) and `location`. To handle
 both together and report the line of each failure, use this pattern.
 
 ```ruby
-require 'hamli/engine'
+require 'hamli'
 
 ['=', ":unknown\n  text"].each do |source|
   Hamli.compile(source)

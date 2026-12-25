@@ -1,11 +1,15 @@
 # frozen_string_literal: true
 
+require 'hamli'
+require 'erb'
+require 'erb/escape'
 require_relative 'attribute_compiler'
 require_relative 'doctype_compiler'
 require_relative 'filter_compiler'
 require_relative 'generator'
 require_relative 'interpolations'
 require_relative 'preserver'
+require_relative 'template_error'
 require_relative 'unsupported_feature_error'
 
 module Hamli
@@ -20,13 +24,27 @@ module Hamli
       @remove_whitespace = options[:remove_whitespace]
     end
 
-    def call(document)
+    def call(source)
+      raise ::ArgumentError, 'Expected template source' unless source.is_a?(::String)
+
+      result = Hamli.parse(normalize_source(source))
+      raise TemplateError, result.errors.first unless result.success?
+
+      compile_document(result.document)
+    end
+
+    private
+
+    def normalize_source(source)
+      source = source.dup.force_encoding(::Encoding::UTF_8) if source.encoding == ::Encoding::BINARY
+      source.encoding == ::Encoding::UTF_8 ? source.delete_prefix("\uFEFF") : source
+    end
+
+    def compile_document(document)
       @generator = Generator.new(@options)
       visit_body(document.body, compact: false)
       @generator.finish
     end
-
-    private
 
     def visit_body(nodes, compact:, case_statement: false, trim_end: false, before_branch: false)
       nodes = nodes_for_compilation(nodes, before_branch:, trim_end:)

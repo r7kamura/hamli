@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'tilt'
-require_relative 'engine'
+require 'hamli'
 
 module Hamli
   class Template < ::Tilt::Template
