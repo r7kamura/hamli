@@ -29,6 +29,11 @@ require_relative 'text_node'
 
 module Hamli
   class Parser
+    BRACE_DEPTH = {
+      BRACE_LEFT: 1, BRACE_LEFT_ARGUMENT: 1, BRACE_LEFT_HASH: 1, BRACE_RIGHT: -1,
+      EMBEXPR_BEGIN: 1, EMBEXPR_END: -1, LAMBDA_BEGIN: 1
+    }.freeze
+    BRACKET_DEPTH = { BRACKET_LEFT: 1, BRACKET_LEFT_ARRAY: 1, BRACKET_RIGHT: -1 }.freeze
     INTERPOLATING_FILTERS = %w[cdata coffee coffeescript css escaped javascript less markdown plain preserve sass scss].freeze
 
     def call(text)
@@ -358,16 +363,16 @@ module Hamli
     # Haml accepts arguments such as { defaults, title: title }. Lex them
     # as a call, counting the original opening brace separately.
     def closing_brace_end(fragment)
-      depth = 1
-      Prism.lex(fragment.sub('{', 'a(')).value.each do |token,|
-        case token.type
-        when :BRACE_LEFT, :BRACE_LEFT_HASH, :BRACE_LEFT_ARGUMENT, :LAMBDA_BEGIN, :EMBEXPR_BEGIN
-          depth += 1
-        when :BRACE_RIGHT, :EMBEXPR_END
-          depth -= 1
-          # The synthetic prefix is one byte longer than the original.
-          return token.location.end_offset - 1 if depth.zero?
-        end
+      closing_delimiter_end(fragment.sub('{', 'a('), BRACE_DEPTH, 1)&.pred
+    end
+
+    def closing_delimiter_end(fragment, changes, depth)
+      ::Prism.lex(fragment).value.each do |token,|
+        change = changes[token.type]
+        next unless change
+
+        depth += change
+        return token.location.end_offset if depth.zero?
       end
       nil
     end
@@ -473,24 +478,10 @@ module Hamli
       nil
     end
 
-    def closing_bracket_end(fragment)
-      depth = 0
-      ::Prism.lex(fragment).value.each do |token,|
-        case token.type
-        when :BRACKET_LEFT, :BRACKET_LEFT_ARRAY
-          depth += 1
-        when :BRACKET_RIGHT
-          depth -= 1
-          return token.location.end_offset if depth.zero?
-        end
-      end
-      nil
-    end
-
     def parse_object_reference
       start = @scanner.pos
       fragment = @scanner.check(/[^\r\n]*/)
-      length = closing_bracket_end(fragment)
+      length = closing_delimiter_end(fragment, BRACKET_DEPTH, 0)
       return Diagnostic.new(location(start, start + 1), 'unclosed object reference') unless length
       return Diagnostic.new(location(start, start + length), 'invalid object reference') unless ::Prism.parse_success?(fragment.byteslice(0, length))
 

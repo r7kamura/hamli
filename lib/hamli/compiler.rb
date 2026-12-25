@@ -4,6 +4,7 @@ require_relative 'attribute_compiler'
 require_relative 'doctype_compiler'
 require_relative 'filter_compiler'
 require_relative 'generator'
+require_relative 'interpolations'
 require_relative 'preserver'
 require_relative 'unsupported_feature_error'
 
@@ -283,14 +284,12 @@ module Hamli
 
     def interpolate(node, inline: false)
       source = node.location.source.text
-      offset = node.location.start_byte_offset
       escape = escape_output?(node.operator.to_s)
-      node.body.each do |part|
-        text_content(source.byteslice(offset...part.location.start_byte_offset), node.multiline, inline:, final: false)
+      offset = Interpolations.each(node.body, node.location.start_byte_offset) do |first, last, part|
+        text_content(source.byteslice(first...last), node.multiline, inline:, final: false)
         expression = part.content_location.slice
         expression = expression.gsub(PIPE_CONTINUATION, '') if node.multiline
         append_interpolation(expression, escape, part.location.start_line)
-        offset = part.location.end_byte_offset
       end
       text_content(source.byteslice(offset...node.location.end_byte_offset), node.multiline, inline:)
     end

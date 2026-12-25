@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative 'interpolations'
 require_relative 'unsupported_feature_error'
 
 module Hamli
@@ -99,12 +100,10 @@ module Hamli
     end
 
     def filter_expression(node)
-      offset = node.location.source.line_starts.fetch(node.location.start_line)
       fragments = []
-      node.body.each do |part|
-        fragments << filter_literal(node, offset, part.location.start_byte_offset)
+      offset = Interpolations.each(node.body, node.location.source.line_starts.fetch(node.location.start_line)) do |first, last, part|
+        fragments << filter_literal(node, first, last)
         fragments << "(#{normalize_newlines(part.content_location.slice)}).to_s"
-        offset = part.location.end_byte_offset
       end
       fragments << filter_literal(node, offset, node.location.end_byte_offset)
       "[#{fragments.join(', ')}].join"

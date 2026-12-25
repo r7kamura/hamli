@@ -89,6 +89,31 @@ RSpec.describe Hamli::Parser do
     expect(error.location.start_character_column).to eq(2)
   end
 
+  it 'keeps nested object references and attribute hashes separate' do
+    result = Hamli.parse('%p[items[0]]{data: {a: "}"}} 日本語')
+    expect(result.errors).to be_empty
+    expect(result.document.each_descendant(type: Hamli::ObjectReferenceNode).map(&:slice)).to eq(['[items[0]]'])
+    expect(result.document.each_descendant(type: Hamli::HashAttributesNode).map(&:slice)).to eq(['{data: {a: "}"}}'])
+  end
+
+  it 'skips escaped interpolation and locates a nested block after CRLF' do
+    source = "%div\r\n日本語\\\#{skip}\#{items.map { |x| x }}後"
+    expressions = Hamli.parse(source).document.each_descendant(type: Hamli::InterpolationNode).to_a
+    expect(expressions.map(&:slice)).to eq(['#{items.map { |x| x }}'])
+    expect(expressions.first.location.start_byte_offset).to eq(source.byteindex('#{items'))
+    expect(expressions.first.location.start_character_offset).to eq(source.index('#{items'))
+  end
+
+  {
+    '%p[items[0]' => 'unclosed object reference',
+    '%p{data: {a: 1}' => 'unclosed attribute hash',
+    '日本語#{items.map { |x| x }' => 'unclosed interpolation'
+  }.each do |source, message|
+    it "reports #{message} after a closed inner delimiter" do
+      expect(Hamli.parse(source).errors.map(&:message)).to eq([message])
+    end
+  end
+
   it 'keeps the inner braces of an interpolated hash after multibyte text' do
     source = '日本語 #{{a: 1}}'
     expression = Hamli.parse(source).document.each_descendant(type: Hamli::InterpolationNode).first
