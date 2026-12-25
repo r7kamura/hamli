@@ -31,6 +31,14 @@ RSpec.describe Hamli::FilterCompiler do
   end
 
   [
+    ":plain\n  x\n\ny",
+    ":plain\n  \#{1}\ny",
+    ":plain\n  \#{1}\n\ny",
+    ":plain\n  \#{1}\n\n\ny",
+    ":plain\n  \#{1}\n\n",
+    ":plain\r\n  \#{1}\r\n\r\ny",
+    "%pre\n  :plain\n    \#{1}\n\n%p y",
+    "%textarea\n  :plain\n    \#{1}\n\n%p y",
     ':erb',
     "- foo = 'bar'\n:erb\n  <%= foo %>",
     ":erb\n  <% if true %>\n  ok\n  <% else %>\n  ng\n  <% end %>",

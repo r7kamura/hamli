@@ -150,7 +150,17 @@ module Hamli
         line = filter_line(node, line, indentation, parts) + 1
       end
       @generator.append_static(closing)
-      @generator.append_static("\n") if node.name == 'preserve' || (node.name == 'plain' && !node.body.empty?)
+      @generator.append_static("\n") if node.name == 'preserve'
+      @generator.append_static(plain_newlines(node)) if node.name == 'plain' && !node.body.empty?
+    end
+
+    def plain_newlines(node)
+      text = node.location.source.text
+      offset = node.location.end_byte_offset
+      following = text.byteindex(/\S/, offset)
+      return "\n" unless following
+
+      normalize_newlines(text.byteslice(offset...following)).delete(" \t")
     end
 
     def filter_line(node, line, indentation, parts)
