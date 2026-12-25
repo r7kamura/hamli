@@ -110,6 +110,26 @@ This prototype supports a subset of Haml. Filters, error reporting and
 whitespace handling still differ from Haml. Review rendered output before
 switching templates.
 
+### Escaping
+
+By default, with `escape_html` and `escape_attrs` enabled, Hamli escapes
+output expressions, interpolated text and dynamic attribute values, and
+rejects attribute names containing characters such as spaces, quotes, `=`
+or `/`. An `html_safe` value is still escaped when used as an attribute
+value.
+
+This covers HTML syntax only. It does not make the following safe:
+
+- `!=` and the other `!` forms, which insert raw HTML on purpose, and
+  disabling `escape_html` or `escape_attrs`.
+- Interpolation inside filters other than `:escaped`, such as `:plain`,
+  `:javascript` and `:markdown`.
+- Attribute names and values with a meaning of their own, such as an
+  `onclick` key or a `javascript:` URL in a dynamic attribute hash.
+  Do not pass an untrusted hash as attributes.
+- Values interpolated inside `%script` or `%style`, which are escaped as
+  HTML text, not as JavaScript or CSS.
+
 ### Handling errors
 
 `Hamli.parse` reports invalid nesting under a complete output expression

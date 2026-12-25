@@ -89,6 +89,14 @@ RSpec.describe Hamli::RailsTemplate do
     end
   end
 
+  it 'keeps html_safe values passed to &= unescaped' do
+    expect(render("&= '<b>&</b>'.html_safe")).to eq("<b>&</b>\n")
+  end
+
+  it 'escapes plain values passed to &=' do
+    expect(render("&= '<b>&</b>'")).to eq("&lt;b&gt;&amp;&lt;/b&gt;\n")
+  end
+
   it 'does not escape the body of a link_to block again' do
     expect(render("= link_to '/x' do\n  %b hi")).to eq(%(<a href="/x"><b>hi</b>\n</a>))
   end

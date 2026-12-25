@@ -535,6 +535,35 @@ RSpec.describe Hamli::Compiler do
     expect { render('%p{attributes}', attributes: { '#foo bar' => 'x' }) }.to raise_error(ArgumentError)
   end
 
+  it 'escapes html_safe values in dynamic attribute hashes' do
+    expect(render('%p{attributes}', attributes: { title: '<"&'.html_safe })).to eq(%(<p title="&lt;&quot;&amp;"></p>\n))
+  end
+
+  it 'escapes html_safe values interpolated into attributes' do
+    expect(render('%p(title="a#{value}b")', value: '<"&'.html_safe)).to eq(%(<p title="a&lt;&quot;&amp;b"></p>\n))
+  end
+
+  it 'escapes html_safe elements of class arrays' do
+    expect(render('%p{class: [value]}', value: '<"&'.html_safe)).to eq(%(<p class="&lt;&quot;&amp;"></p>\n))
+  end
+
+  it 'escapes html_safe values in nested data attributes' do
+    expect(render('%p{data: { value: value }}', value: '<"&'.html_safe)).to eq(%(<p data-value="&lt;&quot;&amp;"></p>\n))
+  end
+
+  ['foo bar', 'foo"bar', "foo'bar", 'foo=bar', 'foo/bar'].each do |name|
+    it "rejects the dynamic attribute name #{name.inspect}" do
+      expect { render('%p{attributes}', attributes: { name => 'x' }) }.to raise_error(ArgumentError, 'Invalid attribute name')
+    end
+
+    %w[aria data].each do |prefix|
+      it "rejects the nested #{prefix} attribute name #{name.inspect}" do
+        expect { render("%p{#{prefix}: attributes}", attributes: { name => 'x' }) }
+          .to raise_error(ArgumentError, 'Invalid attribute name')
+      end
+    end
+  end
+
   it 'rejects invalid indentation' do
     expect { described_class.new.call('  %a') }.to raise_error(ArgumentError, /Line 1/)
   end
