@@ -19,7 +19,7 @@ module Hamli
         compile_with_tilt(node, 'redcarpet')
         @generator.append_static("\n")
       when 'ruby'
-        @generator.append_code(node.slice.lines.drop(1).join, line: node.location.start_line + 1)
+        @generator.append_code(filter_lines(node.slice).join, line: node.location.start_line + 1)
       when 'cdata', 'css', 'plain', 'javascript', 'escaped', 'preserve'
         filter_content(node)
       when 'sass', 'scss'
@@ -83,8 +83,16 @@ module Hamli
       end
     end
 
+    def normalize_newlines(text)
+      text.gsub(/\r\n?/, "\n")
+    end
+
+    def filter_lines(source)
+      normalize_newlines(source).lines.drop(1)
+    end
+
     def filter_text(node, source = node.slice)
-      text = source.gsub(/\r\n?/, "\n").lines.drop(1).map { |line| "#{line[node.body_indentation..].to_s.chomp}\n" }.join
+      text = filter_lines(source).map { |line| "#{line[node.body_indentation..].to_s.chomp}\n" }.join
       %w[coffee coffeescript].include?(node.name) ? text.gsub('\#{', '#{') : text
     end
 
@@ -93,7 +101,7 @@ module Hamli
       fragments = []
       node.body.each do |part|
         fragments << filter_literal(node, offset, part.location.start_byte_offset)
-        fragments << "(#{part.content_location.slice}).to_s"
+        fragments << "(#{normalize_newlines(part.content_location.slice)}).to_s"
         offset = part.location.end_byte_offset
       end
       fragments << filter_literal(node, offset, node.location.end_byte_offset)
@@ -103,7 +111,7 @@ module Hamli
     def filter_literal(node, first, last)
       text = node.location.source.text.byteslice(first...last)
       text = text.sub(/\A[ \t]{0,#{node.body_indentation}}/, '') if first == node.location.source.line_starts[node.location.start_line]
-      text = text.gsub(/\r?\n[ \t]{0,#{node.body_indentation}}/, "\n").gsub('\#{', '#{')
+      text = normalize_newlines(text).gsub(/\n[ \t]{0,#{node.body_indentation}}/, "\n").gsub('\#{', '#{')
       ("\n" * text.count("\n")) + text.inspect
     end
 
@@ -129,7 +137,7 @@ module Hamli
     end
 
     def filter_content(node)
-      lines = node.slice.gsub("\r\n", "\n").lines.drop(1)
+      lines = filter_lines(node.slice)
       indentation = filter_indentation(node, lines)
       opening, padding, closing = filter_wrapper(node.name)
       @generator.append_static(opening)
@@ -150,7 +158,7 @@ module Hamli
       while parts.last && parts.last.location.start_line == line
         part = parts.pop
         append_literal(node, source.text.byteslice(offset...part.location.start_byte_offset), indentation)
-        @generator.append_expression(part.content_location.slice, escape: node.name == 'escaped', line:)
+        @generator.append_expression(normalize_newlines(part.content_location.slice), escape: node.name == 'escaped', line:)
         offset = part.location.end_byte_offset
         line = part.location.end_line
         indentation = 0

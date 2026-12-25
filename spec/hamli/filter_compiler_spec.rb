@@ -4,6 +4,32 @@ require 'haml'
 require 'hamli/tilt'
 
 RSpec.describe Hamli::FilterCompiler do
+  ["\n", "\r\n", "\r"].each do |newline|
+    it "keeps Ruby filter assignments and line numbers with #{newline.inspect}" do
+      source = [':ruby', '  x = 42', '  line = __LINE__', '= x', '= line', '= __LINE__'].join(newline)
+      expect(Hamli::Template.new { source }.render).to eq("42\n3\n6\n")
+    end
+
+    it "renders plain text with #{newline.inspect}" do
+      expect(Hamli::Template.new { ":plain#{newline}  hello" }.render).to eq("hello\n")
+    end
+
+    it "interpolates plain text with #{newline.inspect}" do
+      source = [':plain', '  hello', '  line #{__LINE__}'].join(newline)
+      expect(Hamli::Template.new { source }.render).to eq("hello\nline 3\n\n")
+    end
+
+    it "keeps line numbers inside and after multiline plain interpolation with #{newline.inspect}" do
+      source = [':plain', '  a#{1 +', '    __LINE__}b', '= __LINE__'].join(newline)
+      expect(Hamli::Template.new { source }.render).to eq("a4b\n\n4\n")
+    end
+
+    it "keeps line numbers inside multiline Markdown interpolation with #{newline.inspect}" do
+      source = [':markdown', '  hello', '  line #{1 +', '    __LINE__}'].join(newline)
+      expect(Hamli::Template.new { source }.render).to eq("<p>hello\nline 5</p>\n\n")
+    end
+  end
+
   [
     ':erb',
     "- foo = 'bar'\n:erb\n  <%= foo %>",
