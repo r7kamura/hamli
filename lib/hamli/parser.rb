@@ -20,7 +20,7 @@ require_relative 'interpolation_node'
 require_relative 'location'
 require_relative 'object_reference_node'
 require_relative 'output_node'
-require_relative 'result'
+require_relative 'parse_result'
 require_relative 'ruby_expression_node'
 require_relative 'source'
 require_relative 'string_node'
@@ -47,7 +47,7 @@ module Hamli
         report_invalid_encoding(text)
       end
       @bodies.each(&:freeze)
-      Result.new(root, @errors)
+      ParseResult.new(root, @errors)
     end
 
     private

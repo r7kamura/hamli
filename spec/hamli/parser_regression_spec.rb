@@ -58,7 +58,7 @@ RSpec.describe Hamli::Parser do
     it "parses #{source.inspect} in source order" do
       result = Hamli.parse("#{source}\n")
       expect(result.errors).to be_empty
-      expect(result.value.each_descendant.map { |node| node.class.name.delete_prefix('Hamli::').delete_suffix('Node') }).to eq(expected)
+      expect(result.document.each_descendant.map { |node| node.class.name.delete_prefix('Hamli::').delete_suffix('Node') }).to eq(expected)
     end
   end
 
@@ -76,7 +76,7 @@ RSpec.describe Hamli::Parser do
 
   it 'keeps the inner braces of an interpolated hash after multibyte text' do
     source = '日本語 #{{a: 1}}'
-    expression = Hamli.parse(source).value.each_descendant(type: Hamli::InterpolationNode).first
+    expression = Hamli.parse(source).document.each_descendant(type: Hamli::InterpolationNode).first
     expect(expression.content_location.slice).to eq('{a: 1}')
     expect(expression.content_location.start_byte_offset).to eq(source.byteindex('{a:'))
   end
@@ -84,7 +84,7 @@ RSpec.describe Hamli::Parser do
   %w[- =].each do |marker|
     it "finds interpolations inside #{marker} blocks" do
       result = Hamli.parse("#{marker} foo do\n  \#{a}")
-      expect(result.value.each_descendant(type: Hamli::InterpolationNode).map(&:slice)).to eq(['#{a}'])
+      expect(result.document.each_descendant(type: Hamli::InterpolationNode).map(&:slice)).to eq(['#{a}'])
     end
   end
 end

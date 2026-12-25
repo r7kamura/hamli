@@ -20,7 +20,7 @@ module Hamli
       parse_result = Hamli.parse(source)
       raise TemplateError, parse_result.errors.first unless parse_result.success?
 
-      Compiler.new(@options).call(parse_result.value)
+      Compiler.new(@options).call(parse_result.document)
     end
   end
 

@@ -17,7 +17,7 @@ RSpec.describe Hamli::HashAttributesNode do
     it "finds the same boundary as Haml for #{attributes}" do
       source = "%p.note#{attributes}= title"
       expected = Haml::Parser.new({}).call(source).children.first
-      tag = Hamli.parse(source).value.body.first
+      tag = Hamli.parse(source).document.body.first
       expect(tag.attributes.last.slice).to eq(expected.value[:dynamic_attributes].old)
       expect(tag.body.first.slice).to eq('title')
     end
@@ -26,30 +26,30 @@ RSpec.describe Hamli::HashAttributesNode do
   it 'preserves byte offsets through CRLF, multibyte text and comments' do
     attributes = "{\r\n  title: '名前', # }\r\n  data: { key: 1 }\r\n}"
     source = "%p 日本語\r\n%a#{attributes}= label"
-    group = Hamli.parse(source).value.each_descendant(type: described_class).first
+    group = Hamli.parse(source).document.each_descendant(type: described_class).first
     expect(group.slice).to eq(attributes)
     expect(group.content_location.slice).to eq(attributes[1...-1])
   end
 
   it 'keeps the closing slash separate' do
-    tag = Hamli.parse('%meta{ name: "viewport" }/').value.body.first
+    tag = Hamli.parse('%meta{ name: "viewport" }/').document.body.first
     expect(tag.attributes.first.slice).to eq('{ name: "viewport" }')
     expect(tag).to be_self_closing
   end
 
   it 'keeps the hash after shorthand attributes' do
-    tag = Hamli.parse('%div#post.card{ data: opts }=title').value.body.first
+    tag = Hamli.parse('%div#post.card{ data: opts }=title').document.body.first
     expect(tag.attributes.map(&:slice)).to eq(['#post', '.card', '{ data: opts }'])
   end
 
   it 'retains div when a hash is its only attribute' do
     source = '%div{ class: classes }'
-    expect(Hamli.parse(source).value.body.first).not_to be_implicit
+    expect(Hamli.parse(source).document.body.first).not_to be_implicit
   end
 
   it 'recovers the next sibling when the group never closes' do
     result = Hamli.parse("%p{ title: '}'\n%span{ class: css }= name")
     expect(result.errors.map { |error| error.location.start_line }).to eq([1])
-    expect(result.value.body.last.body.first.slice).to eq('name')
+    expect(result.document.body.last.body.first.slice).to eq('name')
   end
 end

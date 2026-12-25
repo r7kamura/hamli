@@ -23,7 +23,7 @@ source = "%article.post#intro\n  %h2= title\n"
 result = Hamli.parse(source)
 
 if result.success?
-  document = result.value
+  document = result.document
   article = document.body.first
   p article.name # "article"
   p article.attributes.map(&:slice) # [".post", "#intro"]
@@ -39,7 +39,7 @@ else
 end
 ```
 
-`Hamli.parse` returns a `Hamli::Result`. Its `value` is a `Hamli::Document`,
+`Hamli.parse` returns a `Hamli::ParseResult`. Its `document` is a `Hamli::Document`,
 even when errors leave the tree incomplete. Check `success?` before applying
 edits. Nodes, locations, diagnostics and their collections are frozen.
 The source keeps a frozen copy of the text and builds its line index on
@@ -109,7 +109,7 @@ interpolated text without a marker.
 ```ruby
 require 'hamli'
 
-tag = Hamli.parse('%a.button(href=url disabled)= label').value.body.first
+tag = Hamli.parse('%a.button(href=url disabled)= label').document.body.first
 p tag.each_child(type: Hamli::ClassNode).map(&:value) # ["button"]
 group = tag.each_child(type: Hamli::HtmlAttributesNode).first
 p group.attributes.map { |attribute| [attribute.name, attribute.value&.slice] }

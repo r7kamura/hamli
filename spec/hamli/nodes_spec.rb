@@ -3,7 +3,7 @@
 require 'hamli'
 
 RSpec.describe Hamli::Node do
-  let(:document) { Hamli.parse("%article.foo#post\n  %h2=  title\n  .body text").value }
+  let(:document) { Hamli.parse("%article.foo#post\n  %h2=  title\n  .body text").document }
 
   let(:article) { document.children.first }
 
@@ -45,7 +45,7 @@ RSpec.describe Hamli::Node do
   end
 
   it 'locates script markers separately from Ruby code' do
-    tree = Hamli.parse("- if ok\n  %p=  title").value
+    tree = Hamli.parse("- if ok\n  %p=  title").document
     scripts = tree.each_descendant(type: Hamli::ScriptNode)
     expect(scripts.map { |script| script.operator_location.slice }).to eq(%w[- =])
     expect(scripts.map(&:slice)).to eq(['if ok', 'title'])

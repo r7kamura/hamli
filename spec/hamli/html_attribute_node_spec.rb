@@ -8,7 +8,7 @@ RSpec.describe Hamli::HtmlAttributeNode do
   end
 
   let(:tag) do
-    Hamli.parse(source).value.body.first
+    Hamli.parse(source).document.body.first
   end
 
   let(:attributes) do

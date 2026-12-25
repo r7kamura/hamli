@@ -20,7 +20,7 @@ RSpec.describe Hamli::Parser do
       expected = ExpressionRanges.haml(Haml::Parser.new({}).call(source))
       result = Hamli.parse(source)
       expect(result.errors).to be_empty
-      expect(ExpressionRanges.hamli(result.value)).to eq(expected)
+      expect(ExpressionRanges.hamli(result.document)).to eq(expected)
     end
   end
 
@@ -35,7 +35,7 @@ RSpec.describe Hamli::Parser do
       expected = Haml::Parser.new({}).call(source).children.first
       result = Hamli.parse(source)
       expect(result.errors).to be_empty
-      expect(result.value.body.first.body.first.slice).to eq(text)
+      expect(result.document.body.first.body.first.slice).to eq(text)
       expect(expected.value[:value]).to eq(text)
     end
   end

@@ -12,7 +12,7 @@ RSpec.describe Hamli do
       end
 
       let(:tag) do
-        described_class.parse(source).value.body.first
+        described_class.parse(source).document.body.first
       end
 
       it 'keeps attribute groups in source order' do
@@ -34,20 +34,20 @@ RSpec.describe Hamli do
 
   it 'retains expressions inside HTML attributes in source order' do
     source = '%a(href=@url title="名前 #{user["name"]} \#{literal}" disabled lang=language)'
-    group = described_class.parse(source).value.body.first.attributes.first
+    group = described_class.parse(source).document.body.first.attributes.first
     expect(group.each_descendant(type: Hamli::RubyExpressionNode).map { |node| node.content_location.slice }).to eq(['@url', 'user["name"]', 'language'])
   end
 
   it 'finds Ruby inside a JavaScript filter without interpreting its body as tags' do
     source = ":javascript\n  %p=ignored\n  say(\"\#{user.name}\", \"\\\#{ignored}\")\n%p=title"
-    tree = described_class.parse(source).value
+    tree = described_class.parse(source).document
     expect(tree.body.first.children.map(&:slice)).to eq(['#{user.name}'])
     expect(tree.body.first.children.first.location.start_line).to eq(3)
     expect(tree.each_descendant(type: Hamli::OutputNode).map(&:slice)).to eq(['title'])
   end
 
   it 'leaves Ruby string interpolation to the Ruby parser' do
-    filter = described_class.parse(":ruby\n  puts \"\#{user.name}\"").value.body.first
+    filter = described_class.parse(":ruby\n  puts \"\#{user.name}\"").document.body.first
     expect(filter.children).to be_empty
   end
 
@@ -55,24 +55,24 @@ RSpec.describe Hamli do
     source = "%p Hello |\n  =name \#{name} |\n%p=title"
     result = described_class.parse(source)
     expect(result.errors).to be_empty
-    expect(result.value.each_descendant(type: Hamli::InterpolationNode).first.location.start_line).to eq(2)
-    expect(result.value.each_descendant(type: Hamli::OutputNode).map(&:slice)).to eq(['title'])
+    expect(result.document.each_descendant(type: Hamli::InterpolationNode).first.location.start_line).to eq(2)
+    expect(result.document.each_descendant(type: Hamli::OutputNode).map(&:slice)).to eq(['title'])
   end
 
   it 'distinguishes Ruby comments from silent Haml comments' do
     source = "- # rubocop:disable Style/StringLiterals\n-# hidden"
     result = described_class.parse(source)
     expect(result.errors).to be_empty
-    expect(result.value.body.map(&:class)).to eq([Hamli::ControlNode, Hamli::HamlCommentNode])
-    expect(result.value.body.first.ruby_source).to eq('# rubocop:disable Style/StringLiterals')
+    expect(result.document.body.map(&:class)).to eq([Hamli::ControlNode, Hamli::HamlCommentNode])
+    expect(result.document.body.first.ruby_source).to eq('# rubocop:disable Style/StringLiterals')
   end
 
   it 'keeps tab indentation across a filter and its sibling' do
     source = "%div\n\t:plain\n\t\tHello\n\t%p=name"
     result = described_class.parse(source)
     expect(result.errors).to be_empty
-    expect(result.value.body.first.body.map(&:class)).to eq([Hamli::FilterNode, Hamli::TagNode])
-    expect(ExpressionRanges.hamli(result.value)).to eq(ExpressionRanges.haml(Haml::Parser.new({}).call(source)))
+    expect(result.document.body.first.body.map(&:class)).to eq([Hamli::FilterNode, Hamli::TagNode])
+    expect(ExpressionRanges.hamli(result.document)).to eq(ExpressionRanges.haml(Haml::Parser.new({}).call(source)))
   end
 
   ['%p[@user', '%p[a][b]', "%div\n \t%p", "%div\n\t%p\n %p"].each do |invalid|
@@ -87,7 +87,7 @@ RSpec.describe Hamli do
     it "matches Haml for #{source}" do
       result = described_class.parse(source)
       expect(result.errors).to be_empty
-      expect(ExpressionRanges.hamli(result.value)).to eq(ExpressionRanges.haml(Haml::Parser.new({}).call(source)))
+      expect(ExpressionRanges.hamli(result.document)).to eq(ExpressionRanges.haml(Haml::Parser.new({}).call(source)))
     end
   end
 end
