@@ -23,8 +23,9 @@ module Hamli
       @pending.rstrip!
     end
 
-    def append_expression(source, escape:, line: @line)
+    def append_expression(source, escape:, preserve: false, line: @line)
       code = "(#{source}#{"\n" if source.include?('#')})"
+      code = "::Hamli::Preserver.call(#{code})" if preserve
       append_dynamic(escape ? "::ERB::Util.html_escape(#{code})" : code, line:)
     end
 

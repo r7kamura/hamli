@@ -38,6 +38,12 @@ RSpec.describe Hamli::Engine do
     expect(Hamli::Template.new { source }.render(scope)).to eq(%(<p a="two" b="3" z="&lt;one&gt;"></p>\n4\n))
   end
 
+  it 'removes only the final newline inside pre and textarea in unescaped preserve output' do
+    html = "<pre>\n  a\n\n</pre>\n<textarea rows=\"2\">b\r\n  c\r\n</textarea>"
+
+    expect(render('!~ html', html:)).to eq(%(<pre>&#x000A;  a&#x000A;</pre>\n<textarea rows="2">b&#x000A;  c</textarea>\n))
+  end
+
   it 'preserves evaluation order while sorting attributes' do
     calls = []
     source = '%a{title: (calls << 1; "one"), data: {z: (calls << 2; "two"), post_id: (calls << 3; "three")}}'

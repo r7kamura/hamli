@@ -4,6 +4,7 @@ require_relative 'attribute_compiler'
 require_relative 'doctype_compiler'
 require_relative 'filter_compiler'
 require_relative 'generator'
+require_relative 'preserver'
 
 module Hamli
   class Compiler
@@ -52,7 +53,7 @@ module Hamli
       when OutputNode
         return output_block(node) unless node.body.empty?
 
-        output(node)
+        output(node, inline:)
       when InterpolatedTextNode then interpolate(node)
       when TextNode then literal(node.slice.rstrip.gsub('\\#{', '#{'))
       when HamlCommentNode then return
@@ -154,15 +155,25 @@ module Hamli
       @generator.append_expression(variable, escape: escape_output?(node.operator))
     end
 
-    def output(node)
+    def output(node, inline:)
       operator = node.operator
       unsupported(node) unless node.body.empty? && %w[= &= != ~ &~ !~].include?(operator)
       source = node.ruby_source
       escape = escape_output?(operator)
-      parsed = Literal.parse(source)
-      return if parsed && static_output(parsed, escape, node.location.start_line)
+      preserve = !inline && !escape && operator.end_with?('~') && !string_literal?(source)
 
-      @generator.append_expression(source, escape:, line: node.location.start_line)
+      parsed = Literal.parse(source)
+      return if !preserve && parsed && static_output(parsed, escape, node.location.start_line)
+
+      @generator.append_expression(source, escape:, preserve:, line: node.location.start_line)
+    end
+
+    def string_literal?(source)
+      statements = Prism.parse(source).value.statements.body
+      return false unless statements.one?
+
+      node = statements.first
+      (node.is_a?(Prism::StringNode) || node.is_a?(Prism::InterpolatedStringNode)) && node.opening
     end
 
     def static_output(parsed, escape, line)
