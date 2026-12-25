@@ -4,6 +4,7 @@ require_relative 'hamli/version'
 
 module Hamli
   autoload :AttributeCompiler, 'hamli/attribute_compiler'
+  autoload :AttributeParser, 'hamli/attribute_parser'
   autoload :AttributeRenderer, 'hamli/attribute_renderer'
   autoload :AttributesGroupNode, 'hamli/attributes_group_node'
   autoload :ClassNode, 'hamli/class_node'
@@ -42,7 +43,9 @@ module Hamli
   autoload :Preserver, 'hamli/preserver'
   autoload :RailsHelpers, 'hamli/rails_helpers'
   autoload :RubyExpressionNode, 'hamli/ruby_expression_node'
+  autoload :RubyScanner, 'hamli/ruby_scanner'
   autoload :SafeHtmlEscaper, 'hamli/safe_html_escaper'
+  autoload :Scanner, 'hamli/scanner'
   autoload :ScriptNode, 'hamli/script_node'
   autoload :ShorthandAttributeNode, 'hamli/shorthand_attribute_node'
   autoload :Source, 'hamli/source'
@@ -54,6 +57,7 @@ module Hamli
 
   private_constant(
     :AttributeCompiler,
+    :AttributeParser,
     :Compiler,
     :CompilerSource,
     :DoctypeCompiler,
@@ -65,7 +69,9 @@ module Hamli
     :OriginalSource,
     :Parser,
     :PipeContinuations,
-    :RailsHelpers
+    :RailsHelpers,
+    :RubyScanner,
+    :Scanner
   )
 
   def self.compile(source, **options)
