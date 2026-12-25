@@ -46,16 +46,32 @@ module Hamli
     end
 
     def render(*groups, &)
+      collect_attributes(groups).sort.map do |name, value|
+        format_attribute(name, merged_value(name, value), &)
+      end.join
+    end
+
+    def collect_attributes(groups)
       attributes = {}
       groups.each do |group|
         raise ArgumentError, 'Expected attributes, got nil' if group.nil?
 
         group.each do |key, value|
           name = key.to_s
-          attributes[name] = merge(name, attributes[name], value)
+          if NESTED_PREFIXES.key?(name) || VALUE_METHODS.key?(name)
+            (attributes[name] ||= []) << value
+          else
+            attributes[name] = value
+          end
         end
       end
-      attributes.sort.map { |name, value| format_attribute(name, value, &) }.join
+      attributes
+    end
+
+    def merge_nested_values(values)
+      return values.last unless values.size > 1 && values.all?(::Hash)
+
+      collect_attributes(values)
     end
 
     def self.class_value(value)
@@ -70,6 +86,13 @@ module Hamli
       return value.to_s unless value.is_a?(Array)
 
       value.flatten.select(&:itself).join('_')
+    end
+
+    def merged_value(name, value)
+      return merge_nested_values(value) if NESTED_PREFIXES.key?(name)
+      return value unless VALUE_METHODS.key?(name)
+
+      value.reduce(nil) { |previous, current| merge(name, previous, current) }
     end
 
     def merge(name, previous, value)
