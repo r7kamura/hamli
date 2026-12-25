@@ -10,6 +10,8 @@ module Hamli
       EMBEXPR_BEGIN: 1, EMBEXPR_END: -1, LAMBDA_BEGIN: 1
     }.freeze
     BRACKET_DEPTH = { BRACKET_LEFT: 1, BRACKET_LEFT_ARRAY: 1, BRACKET_RIGHT: -1 }.freeze
+    COMMENT_CONDITION_TRAILER = /\A\s*#{PipeContinuations::LINE_BREAK}?/
+    COMMENT_MARKER = %r{\A/\s*#{PipeContinuations::LINE_BREAK}?\s*#{PipeContinuations::LINE_BREAK}?}
     COMMENT_PREFIX = %r{\A/\s*#{PipeContinuations::LINE_BREAK}?(!?)\[}
     INTERPOLATING_FILTERS = %w[cdata coffee coffeescript css escaped javascript less markdown plain preserve sass scss].freeze
 
@@ -284,9 +286,9 @@ module Hamli
       prefix = slice.match(COMMENT_PREFIX)
       opening = prefix.end(0) - 1 if prefix
       closing = opening && balanced_bracket_end(slice, opening)
-      return [nil, slice.match(%r{\A/\s*#{PipeContinuations::LINE_BREAK}?\s*#{PipeContinuations::LINE_BREAK}?}).end(0)] unless closing
+      return [nil, slice.match(COMMENT_MARKER).end(0)] unless closing
 
-      trailer = slice.byteslice(closing..).match(/\A\s*#{PipeContinuations::LINE_BREAK}?/).end(0)
+      trailer = slice.byteslice(closing..).match(COMMENT_CONDITION_TRAILER).end(0)
       [slice.byteslice(prefix.begin(1)...closing), closing + trailer]
     end
 
