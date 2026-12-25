@@ -244,14 +244,14 @@ module Hamli
     def unsupported?(body, marker, tag, spaced)
       return body.start_with?('=') if marker
 
-      return !spaced && body.start_with?('{', '(', '[', '.', '#') && !variable_after_attributes?(body, tag) if tag
+      return !spaced && body.start_with?('{', '(', '[', '.', '#') && !interpolation_after_attributes?(body, tag) if tag
       return true if body.start_with?('%', ':', '.')
 
       body.empty? || body.start_with?("\t")
     end
 
-    def variable_after_attributes?(body, tag)
-      body.match?(/\A#{Interpolations::VARIABLE}/o) && tag.slice.end_with?('}', ')', ']', '<', '>')
+    def interpolation_after_attributes?(body, tag)
+      body.match?(/\A#*(?:#{Interpolations::OPENING})/o) && tag.slice.end_with?('}', ')', ']', '<', '>')
     end
 
     def parse_doctype(start)

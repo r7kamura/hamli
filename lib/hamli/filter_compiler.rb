@@ -79,7 +79,7 @@ module Hamli
 
     def compile_with_tilt(node, dependency, name: node.name)
       if node.body.empty?
-        @generator.append_static(FilterCompiler.render_with_tilt(name, dependency, filter_text(node)))
+        @generator.append_static(FilterCompiler.render_with_tilt(name, dependency, Interpolations.unescape(filter_text(node))))
       else
         expression = "::Hamli::FilterCompiler.render_with_tilt(#{name.inspect}, #{dependency.inspect}, #{filter_expression(node)})"
         @generator.append_dynamic(expression, line: node.location.start_line + 1)
@@ -95,24 +95,24 @@ module Hamli
     end
 
     def filter_text(node, source = node.slice)
-      text = filter_lines(source).map { |line| "#{line[node.body_indentation..].to_s.chomp}\n" }.join
-      %w[coffee coffeescript].include?(node.name) ? text.gsub(Interpolations::ESCAPED_MARKER, '#') : text
+      filter_lines(source).map { |line| "#{line[node.body_indentation..].to_s.chomp}\n" }.join
     end
 
     def filter_expression(node)
       fragments = []
       offset = Interpolations.each(node.body, node.location.source.line_starts.fetch(node.location.start_line)) do |first, last, part|
-        fragments << filter_literal(node, first, last)
+        fragments << filter_literal(node, first, last, before_interpolation: true)
         fragments << "(#{normalize_newlines(part.content_location.slice)}).to_s"
       end
       fragments << filter_literal(node, offset, node.location.end_byte_offset)
       "[#{fragments.join(', ')}].join"
     end
 
-    def filter_literal(node, first, last)
+    def filter_literal(node, first, last, before_interpolation: false)
       text = node.location.source.text.byteslice(first...last)
       text = text.sub(/\A[ \t]{0,#{node.body_indentation}}/, '') if first == node.location.source.line_starts[node.location.start_line]
-      text = normalize_newlines(text).gsub(/\n[ \t]{0,#{node.body_indentation}}/, "\n").gsub(Interpolations::ESCAPED_MARKER, '#')
+      text = normalize_newlines(text).gsub(/\n[ \t]{0,#{node.body_indentation}}/, "\n")
+      text = Interpolations.unescape(text, before_interpolation:)
       ("\n" * text.count("\n")) + text.inspect
     end
 
@@ -151,7 +151,7 @@ module Hamli
       end
       @generator.append_static(closing)
       @generator.append_static("\n") if node.name == 'preserve'
-      @generator.append_static(plain_newlines(node)) if node.name == 'plain' && !node.body.empty?
+      @generator.append_static(plain_newlines(node)) if node.name == 'plain' && node.slice.match?(Interpolations::MARKER)
     end
 
     def plain_newlines(node)
@@ -168,7 +168,7 @@ module Hamli
       offset = source.line_starts[line - 1] || node.location.end_byte_offset
       while parts.last && parts.last.location.start_line == line
         part = parts.pop
-        append_literal(node, source.text.byteslice(offset...part.location.start_byte_offset), indentation)
+        append_literal(node, source.text.byteslice(offset...part.location.start_byte_offset), indentation, before_interpolation: true)
         @generator.append_expression(normalize_newlines(part.content_location.slice), escape: node.name == 'escaped', line:)
         offset = part.location.end_byte_offset
         line = part.location.end_line
@@ -180,8 +180,8 @@ module Hamli
       line
     end
 
-    def append_literal(node, text, indentation)
-      text = text[indentation..].to_s.gsub(Interpolations::ESCAPED_MARKER, '#')
+    def append_literal(node, text, indentation, before_interpolation: false)
+      text = Interpolations.unescape(text[indentation..].to_s, before_interpolation:)
       @generator.append_static(node.name == 'escaped' ? ERB::Util.html_escape(text) : text)
     end
 

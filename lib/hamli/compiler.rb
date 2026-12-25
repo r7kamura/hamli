@@ -141,13 +141,18 @@ module Hamli
         literal('-->')
       elsif node.body.empty? && node.content
         literal('<!-- ')
-        interpolate(node.content)
+        interpolate(node.content, escape_text: true)
         literal(' -->')
       elsif node.body.empty?
-        literal("<!-- #{text} -->")
+        literal("<!-- #{static_comment_text(text)} -->")
       else
         unsupported(node)
       end
+    end
+
+    def static_comment_text(text)
+      unescaped = Interpolations.unescape(text)
+      unescaped == text ? text : ::ERB::Escape.html_escape(unescaped)
     end
 
     def tag(node)
@@ -295,26 +300,27 @@ module Hamli
       operator.start_with?('&') || (@escape && !operator.start_with?('!'))
     end
 
-    def text_content(text, multiline, inline:, final: true)
+    def text_content(text, multiline, inline:, escape: false, final: true)
       text = text.rstrip if final
       if multiline
         text = text.gsub(PIPE_CONTINUATION, '')
         text = text.delete_suffix('|') if final
         text = text.rstrip if final && inline
       end
-      literal(text.gsub(Interpolations::ESCAPED_MARKER, '#'))
+      text = Interpolations.unescape(text, before_interpolation: !final)
+      literal(escape ? ::ERB::Escape.html_escape(text) : text)
     end
 
-    def interpolate(node, inline: false)
+    def interpolate(node, inline: false, escape_text: false)
       source = node.location.source.text
-      escape = escape_output?(node.operator.to_s)
+      escape = escape_text || escape_output?(node.operator.to_s)
       offset = Interpolations.each(node.body, node.location.start_byte_offset) do |first, last, part|
-        text_content(source.byteslice(first...last), node.multiline, inline:, final: false)
+        text_content(source.byteslice(first...last), node.multiline, inline:, escape: escape_text, final: false)
         expression = part.content_location.slice
         expression = expression.gsub(PIPE_CONTINUATION, '') if node.multiline
         append_interpolation(expression, escape, part.location.start_line)
       end
-      text_content(source.byteslice(offset...node.location.end_byte_offset), node.multiline, inline:)
+      text_content(source.byteslice(offset...node.location.end_byte_offset), node.multiline, inline:, escape: escape_text)
     end
 
     def append_interpolation(expression, escape, line)

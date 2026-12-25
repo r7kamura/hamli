@@ -38,6 +38,11 @@ RSpec.describe Hamli do
     "a \#@foo |\n  b |" => ['#@foo'],
     "%p\r\n  \#@foo\r\n%b c" => ['#@foo'],
     '/ #@foo' => ['#@foo'],
+    '%p{a: 1}##@foo' => ['#@foo'],
+    '%p{a: 1}#{1 + 1}' => ['#{1 + 1}'],
+    '%p(a)#{1 + 1}' => ['#{1 + 1}'],
+    '%p<#{1 + 1}' => ['#{1 + 1}'],
+    '.a>#{1 + 1}' => ['#{1 + 1}'],
     ":cdata\n  \#@foo" => ['#@foo'],
     ":coffee\n  a = '\#@foo'" => ['#@foo'],
     ":css\n  \#@foo" => ['#@foo'],
@@ -92,6 +97,59 @@ RSpec.describe Hamli do
         expect(interpolations).to be_empty
       end
     end
+  end
+
+  {
+    'a %s b' => 'plain text',
+    '%%p %s' => 'tag content',
+    '%%p{a: 1}%s' => 'content after attributes',
+    '== %s' => 'an interpolated line',
+    '日本 %s 後' => 'multibyte text',
+    "a %s |\n  b |" => 'multiline text',
+    "%%p\r\n  a %s\r\n%%b c" => 'CRLF text',
+    '/ <b> %s' => 'a comment',
+    ":cdata\n  a %s\n  b" => 'a cdata filter',
+    ":coffee\n  a = '%s'" => 'a coffee filter',
+    ":css\n  a %s\n  b" => 'a css filter',
+    ":escaped\n  a %s\n  b" => 'an escaped filter',
+    ":javascript\n  a %s\n  b" => 'a javascript filter',
+    ":markdown\n  a %s" => 'a markdown filter',
+    ":plain\n  a %s\n\n%%b" => 'a plain filter',
+    ":plain\r\n  a %s\r\n\r\n%%b" => 'a plain filter with CRLF',
+    ":preserve\n  a %s\n  b" => 'a preserve filter',
+    ":sass\n  .a\n    content: '%s'" => 'a sass filter',
+    ":scss\n  .a { content: '%s'; }" => 'a scss filter'
+  }.each do |template, place|
+    (0..5).to_a.product(['#@foo', '#$PROGRAM_NAME', '#{"b"}']).each do |count, expression|
+      it "renders #{count} backslashes before #{expression} in #{place} like Haml" do
+        source = format(template, ('\\' * count) + expression)
+        expect(Hamli::Template.new { source }.render(view)).to eq(Haml::Template.new { source.dup }.render(view))
+      end
+    end
+  end
+
+  [
+    '/ a < b',
+    '/ a < b #{1 + 1} > c',
+    '/ a < b \#{1 + 1}',
+    '/ a < b \#@@foo',
+    '/ a \\\\ b',
+    ":plain\n  a \\\#@@foo\n\n%b",
+    ":plain\n  a \\\\ b\n\n%b",
+    'a \\#b \\\\ #@foo\\\\\#{1 + 1}\\\\#{1 + 1} \\',
+    '%p(title="a\nb")',
+    "%p(title='a\\nb')",
+    '%p(title="a\tb #{1 + 1}")',
+    '%p(class="a\nb" id="\u3042")'
+  ].each do |template|
+    it "renders #{template.inspect} like Haml" do
+      expect(Hamli::Template.new { template }.render(view)).to eq(Haml::Template.new { template.dup }.render(view))
+    end
+  end
+
+  it 'escapes comment text next to an interpolation even without escape_html' do
+    source = '/ <b> #@foo'
+    expect(Hamli::Template.new(escape_html: false) { source }.render(view)).to eq(Haml::Template.new(escape_html: false) { source.dup }.render(view))
   end
 
   it 'keeps a variable as text next to an interpolation in an HTML attribute' do

@@ -140,7 +140,7 @@ module Hamli
       return 'true' unless node
 
       source = node.slice
-      return source unless source.match?(/#[@$]/) || (source.start_with?("'") && source.include?('#{'))
+      return source unless source.match?(/\\|#[@$]/) || (source.start_with?("'") && source.include?('#{'))
 
       interpolated_html_value(node)
     end
