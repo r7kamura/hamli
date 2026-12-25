@@ -208,6 +208,11 @@ module Hamli
       end
 
       body = @scanner.matched
+      if !tag && !marker && !prefix && body.start_with?('#') && !body.match?(/\A#[{@$]/)
+        @errors << Diagnostic.new(location(first, first + 1), 'expected ID after #')
+        return
+      end
+
       if !prefix && unsupported?(body, marker, tag, spaced)
         @errors << Diagnostic.new(location(operator_offset, last), 'unsupported syntax')
         return
@@ -227,6 +232,7 @@ module Hamli
                  end
         span = location(first, @scanner.pos)
         node = (marker == '-' ? ControlNode : OutputNode).new(span, new_body, operator_offset, marker.bytesize, joined)
+        diagnose_else(parent, node) if marker == '-' && body.match?(/\Aelse\b/)
         parent.body << node
         node
       else
@@ -234,6 +240,14 @@ module Hamli
         parent.body << parse_text(body, first, last, prefix, multiline: opened_by_pipe || pipe?(body.rstrip))
         nil
       end
+    end
+
+    def diagnose_else(parent, node)
+      return unless node.continuation?
+      return if parent.body.reverse_each.any?(ScriptNode)
+
+      first = node.location.start_byte_offset
+      @errors << Diagnostic.new(location(first, first + 4), 'unexpected else')
     end
 
     def skip_closing_pipe
@@ -480,6 +494,11 @@ module Hamli
       loop do
         @scanner.skip(/\s*/)
         return HtmlAttributesNode.new(location(start, @scanner.pos), attributes) if @scanner.skip(/\)/)
+
+        if @scanner.eos?
+          @scanner.pos = start
+          return Diagnostic.new(location(start, start + 1), 'unclosed attribute list')
+        end
 
         attribute = parse_html_attribute
         break unless attribute

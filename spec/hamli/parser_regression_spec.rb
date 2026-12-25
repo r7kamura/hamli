@@ -3,6 +3,41 @@
 require 'hamli'
 
 RSpec.describe Hamli::Parser do
+  ['#', '#!', '#?', '#あ', '# x'].each do |source|
+    it "locates the missing ID in #{source.inspect}" do
+      error = Hamli.parse("日本語\r\n#{source}").errors.first
+
+      expect(error.message).to eq('expected ID after #')
+      expect(error.location).to have_attributes(slice: '#', start_line: 2, start_character_column: 0)
+    end
+  end
+
+  ['#1', '#a-b', '#:x', '#{1}', '#@foo', '#$0', '\#', '%p #'].each do |source|
+    it "accepts #{source.inspect}" do
+      expect(Hamli.parse(source).errors).to be_empty
+    end
+  end
+
+  ['%p(', "%p(\n", "%p(title='日本語'\r\n  disabled\r\n"].each do |source|
+    it "points to the opening parenthesis in #{source.inspect}" do
+      error = Hamli.parse("日本語\r\n#{source}").errors.first
+
+      expect(error.message).to eq('unclosed attribute list')
+      expect(error.location).to have_attributes(slice: '(', start_line: 2, start_character_column: 2)
+    end
+  end
+
+  it 'locates an orphan else after a silent comment' do
+    error = Hamli.parse("%p\r\n  -# note\r\n  - else").errors.first
+
+    expect(error.message).to eq('unexpected else')
+    expect(error.location).to have_attributes(slice: 'else', start_line: 3, start_character_column: 4)
+  end
+
+  it 'accepts an else across silent comments' do
+    expect(Hamli.parse("- if ok\r\n  日本語\r\n-# note\r\n- else\r\n  no").errors).to be_empty
+  end
+
   {
     '%div' => ['Tag'],
     '%div a b' => %w[Tag Text],
