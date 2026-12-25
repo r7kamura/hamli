@@ -42,25 +42,25 @@ module Hamli
 
     def compile_document(document)
       @generator = Generator.new(@options)
-      visit_body(document.body, compact: false)
+      visit_body(document.body, suppress_inner_whitespace: false)
       @generator.finish
     end
 
-    def visit_body(nodes, compact:, case_statement: false, trim_end: false, before_branch: false)
+    def visit_body(nodes, suppress_inner_whitespace:, case_statement: false, trim_end: false, before_branch: false)
       nodes = nodes_for_compilation(nodes, before_branch:, trim_end:)
-      return visit_branches(nodes.grep_v(HamlCommentNode), compact:) if case_statement && continuation?(nodes.first)
+      return visit_branches(nodes.grep_v(HamlCommentNode), suppress_inner_whitespace:) if case_statement && continuation?(nodes.first)
 
       index = 0
       while index < nodes.size
         node = nodes[index]
         if node.is_a?(ControlNode)
-          index = control_group(nodes, index, trim_end, compact:)
+          index = control_group(nodes, index, trim_end, suppress_inner_whitespace:)
         elsif node.is_a?(OutputNode) && !node.body.empty? && continuation?(nodes[index + 1])
           last = last_branch_index(nodes, index)
-          output_block(node, nodes[(index + 1)..last], compact:)
+          output_block(node, nodes[(index + 1)..last], suppress_inner_whitespace:)
           index = last
         else
-          visit(node, compact:)
+          visit(node, suppress_inner_whitespace:)
         end
         index += 1
       end
@@ -71,15 +71,15 @@ module Hamli
       index
     end
 
-    def control_group(nodes, index, trim_end, compact:)
+    def control_group(nodes, index, trim_end, suppress_inner_whitespace:)
       node = nodes[index]
       @generator.trim if trim_before?(node)
       last = last_branch_index(nodes, index)
-      trim = (compact || node.ruby_source.match?(/\Aif\s/)) &&
+      trim = (suppress_inner_whitespace || node.ruby_source.match?(/\Aif\s/)) &&
              (trim_before?(nodes[last + 1]) || (trim_end && last == nodes.size - 1))
       index.upto(last) do |position|
         following = nodes[position + 1]
-        control(nodes[position], following, trim && (position == last || following.ruby_source == 'else'), compact:)
+        control(nodes[position], following, trim && (position == last || following.ruby_source == 'else'), suppress_inner_whitespace:)
       end
       last
     end
@@ -106,20 +106,20 @@ module Hamli
       node.is_a?(TagNode) && (@remove_whitespace || node.outer_whitespace_control?)
     end
 
-    def visit(node, compact:, inline: false)
+    def visit(node, suppress_inner_whitespace:, inline: false)
       case node
       when HamlCommentNode then return @generator.preserve_whitespace
       when TagNode then return tag(node)
       when OutputNode
-        return output_block(node, compact:) unless node.body.empty?
+        return output_block(node, suppress_inner_whitespace:) unless node.body.empty?
 
         output(node, inline:)
-        return if compact
+        return if suppress_inner_whitespace
       when InterpolatedTextNode
         interpolate(node, inline:)
-        return if compact
+        return if suppress_inner_whitespace
       when TextNode then text_content(node.slice, node.multiline, inline:)
-      when HtmlCommentNode then comment(node, compact:)
+      when HtmlCommentNode then comment(node, suppress_inner_whitespace:)
       when FilterNode then return FilterCompiler.new(@generator, @options[:format]).call(node)
       when DoctypeNode then return literal(DoctypeCompiler.call(node, @options[:format]).to_s)
       else unsupported(node)
@@ -127,15 +127,15 @@ module Hamli
       literal("\n") unless inline
     end
 
-    def comment(node, compact:)
+    def comment(node, suppress_inner_whitespace:)
       text = node.slice.delete_prefix('/').strip
       if text.start_with?('[') && text.end_with?(']')
         literal("<!--#{text}>\n")
-        visit_body(node.body, compact:)
+        visit_body(node.body, suppress_inner_whitespace:)
         literal('<![endif]-->')
       elsif text.empty? && !node.body.empty?
         literal("<!--\n")
-        visit_body(node.body, compact:)
+        visit_body(node.body, suppress_inner_whitespace:)
         literal('-->')
       elsif node.body.empty? && node.content
         literal('<!-- ')
@@ -178,28 +178,28 @@ module Hamli
 
     def tag_body(node)
       if node.body.first.location.start_line == node.location.end_line
-        visit(node.body.first, compact: false, inline: true)
+        visit(node.body.first, suppress_inner_whitespace: false, inline: true)
       else
-        compact = @remove_whitespace || node.inner_whitespace_control? || %w[pre textarea code].include?(node.name)
-        literal("\n") unless compact
-        visit_body(node.body, compact:)
-        @generator.trim if compact
+        suppress_inner_whitespace = @remove_whitespace || node.inner_whitespace_control? || %w[pre textarea code].include?(node.name)
+        literal("\n") unless suppress_inner_whitespace
+        visit_body(node.body, suppress_inner_whitespace:)
+        @generator.trim if suppress_inner_whitespace
       end
     end
 
-    def visit_branches(branches, compact:)
+    def visit_branches(branches, suppress_inner_whitespace:)
       branches.each do |branch|
         unsupported(branch) unless branch.is_a?(ControlNode)
         @generator.append_code(branch.ruby_source, line: branch.location.start_line)
-        visit_body(branch.body, compact:)
+        visit_body(branch.body, suppress_inner_whitespace:)
       end
     end
 
-    def control(node, following, trim_after, compact:)
+    def control(node, following, trim_after, suppress_inner_whitespace:)
       @generator.append_code(node.ruby_source, line: node.location.start_line)
       before_branch = continuation?(following)
-      visit_body(node.body, compact:, case_statement: node.case_statement?, trim_end: trim_after && !before_branch, before_branch:)
-      @generator.trim if trim_after || (compact && !node.body.empty? && (!following || before_branch || following.is_a?(HamlCommentNode)))
+      visit_body(node.body, suppress_inner_whitespace:, case_statement: node.case_statement?, trim_end: trim_after && !before_branch, before_branch:)
+      @generator.trim if trim_after || (suppress_inner_whitespace && !node.body.empty? && (!following || before_branch || following.is_a?(HamlCommentNode)))
       return if before_branch
       return if node.body.empty? && !node.continuation?
 
@@ -210,14 +210,14 @@ module Hamli
       node.is_a?(ControlNode) && node.continuation?
     end
 
-    def output_block(node, branches = [], compact:)
+    def output_block(node, branches = [], suppress_inner_whitespace:)
       unsupported(node) unless %w[= != &=].include?(node.operator) && node.ruby_source.match?(/\bdo\b/)
       variable = "_hamli_block_#{node.location.start_byte_offset}"
       @generator.append_code("#{variable} = #{node.ruby_source}", line: node.location.start_line)
       @generator.capture(variable) do
-        visit_body(node.body, compact:)
-        visit_branches(branches, compact:)
-        @generator.trim if compact
+        visit_body(node.body, suppress_inner_whitespace:)
+        visit_branches(branches, suppress_inner_whitespace:)
+        @generator.trim if suppress_inner_whitespace
       end
       @generator.append_code('end')
       @generator.append_expression(variable, escape: escape_output?(node.operator))
