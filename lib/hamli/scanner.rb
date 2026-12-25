@@ -11,7 +11,7 @@ module Hamli
       skip_byte_order_mark
     end
 
-    def advance
+    def advance_to_next_line
       skip_line_break
       @depth = read_depth
     end

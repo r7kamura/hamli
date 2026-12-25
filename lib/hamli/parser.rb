@@ -20,7 +20,7 @@ module Hamli
     private
 
     def parse_document
-      @scanner.advance
+      @scanner.advance_to_next_line
       Document.new(location(0, @source.text.bytesize), parse_body(0))
     end
 
@@ -45,7 +45,7 @@ module Hamli
 
     def parse_nested_body
       depth = @scanner.depth + 1
-      @scanner.advance
+      @scanner.advance_to_next_line
       return [].freeze unless @scanner.depth == depth
 
       yield if block_given?
@@ -53,7 +53,7 @@ module Hamli
     end
 
     def finish_line(value)
-      @scanner.advance
+      @scanner.advance_to_next_line
       value
     end
 
@@ -62,7 +62,7 @@ module Hamli
       @scanner.skip_line_content
       @scanner.skip_line_break
       @errors << Diagnostic.new(location(start, @scanner.pos), 'unexpected indentation')
-      @scanner.advance
+      @scanner.advance_to_next_line
     end
 
     def parse_line(siblings)
