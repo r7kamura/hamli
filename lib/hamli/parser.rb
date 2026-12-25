@@ -2,9 +2,6 @@
 
 module Hamli
   class Parser
-    COMMENT_CONDITION_TRAILER = /\A\s*#{PipeContinuations::LINE_BREAK}?/
-    COMMENT_MARKER = %r{\A/\s*#{PipeContinuations::LINE_BREAK}?\s*#{PipeContinuations::LINE_BREAK}?}
-    COMMENT_PREFIX = %r{\A/\s*#{PipeContinuations::LINE_BREAK}?(!?)\[}
     EMPTY_BODY = [].freeze
     INTERPOLATING_FILTERS = %w[cdata coffee coffeescript css escaped javascript less markdown plain preserve sass scss].freeze
 
@@ -101,7 +98,7 @@ module Hamli
         name = @scanner[1]
         finish_line(parse_filter(flat_location(start), name))
       elsif (line = @scanner.scan(%r{/[^\r\n]*}))
-        parse_comment(start, line)
+        parse_html_comment(start, line)
       elsif @scanner.skip(/!!!/)
         finish_line(parse_doctype(start))
       else
@@ -266,39 +263,17 @@ module Hamli
       DoctypeNode.new(location(start, @scanner.pos), type)
     end
 
-    def parse_comment(start, line)
+    def parse_html_comment(start, line)
       multiline = pipe?(line.rstrip)
       last = multiline ? continued_end(@scanner.pos) : @scanner.pos
       span = location(start, last)
-      condition, prefix_length = comment_condition(span.slice)
-      first = start + prefix_length
+      condition, header_bytesize = HtmlCommentHeader.parse(span.slice)
+      first = start + header_bytesize
       text = @source.text.byteslice(first...last)
       content = InterpolatedTextNode.new(location(first, last), interpolations(text, first).freeze, multiline:) if text.match?(Interpolations::OPENING)
       empty = HtmlCommentNode.normalize_text(text, multiline).empty?
       body = empty ? parse_nested_body : finish_line(EMPTY_BODY)
       HtmlCommentNode.new(span, body, content, condition:, text:, multiline:)
-    end
-
-    def comment_condition(slice)
-      prefix = slice.match(COMMENT_PREFIX)
-      opening = prefix.end(0) - 1 if prefix
-      closing = opening && balanced_bracket_end(slice, opening)
-      return [nil, slice.match(COMMENT_MARKER).end(0)] unless closing
-
-      trailer = slice.byteslice(closing..).match(COMMENT_CONDITION_TRAILER).end(0)
-      [slice.byteslice(prefix.begin(1)...closing), closing + trailer]
-    end
-
-    def balanced_bracket_end(slice, opening)
-      depth = 0
-      offset = opening
-      slice.byteslice(opening..).each_char do |char|
-        depth += 1 if char == '['
-        depth -= 1 if char == ']'
-        offset += char.bytesize
-        return offset if depth.zero?
-      end
-      nil
     end
 
     def parse_filter(span, name)

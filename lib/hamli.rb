@@ -24,6 +24,7 @@ module Hamli
   autoload :Helpers, 'hamli/helpers'
   autoload :HtmlAttributeNode, 'hamli/html_attribute_node'
   autoload :HtmlAttributesNode, 'hamli/html_attributes_node'
+  autoload :HtmlCommentHeader, 'hamli/html_comment_header'
   autoload :HtmlCommentNode, 'hamli/html_comment_node'
   autoload :IdNode, 'hamli/id_node'
   autoload :InterpolatedStringNode, 'hamli/interpolated_string_node'
@@ -63,6 +64,7 @@ module Hamli
     :DoctypeCompiler,
     :Generator,
     :Helpers,
+    :HtmlCommentHeader,
     :Interpolations,
     :Literal,
     :OriginalOffsetMap,
