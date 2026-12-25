@@ -37,8 +37,33 @@ RSpec.describe Hamli::Compiler do
         expect(render_lines('- if true', '  A', '- else', '  %b> B')).to eq("A\n")
       end
 
-      it 'keeps the newline after a conditional inside pre' do
-        expect(render_lines('%pre', '  A', '  - if true', '    B', '  C')).to eq("<pre>A\nB\nC</pre>\n")
+      it 'trims a conditional body inside pre' do
+        expect(render_lines('%pre', '  A', '  - if true', '    B', '  C')).to eq("<pre>A\nBC</pre>\n")
+      end
+
+      it 'keeps the newline before an empty else when text follows inside textarea' do
+        expect(render_lines('%textarea', '  - if true', '    B', '  - else', '    -# empty', '  C')).to eq("<textarea>B\nC</textarea>\n")
+      end
+
+      it 'keeps the newline in a nested conditional before the outer else' do
+        lines = ['%pre', '  - if true', '    - if true', '      B', '    - else', '      D', '  - else', '    E', '  C']
+        expect(render_lines(*lines)).to eq("<pre>B\nC</pre>\n")
+      end
+
+      it 'trims the last branch before more text inside a compact tag' do
+        expect(render_lines('%span<', '  - if false', '    A', '  - else', '    B', '  C')).to eq("<span>BC</span>\n")
+      end
+
+      it 'trims each iteration inside pre before more text' do
+        expect(render_lines('%pre', '  - 2.times do', '    %i B', '  C')).to eq("<pre><i>B</i><i>B</i>C</pre>\n")
+      end
+
+      it 'keeps the newline before a skipped loop inside pre' do
+        expect(render_lines('%pre', '  A', '  - 0.times do', '    B', '  C')).to eq("<pre>A\nC</pre>\n")
+      end
+
+      it 'trims a nested comment inside textarea' do
+        expect(render_lines('%textarea', '  /', '    B', '  C')).to eq("<textarea><!--B-->\nC</textarea>\n")
       end
 
       it 'keeps the last space of continued text' do
