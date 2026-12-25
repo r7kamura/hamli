@@ -2,7 +2,7 @@
 
 require 'hamli'
 
-RSpec.describe Hamli::Parser do
+RSpec.describe 'Hamli::Parser' do
   let(:template) do
     "\uFEFF%p 猫\n"
   end

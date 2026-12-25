@@ -2,9 +2,9 @@
 
 require 'hamli'
 
-RSpec.describe Hamli::Compiler do
+RSpec.describe 'Hamli::Compiler' do
   it 'restores whitespace after a failed compilation inside a captured block' do
-    compiler = described_class.new
+    compiler = Hamli.const_get(:Compiler).new
     failed = "%pre\n  = wrap do\n    :unknown\n      text"
 
     expect { compiler.call(failed) }.to raise_error(Hamli::UnsupportedFeatureError)

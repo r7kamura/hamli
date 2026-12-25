@@ -20,8 +20,8 @@ RSpec.describe Hamli::Preserver do
     "a\n\n" => 'a&#x000A;'
   }.each do |content, preserved|
     it "preserves #{content.inspect} like Haml" do
-      expect(Hamli::Helpers.preserve(content)).to eq(preserved)
-      expect(Hamli::Helpers.preserve(content)).to eq(Haml::Helpers.preserve(content))
+      expect(Hamli.const_get(:Helpers).preserve(content)).to eq(preserved)
+      expect(Hamli.const_get(:Helpers).preserve(content)).to eq(Haml::Helpers.preserve(content))
     end
 
     it "converts #{content.inspect} inside pre and textarea in the ~ operator" do

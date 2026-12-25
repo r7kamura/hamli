@@ -2,7 +2,7 @@
 
 require 'hamli/tilt'
 
-RSpec.describe Hamli::Compiler do
+RSpec.describe 'Hamli::Compiler' do
   def render(source, **locals)
     Hamli::Template.new { source }.render(Object.new, locals)
   end

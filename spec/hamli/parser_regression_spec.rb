@@ -2,7 +2,7 @@
 
 require 'hamli'
 
-RSpec.describe Hamli::Parser do
+RSpec.describe 'Hamli::Parser' do
   ['#', '#!', '#?', '#あ', '# x'].each do |source|
     it "locates the missing ID in #{source.inspect}" do
       error = Hamli.parse("日本語\r\n#{source}").errors.first

@@ -51,6 +51,21 @@ module Hamli
   autoload :TextNode, 'hamli/text_node'
   autoload :UnsupportedFeatureError, 'hamli/unsupported_feature_error'
 
+  private_constant(
+    :AttributeCompiler,
+    :Compiler,
+    :DoctypeCompiler,
+    :Generator,
+    :Helpers,
+    :Interpolations,
+    :Literal,
+    :OriginalOffsetMap,
+    :OriginalSource,
+    :Parser,
+    :PipeContinuations,
+    :RailsHelpers
+  )
+
   def self.compile(source, **options)
     Compiler.new(options).call(source)
   end

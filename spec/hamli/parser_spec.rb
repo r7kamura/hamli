@@ -3,9 +3,9 @@
 require 'hamli'
 require_relative '../support/parser_samples'
 
-RSpec.describe Hamli::Parser do
+RSpec.describe 'Hamli::Parser' do
   let(:text) { ParserSamples::JAPANESE.gsub("\n", "\r\n") }
-  let(:result) { described_class.new.call(text) }
+  let(:result) { Hamli.parse(text) }
   let(:article) { result.document.children.last.children.first }
 
   it 'retains nested tags and class shortcuts' do

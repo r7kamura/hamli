@@ -5,7 +5,7 @@ require 'haml'
 require 'hamli/tilt'
 require 'tempfile'
 
-RSpec.describe Hamli::Compiler do
+RSpec.describe 'Hamli::Compiler' do
   def render(source, **locals)
     Hamli::Template.new { source }.render(Object.new, locals)
   end
@@ -581,12 +581,12 @@ RSpec.describe Hamli::Compiler do
   end
 
   it 'rejects invalid indentation' do
-    expect { described_class.new.call('  %a') }.to raise_error(ArgumentError, /Line 1/)
+    expect { Hamli.compile('  %a') }.to raise_error(ArgumentError, /Line 1/)
   end
 
   it 'reports the offending attribute on the continuation line' do
     source = "%p(foo='bar'\r\n日本 'bad')"
-    expect { described_class.new.call(source) }.to raise_error(Hamli::TemplateError) do |error|
+    expect { Hamli.compile(source) }.to raise_error(Hamli::TemplateError) do |error|
       expect(error.line).to eq(2)
       expect(error.message).to include('invalid attribute list')
     end

@@ -25,5 +25,4 @@ module Hamli
       offset
     end
   end
-  private_constant :Interpolations
 end

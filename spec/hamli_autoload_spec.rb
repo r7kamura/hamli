@@ -46,15 +46,21 @@ RSpec.describe Hamli do
   def private_constants_script
     <<~'RUBY'
       require 'hamli'
-      abort unless Hamli.parse('%p').success?
-      %w[Interpolations PipeContinuations].each do |name|
-        begin
+      names = %w[
+        AttributeCompiler Compiler DoctypeCompiler Generator Helpers Interpolations Literal
+        OriginalOffsetMap OriginalSource Parser PipeContinuations RailsHelpers
+      ]
+      expect_private = lambda do
+        names.each do |name|
           eval("Hamli::#{name}")
           abort "#{name} should be private"
-        rescue NameError
-          # expected
+        rescue NameError => e
+          abort e.message unless e.message.include?("private constant Hamli::#{name} referenced")
         end
       end
+      expect_private.call
+      names.each { |name| Hamli.const_get(name) }
+      expect_private.call
     RUBY
   end
 

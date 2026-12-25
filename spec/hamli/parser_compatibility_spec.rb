@@ -5,7 +5,7 @@ require 'hamli'
 require_relative '../support/parser_samples'
 require_relative '../support/expression_ranges'
 
-RSpec.describe Hamli::Parser do
+RSpec.describe 'Hamli::Parser' do
   {
     'an empty control line' => "-\n= title",
     'a comment in an output line' => '= # comment',

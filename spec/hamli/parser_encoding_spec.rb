@@ -2,7 +2,7 @@
 
 require 'hamli'
 
-RSpec.describe Hamli::Parser do
+RSpec.describe 'Hamli::Parser' do
   def encode_template(encoding, template = "%p a\n")
     template.encode(encoding)
   rescue Encoding::ConverterNotFoundError

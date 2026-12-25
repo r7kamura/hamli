@@ -103,17 +103,17 @@ RSpec.describe Hamli, '.compile' do
 
   it 'does not build an offset map while compiling a valid template' do
     source = "-# coding: Windows-31J\n".b + '%p 猫'.encode('Windows-31J').b
-    allow(Hamli::OriginalOffsetMap).to receive(:new).and_call_original
+    allow(described_class.const_get(:OriginalOffsetMap)).to receive(:new).and_call_original
 
     expect(Object.new.instance_eval(described_class.compile(source))).to eq("<p>猫</p>\n")
-    expect(Hamli::OriginalOffsetMap).not_to have_received(:new)
+    expect(described_class.const_get(:OriginalOffsetMap)).not_to have_received(:new)
   end
 
   it 'builds an offset map only after a syntax error in a converted template' do
     source = "-# coding: Windows-31J\n".b + "%p 猫\n= \n".encode('Windows-31J').b
-    allow(Hamli::OriginalOffsetMap).to receive(:new).and_call_original
+    allow(described_class.const_get(:OriginalOffsetMap)).to receive(:new).and_call_original
 
     expect { described_class.compile(source) }.to raise_error(Hamli::TemplateError)
-    expect(Hamli::OriginalOffsetMap).to have_received(:new).once
+    expect(described_class.const_get(:OriginalOffsetMap)).to have_received(:new).once
   end
 end

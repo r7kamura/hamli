@@ -68,5 +68,4 @@ module Hamli
       result << @text.byteslice(first...last)
     end
   end
-  private_constant :PipeContinuations
 end

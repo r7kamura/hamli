@@ -5,7 +5,7 @@ require 'haml'
 require 'haml/template'
 require 'hamli/tilt'
 
-RSpec.describe Hamli::Parser do
+RSpec.describe 'Hamli::Parser' do
   let(:view) do
     record_class = stub_const('Record', Struct.new(:id) { def to_key = [id] })
     Struct.new(:record).new(record_class.new(1))

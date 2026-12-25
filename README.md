@@ -36,6 +36,11 @@ Treat node constructors and the inheritance hierarchy as internal. For
 example, use `each_child` to walk a tree without testing for
 `Hamli::ContainerNode`. Leave parser construction (`Hamli::Parser.new`)
 and code generation (`Hamli::Compiler` and `Hamli::Generator`) to Hamli.
+Those three constants are private.
+
+`Hamli::AttributeRenderer`, `Hamli::FilterCompiler`, `Hamli::Preserver`,
+`Hamli::SafeHtmlEscaper` and `Hamli::Source` are also internal. They remain
+accessible only because generated Ruby refers to them.
 
 ## Parsing a template
 

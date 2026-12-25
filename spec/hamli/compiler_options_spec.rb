@@ -2,7 +2,7 @@
 
 require 'hamli/tilt'
 
-RSpec.describe Hamli::Compiler do
+RSpec.describe 'Hamli::Compiler' do
   def supported_options
     {
       attr_quote: "'",
