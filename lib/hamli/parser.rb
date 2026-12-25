@@ -338,7 +338,7 @@ module Hamli
           next
         end
 
-        length = interpolation_length(text.byteslice(opening..))
+        length = interpolation_length(text, opening)
         unless length
           @errors << Diagnostic.new(location(first + opening, first + text.bytesize), 'unclosed interpolation')
           break
@@ -350,10 +350,34 @@ module Hamli
       parts
     end
 
-    def interpolation_length(fragment)
-      return fragment[Interpolations::VARIABLE].bytesize unless fragment.start_with?('#{')
+    def interpolation_length(text, opening)
+      return text.byteslice(opening..)[Interpolations::VARIABLE].bytesize unless text.getbyte(opening + 1) == 123
 
-      closing_brace_end(fragment.byteslice(1..))&.succ
+      closing = text.byteindex(/\W/, opening + 2)
+      return closing - opening + 1 if closing && text.getbyte(closing) == 125
+
+      braced_interpolation_length(text, opening + 1)
+    end
+
+    def braced_interpolation_length(text, start)
+      limit = text.byteindex('}', start)
+      additional_braces = 1
+      while limit
+        length = closing_brace_end(text.byteslice(start..limit))
+        return length + 1 if length
+        return if limit == text.bytesize - 1
+
+        limit = next_brace_limit(text, limit, additional_braces)
+        additional_braces *= 2
+      end
+    end
+
+    def next_brace_limit(text, limit, count)
+      count.times do
+        limit = text.byteindex('}', limit + 1)
+        return text.bytesize - 1 unless limit
+      end
+      limit
     end
 
     # A comma consumes the next nonblank line. A pipe only joins other

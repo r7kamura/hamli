@@ -4,6 +4,11 @@ require 'haml'
 require 'hamli/tilt'
 
 RSpec.describe Hamli::FilterCompiler do
+  it 'keeps adjacent JavaScript expressions separate across nested and quoted braces' do
+    source = [':javascript', '  show(#{name}#{ { key: "}}}" }.fetch(:key) }#{__LINE__});', '  show(#{name});'].join("\n")
+    expect(Hamli::Template.new { source }.render(Object.new, name: '<&')).to eq("<script>\n  show(<&}}}2);\n  show(<&);\n</script>\n")
+  end
+
   ["\n", "\r\n", "\r"].each do |newline|
     it "keeps Ruby filter assignments and line numbers with #{newline.inspect}" do
       source = [':ruby', '  x = 42', '  line = __LINE__', '= x', '= line', '= __LINE__'].join(newline)
