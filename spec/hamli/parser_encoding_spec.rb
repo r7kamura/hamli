@@ -17,6 +17,7 @@ RSpec.describe 'Hamli::Parser' do
     it "returns a diagnostic for #{encoding}" do
       result = Hamli.parse(encode_template(encoding))
       expect(result).not_to be_success
+      expect(result.document).to be_nil
       expect(result.errors.map(&:message)).to eq(["unsupported encoding #{encoding}"])
     end
   end
@@ -28,9 +29,8 @@ RSpec.describe 'Hamli::Parser' do
 
   it 'keeps the original input and encoding' do
     source = "%p あ\n".encode('UTF-16LE')
-    document = Hamli.parse(source).document
-    expect([document.slice.b, document.slice.encoding]).to eq([source.b, Encoding::UTF_16LE])
-    expect(document.body).to be_empty
+    text = Hamli.parse(source).errors.first.location.source.text
+    expect([text.b, text.encoding]).to eq([source.b, Encoding::UTF_16LE])
   end
 
   it 'points the diagnostic at the start of the input' do
@@ -46,10 +46,10 @@ RSpec.describe 'Hamli::Parser' do
     expect([location.location.start_character_offset, location.location.end_character_offset]).to eq([0, 0])
   end
 
-  it 'reads document locations of an unsupported encoding without raising' do
-    location = Hamli.parse("%p a\n%p b\n".encode('UTF-32LE')).document.location
-    expect([location.start_byte_offset, location.end_byte_offset]).to eq([0, 40])
-    expect([location.start_character_offset, location.end_character_offset, location.start_line]).to eq([0, 40, 1])
+  it 'returns no document when the input contains an invalid byte sequence' do
+    result = Hamli.parse("%p a\n%p \xFF".b.force_encoding('UTF-8'))
+    expect(result).not_to be_success
+    expect(result.document).to be_nil
   end
 
   it 'keeps reporting invalid characters in ASCII compatible encodings' do

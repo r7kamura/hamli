@@ -67,9 +67,17 @@ else
 end
 ```
 
-`Hamli.parse` returns a `Hamli::ParseResult`. Its `document` is a `Hamli::Document`,
-even when errors leave the tree incomplete. Check `success?` before applying
-edits. Nodes, locations, diagnostics and their collections are frozen.
+`Hamli.parse` returns a `Hamli::ParseResult`.
+
+| Input | `result.success?` | `result.document` |
+| --- | --- | --- |
+| Valid input, including empty input | `true` | A `Hamli::Document` |
+| Syntax errors detected during parsing | `false` | A possibly incomplete document |
+| Unsupported encoding or invalid byte sequence | `false` | `nil` |
+
+Check `success?` before applying edits. If parsing cannot start, the original
+text is available through `result.errors.first.location.source.text`.
+Nodes, locations, diagnostics and their collections are frozen.
 The source keeps a frozen copy of the text.
 The parser does not validate all Haml and Ruby syntax.
 

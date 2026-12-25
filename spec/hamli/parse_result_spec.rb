@@ -3,6 +3,18 @@
 require 'hamli'
 
 RSpec.describe Hamli::ParseResult do
+  it 'returns an empty document for empty input' do
+    result = Hamli.parse('')
+    expect(result).to be_success
+    expect(result.document.body).to be_empty
+  end
+
+  it 'retains a partial document after a syntax error' do
+    result = Hamli.parse("%p\n=\n%footer")
+    expect(result).not_to be_success
+    expect(result.document.body.map(&:name)).to eq(%w[p footer])
+  end
+
   it 'returns the parsed document' do
     result = Hamli.parse('%p')
     expect(result).to be_a(described_class)

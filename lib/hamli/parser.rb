@@ -10,40 +10,17 @@ module Hamli
     end
 
     def parse
-      document = parse_document
-      ParseResult.new(document, @errors)
+      validate_encoding
+      return ParseResult.new(nil, @errors) unless @errors.empty?
+
+      ParseResult.new(parse_document, @errors)
     end
 
     private
 
     def parse_document
-      if unsupported_encoding?
-        report_unsupported_encoding
-      elsif @source.text.valid_encoding?
-        @scanner.advance
-        body = parse_body(0)
-      else
-        report_invalid_encoding(@source.text)
-      end
-      Document.new(location(0, @source.text.bytesize), body || [].freeze)
-    end
-
-    def unsupported_encoding?
-      !@source.text.encoding.ascii_compatible?
-    end
-
-    def report_unsupported_encoding
-      @errors << Diagnostic.new(location(0, 0), "unsupported encoding #{@source.text.encoding}")
-    end
-
-    def report_invalid_encoding(text)
-      offset = 0
-      text.each_char do |character|
-        break unless character.valid_encoding?
-
-        offset += character.bytesize
-      end
-      @errors << Diagnostic.new(location(offset, offset + 1), "invalid #{text.encoding} character")
+      @scanner.advance
+      Document.new(location(0, @source.text.bytesize), parse_body(0))
     end
 
     def location(first, last)
@@ -357,6 +334,26 @@ module Hamli
 
     def comma?(line)
       line.end_with?(',') && line.bytesize > 1 && !line.match?(/(?:\A|\W)\?,\z|\?\\,\z/)
+    end
+
+    def validate_encoding
+      text = @source.text
+      unless text.encoding.ascii_compatible?
+        @errors << Diagnostic.new(location(0, 0), "unsupported encoding #{text.encoding}")
+        return
+      end
+
+      report_invalid_encoding(text) unless text.valid_encoding?
+    end
+
+    def report_invalid_encoding(text)
+      offset = 0
+      text.each_char do |character|
+        break unless character.valid_encoding?
+
+        offset += character.bytesize
+      end
+      @errors << Diagnostic.new(location(offset, offset + 1), "invalid #{text.encoding} character")
     end
   end
 end
