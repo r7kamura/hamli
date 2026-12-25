@@ -32,6 +32,53 @@ RSpec.describe Hamli do
     end
   end
 
+  ['[user["]"]]', '[user["["]]', '[users[keys[0]], :row]'].each do |reference|
+    context "with object reference #{reference}" do
+      let(:result) do
+        described_class.parse("%p#{reference} hi")
+      end
+
+      it 'locates the entire reference and its content' do
+        node = result.document.body.first.attributes.first
+        expect(result).to be_success
+        expect(node).to be_a(Hamli::ObjectReferenceNode)
+        expect(node.slice).to eq(reference)
+        expect(node.content_location.slice).to eq(reference[1...-1])
+      end
+
+      it 'keeps the following text separate' do
+        expect(result.document.body.first.body.first.slice).to eq('hi')
+      end
+    end
+  end
+
+  ['[user["]', '[user["]"]', '[users[0]'].each do |reference|
+    context "with unclosed object reference #{reference}" do
+      let(:result) do
+        described_class.parse("%p#{reference}\n%em next")
+      end
+
+      it 'reports the opening bracket' do
+        expect(result).not_to be_success
+        expect(result.errors.map(&:message)).to eq(['unclosed object reference'])
+        expect(result.errors.first.location.start_byte_offset).to eq(2)
+        expect(result.errors.first.location.slice).to eq('[')
+      end
+
+      it 'skips the incomplete reference and resumes on the next line' do
+        expect(result.document.body.first.attributes).to be_empty
+        expect(result.document.body.last.body.first.slice).to eq('next')
+      end
+    end
+  end
+
+  it 'rejects an incomplete expression inside a closed object reference' do
+    result = described_class.parse('%p[user.fetch(] hi')
+    expect(result.errors.map(&:message)).to eq(['invalid object reference'])
+    expect(result.errors.first.location.slice).to eq('[user.fetch(]')
+    expect(result.document.body.first.attributes).to be_empty
+  end
+
   it 'retains expressions inside HTML attributes in source order' do
     source = '%a(href=@url title="名前 #{user["name"]} \#{literal}" disabled lang=language)'
     group = described_class.parse(source).document.body.first.attributes.first

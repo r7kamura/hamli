@@ -454,15 +454,29 @@ module Hamli
       nil
     end
 
+    def closing_bracket_end(fragment)
+      depth = 0
+      ::Prism.lex(fragment).value.each do |token,|
+        case token.type
+        when :BRACKET_LEFT, :BRACKET_LEFT_ARRAY
+          depth += 1
+        when :BRACKET_RIGHT
+          depth -= 1
+          return token.location.end_offset if depth.zero?
+        end
+      end
+      nil
+    end
+
     def parse_object_reference
       start = @scanner.pos
-      depth = 0
-      while @scanner.skip(/[^\[\]\r\n]*[\[\]]/)
-        depth += @source.text.getbyte(@scanner.pos - 1) == 91 ? 1 : -1
-        return ObjectReferenceNode.new(location(start, @scanner.pos)) if depth.zero?
-      end
-      @scanner.pos = start
-      nil
+      fragment = @scanner.check(/[^\r\n]*/)
+      length = closing_bracket_end(fragment)
+      return Diagnostic.new(location(start, start + 1), 'unclosed object reference') unless length
+      return Diagnostic.new(location(start, start + length), 'invalid object reference') unless ::Prism.parse_success?(fragment.byteslice(0, length))
+
+      @scanner.pos = start + length
+      ObjectReferenceNode.new(location(start, @scanner.pos))
     end
 
     def parse_attribute_groups(attributes)
