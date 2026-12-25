@@ -67,6 +67,22 @@ This prototype supports a subset of Haml. Filters, error reporting and
 whitespace handling still differ from Haml. Review rendered output before
 switching templates.
 
+### Markdown
+
+Add `tilt` and a Markdown engine such as `redcarpet` to your Gemfile.
+Hamli uses Tilt's Markdown engine only for `:markdown` filters.
+
+```haml
+:markdown
+  # Welcome
+
+  Hello, **#{name}**!
+```
+
+Hamli converts static Markdown at compile time. When the body contains
+Ruby expressions, Hamli interpolates them before converting the whole
+body at render time. The result can contain raw HTML, so use trusted input.
+
 ## Traversal
 
 - `each_child` visits direct children. `children` returns them as an array.

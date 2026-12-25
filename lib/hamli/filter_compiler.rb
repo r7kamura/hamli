@@ -9,6 +9,8 @@ module Hamli
 
     def call(node)
       case node.name
+      when 'markdown'
+        compile_with_tilt(node, 'redcarpet')
       when 'ruby'
         @generator.append_code(node.slice.lines.drop(1).join, line: node.location.start_line + 1)
       when 'cdata', 'css', 'plain', 'javascript', 'escaped', 'preserve'
@@ -17,7 +19,53 @@ module Hamli
       end
     end
 
+    def self.render_with_tilt(name, dependency, text)
+      tilt_template(name, dependency).new { text }.render
+    end
+
+    def self.tilt_template(name, dependency)
+      require 'tilt'
+      ::Tilt["t.#{name}"] || raise(LoadError)
+    rescue LoadError
+      raise LoadError, "Install tilt and #{dependency} to use the :#{name} filter"
+    end
+
+    private_class_method :tilt_template
+
     private
+
+    def compile_with_tilt(node, dependency)
+      if node.body.empty?
+        @generator.append_static(FilterCompiler.render_with_tilt(node.name, dependency, filter_text(node)))
+      else
+        expression = "::Hamli::FilterCompiler.render_with_tilt(#{node.name.inspect}, #{dependency.inspect}, #{filter_expression(node)})"
+        @generator.append_dynamic(expression, line: node.location.start_line + 1)
+      end
+      @generator.append_static("\n")
+    end
+
+    def filter_text(node)
+      node.slice.lines.drop(1).map { |line| "#{line[node.body_indentation..].to_s.chomp}\n" }.join
+    end
+
+    def filter_expression(node)
+      offset = node.location.source.line_starts.fetch(node.location.start_line)
+      fragments = []
+      node.body.each do |part|
+        fragments << filter_literal(node, offset, part.location.start_byte_offset)
+        fragments << "(#{part.content_location.slice}).to_s"
+        offset = part.location.end_byte_offset
+      end
+      fragments << filter_literal(node, offset, node.location.end_byte_offset)
+      "[#{fragments.join(', ')}].join"
+    end
+
+    def filter_literal(node, first, last)
+      text = node.location.source.text.byteslice(first...last)
+      text = text.sub(/\A[ \t]{0,#{node.body_indentation}}/, '') if first == node.location.source.line_starts[node.location.start_line]
+      text = text.gsub(/\r?\n[ \t]{0,#{node.body_indentation}}/, "\n").gsub('\#{', '#{')
+      ("\n" * text.count("\n")) + text.inspect
+    end
 
     def filter_wrapper(name)
       case name
