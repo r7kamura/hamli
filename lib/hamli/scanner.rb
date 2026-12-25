@@ -4,17 +4,46 @@ require 'strscan'
 
 module Hamli
   class Scanner < ::StringScanner
+    attr_reader :depth
+
     def skip_byte_order_mark
       self.pos = 3 if string.byteslice(0, 3).b == "\xEF\xBB\xBF".b
     end
 
-    def read_indentation
-      until eos?
-        width = skip(/\t+| */)
-        return width unless match?(/[ \t\r\n]|\z/)
-        return :mixed unless skip(/[ \t]*(?:\r?\n|\r|\z)/)
+    def advance
+      skip_line_break
+      @depth = read_depth
+    end
+
+    def indentation
+      @depth * @unit.to_i
+    end
+
+    def child_indentation
+      indentation + @unit.to_i
+    end
+
+    def skip_flat_body
+      indent = indentation
+      finish = pos
+      while skip_line_break
+        spaces = skip(/[ \t]*/)
+        break if eos?
+        next if match?(/[\r\n]/)
+        break if spaces <= indent
+
+        @tabs = string.getbyte(pos - spaces) == 9 if @tabs.nil?
+        @unit ||= spaces - indent
+        break if spaces < indent + @unit
+
+        width = indent + @unit
+        first = pos - spaces
+        prefix = string.byteslice(first, width)
+        yield first, first + width unless prefix == (@tabs ? "\t" : ' ') * width
+        skip_line_content
+        finish = pos
       end
-      nil
+      self.pos = finish
     end
 
     def skip_line_break
@@ -50,6 +79,30 @@ module Hamli
         break
       end
       self.pos = position
+      nil
+    end
+
+    private
+
+    def read_depth
+      width = read_indentation
+      return :invalid if width == :mixed
+      return width if width.nil? || width.zero?
+
+      tabs = string.getbyte(pos - width) == 9
+      @tabs = tabs if @tabs.nil?
+      @unit ||= width
+      return :invalid if @tabs != tabs || (width % @unit).positive?
+
+      width / @unit
+    end
+
+    def read_indentation
+      until eos?
+        width = skip(/\t+| */)
+        return width unless match?(/[ \t\r\n]|\z/)
+        return :mixed unless skip(/[ \t]*(?:\r?\n|\r|\z)/)
+      end
       nil
     end
   end

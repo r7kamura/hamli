@@ -4,6 +4,7 @@ require_relative 'hamli/version'
 
 module Hamli
   autoload :AttributeCompiler, 'hamli/attribute_compiler'
+  autoload :AttributeParser, 'hamli/attribute_parser'
   autoload :AttributeRenderer, 'hamli/attribute_renderer'
   autoload :AttributesGroupNode, 'hamli/attributes_group_node'
   autoload :ClassNode, 'hamli/class_node'
@@ -55,6 +56,7 @@ module Hamli
 
   private_constant(
     :AttributeCompiler,
+    :AttributeParser,
     :Compiler,
     :DoctypeCompiler,
     :Generator,

@@ -21,7 +21,10 @@ module Hamli
     end
 
     def continuation?
-      source = ruby_source
+      self.class.continuation?(ruby_source)
+    end
+
+    def self.continuation?(source)
       return false unless source.match?(/\A(?:else|elsif|ensure|in|rescue|when)\b/)
 
       CONTINUATIONS.include?(::Prism.lex(source).value.first.first.type)

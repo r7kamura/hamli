@@ -7,8 +7,12 @@ module Hamli
     def initialize(location, body, content = nil, condition: nil, text: location.slice.delete_prefix('/'), multiline: false)
       @condition = condition && PipeContinuations.join(condition).freeze
       @content = content
-      @text = (multiline ? PipeContinuations.join(text.rstrip.delete_suffix('|')) : text).strip.freeze
+      @text = self.class.normalize_text(text, multiline).freeze
       super(location, body)
+    end
+
+    def self.normalize_text(text, multiline)
+      (multiline ? PipeContinuations.join(text.rstrip.delete_suffix('|')) : text).strip
     end
 
     private
