@@ -53,35 +53,35 @@ module Hamli
       index = 0
       while index < nodes.size
         node = nodes[index]
+        last = group_end_index(nodes, index)
         if node.is_a?(ControlNode)
-          index = control_group(nodes, index, trim_end, suppress_inner_whitespace:)
-        elsif node.is_a?(OutputNode) && !node.body.empty? && continuation?(nodes[index + 1])
-          last = last_branch_index(nodes, index)
+          control_group(nodes, index, last, trim_end, suppress_inner_whitespace:)
+        elsif node.is_a?(OutputNode) && last > index
           output_block(node, nodes[(index + 1)..last], suppress_inner_whitespace:)
-          index = last
         else
           visit(node, suppress_inner_whitespace:)
         end
-        index += 1
+        index = last + 1
       end
     end
 
-    def last_branch_index(nodes, index)
+    def group_end_index(nodes, index)
+      node = nodes[index]
+      return index unless node.is_a?(ControlNode) || (node.is_a?(OutputNode) && !node.body.empty?)
+
       index += 1 while continuation?(nodes[index + 1])
       index
     end
 
-    def control_group(nodes, index, trim_end, suppress_inner_whitespace:)
+    def control_group(nodes, index, last, trim_end, suppress_inner_whitespace:)
       node = nodes[index]
       @generator.trim if trim_before?(node)
-      last = last_branch_index(nodes, index)
       trim = (suppress_inner_whitespace || node.ruby_source.match?(/\Aif\s/)) &&
              (trim_before?(nodes[last + 1]) || (trim_end && last == nodes.size - 1))
       index.upto(last) do |position|
         following = nodes[position + 1]
-        control(nodes[position], following, trim && (position == last || following.ruby_source == 'else'), suppress_inner_whitespace:)
+        control(nodes[position], following, trim && (position == last || following.ruby_source == 'else'), before_branch: position < last, suppress_inner_whitespace:)
       end
-      last
     end
 
     def nodes_for_compilation(nodes, before_branch:, trim_end:)
@@ -195,9 +195,8 @@ module Hamli
       end
     end
 
-    def control(node, following, trim_after, suppress_inner_whitespace:)
+    def control(node, following, trim_after, before_branch:, suppress_inner_whitespace:)
       @generator.append_code(node.ruby_source, line: node.location.start_line)
-      before_branch = continuation?(following)
       visit_body(node.body, suppress_inner_whitespace:, case_statement: node.case_statement?, trim_end: trim_after && !before_branch, before_branch:)
       @generator.trim if trim_after || (suppress_inner_whitespace && !node.body.empty? && (!following || before_branch || following.is_a?(HamlCommentNode)))
       return if before_branch
