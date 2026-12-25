@@ -48,9 +48,8 @@ RSpec.describe Hamli, '.compile' do
   end
 
   it 'strips a UTF-8 BOM without changing the original binary string' do
-    source = "\uFEFF%p 日本".b.freeze
-    expect(described_class.compile(source)).to eq(described_class.compile('%p 日本'))
-    expect(described_class.compile("\uFEFF%br")).to eq(described_class.compile('%br'))
+    expect(Object.new.instance_eval(described_class.compile("\uFEFF%p 日本".b.freeze))).to eq("<p>日本</p>\n")
+    expect(Object.new.instance_eval(described_class.compile("\uFEFF%br"))).to eq("<br>\n")
   end
 
   it 'reports the first diagnostic at its normalized location' do

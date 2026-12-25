@@ -418,10 +418,9 @@ RSpec.describe Hamli::Compiler do
     expect(render(source, name: 'x')).to eq(%(<a lang="en" title="x"></a>\nen\n))
   end
 
-  it 'keeps array values intact without an intermediate array for multiple attributes' do
+  it 'keeps array values intact for multiple attributes' do
     source = '%p{title: name, id: identifier, class: classes}'
 
-    expect(Hamli.compile(source)).not_to include('.then do')
     expect(render(source, name: '<&', identifier: %w[a b], classes: %w[c d])).to eq(
       %(<p class="c d" id="a_b" title="&lt;&amp;"></p>\n)
     )

@@ -6,9 +6,8 @@ RSpec.describe Hamli::Compiler do
   it 'restores whitespace after a failed compilation inside a captured block' do
     compiler = described_class.new
     failed = "%pre\n  = wrap do\n    :unknown\n      text"
-    source = "= value\n%p next"
 
     expect { compiler.call(failed) }.to raise_error(Hamli::UnsupportedFeatureError)
-    expect(compiler.call(source)).to eq(described_class.new.call(source))
+    expect(Object.new.instance_eval(compiler.call("= 1 + 1\n%p next"))).to eq("2\n<p>next</p>\n")
   end
 end
