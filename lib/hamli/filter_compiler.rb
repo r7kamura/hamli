@@ -13,6 +13,8 @@ module Hamli
         @generator.append_static("<script>\n")
         compile_with_tilt(node, 'coffee-script', name: 'coffee')
         @generator.append_static("</script>\n")
+      when 'erb'
+        compile_erb(node)
       when 'markdown'
         compile_with_tilt(node, 'redcarpet')
         @generator.append_static("\n")
@@ -26,6 +28,10 @@ module Hamli
         @generator.append_static("</style>\n")
       else unsupported(node)
       end
+    end
+
+    def self.precompile_erb(text)
+      tilt_template('erb', 'erb').new { text }.send(:precompiled, {}).first
     end
 
     def self.render_with_tilt(name, dependency, text)
@@ -53,6 +59,21 @@ module Hamli
 
     private
 
+    def compile_erb(node)
+      expression = FilterCompiler.precompile_erb(filter_text(node, erb_source(node)))
+      @generator.append_dynamic(expression, line: node.location.start_line)
+      @generator.append_static("\n")
+    end
+
+    def erb_source(node)
+      location = node.location
+      text = location.source.text
+      following = text.byteindex(/\S/, location.end_byte_offset)
+      return node.slice.rstrip unless following
+
+      text.byteslice(location.start_byte_offset..text.byterindex(/[\r\n]/, following))
+    end
+
     def compile_with_tilt(node, dependency, name: node.name)
       if node.body.empty?
         @generator.append_static(FilterCompiler.render_with_tilt(name, dependency, filter_text(node)))
@@ -62,8 +83,8 @@ module Hamli
       end
     end
 
-    def filter_text(node)
-      text = node.slice.lines.drop(1).map { |line| "#{line[node.body_indentation..].to_s.chomp}\n" }.join
+    def filter_text(node, source = node.slice)
+      text = source.gsub(/\r\n?/, "\n").lines.drop(1).map { |line| "#{line[node.body_indentation..].to_s.chomp}\n" }.join
       %w[coffee coffeescript].include?(node.name) ? text.gsub('\#{', '#{') : text
     end
 

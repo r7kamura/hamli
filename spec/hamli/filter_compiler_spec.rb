@@ -5,6 +5,11 @@ require 'hamli/tilt'
 
 RSpec.describe Hamli::FilterCompiler do
   [
+    ':erb',
+    "- foo = 'bar'\n:erb\n  <%= foo %>",
+    ":erb\n  <% if true %>\n  ok\n  <% else %>\n  ng\n  <% end %>",
+    ":erb\n  <%= 'foo' +\n      'bar' %>",
+    "%div\r\n  :erb\r\n    <% if true %>\r\n      ok\r\n    <% end %>\r\n\r\n  %p After",
     ":markdown\n  # Haml",
     ":markdown\n  First paragraph\n\n  Another **paragraph**",
     ':markdown',
@@ -24,6 +29,31 @@ RSpec.describe Hamli::FilterCompiler do
     it "matches Haml for #{source.inspect}" do
       expect(Hamli::Template.new { source }.render).to eq(Haml::Template.new { source }.render)
     end
+  end
+
+  it 'uses template locals, Haml assignments and the receiver inside ERB' do
+    scope = Object.new
+    scope.instance_variable_set(:@prefix, 'Hello')
+    scope.define_singleton_method(:greet) { |name| "Hi #{name}" }
+    source = "- name = user.upcase\n:erb\n  <p><%= greet(name) %> <%= @prefix %></p>"
+    expect(Hamli::Template.new { source }.render(scope, user: 'Ada')).to eq("<p>Hi ADA Hello</p>\n\n")
+  end
+
+  it 'keeps Haml interpolation literal and escapes only the surrounding Haml expressions' do
+    source = "= value\n:erb\n  \#{missing} <%= value %>\n= value"
+    expect(Hamli::Template.new { source }.render(Object.new, value: '<b>')).to eq("&lt;b&gt;\n\#{missing} <b>\n\n&lt;b&gt;\n")
+  end
+
+  it 'preserves the outer buffer across consecutive ERB filters' do
+    source = "%p Before\n:erb\n  <%= 1 %>\n:erb\n  <%= 2 %>\n%p After"
+    template = Hamli::Template.new(outvar: '_erbout') { source }
+    expect(template.render).to eq(Haml::Template.new { source }.render)
+  end
+
+  it 'names the optional gems when no ERB engine is available' do
+    allow(Tilt).to receive(:[]).with('t.erb').and_raise(LoadError)
+
+    expect { Hamli.compile(':erb') }.to raise_error(LoadError, /tilt and erb/)
   end
 
   it 'converts the interpolated body on each render' do

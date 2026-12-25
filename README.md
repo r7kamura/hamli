@@ -86,6 +86,21 @@ Ruby expressions are converted on each render. Interpolated values go
 directly into the CoffeeScript source, so use only trusted values.
 Parsing and other filters do not load the CoffeeScript compiler.
 
+### ERB
+
+Add `tilt` alongside `erb` to compile `:erb` filters. Tilt selects the ERB
+engine and may use Erubi when installed, which can change newline trimming.
+
+```haml
+- greeting = 'Hello'
+:erb
+  <p><%= greeting %>, <%= ERB::Util.html_escape(name) %></p>
+```
+
+ERB shares the template's locals, instance variables and helpers. Hamli
+leaves `#{...}` in the filter text alone and inserts the result as HTML.
+Escape untrusted values inside ERB.
+
 ### Markdown
 
 Add `tilt` and a Markdown engine such as `redcarpet` to your Gemfile.
