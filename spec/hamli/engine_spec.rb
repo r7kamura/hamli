@@ -13,6 +13,31 @@ RSpec.describe Hamli::Engine do
     expect(render(source, items: ['<&'])).to eq("<ul>\n<li class=\"row\" title=\"&lt;&amp;\">&lt;&amp;</li>\n</ul>\n")
   end
 
+  [
+    "%p(z=first\n  a=missing)",
+    "%p{z: first,\n  a: missing}",
+    "%p(z=first\n  a=second){b: missing}",
+    "%p(z='one'\n  a=\"prefix\#{missing}\")",
+    ".card(class=first\n  title=missing)"
+  ].each do |source|
+    it "reports the failing attribute line in #{source.inspect}" do
+      template = Hamli::Template.new('example.haml', 1) { source }
+
+      expect { template.render(Object.new, first: 1, second: 2) }.to raise_error(NameError, /missing/) do |error|
+        expect(error.backtrace_locations.first.lineno).to eq(2)
+      end
+    end
+  end
+
+  it 'evaluates multiline attributes in source order before sorting the output' do
+    values = ['<one>', 'two']
+    scope = Object.new
+    scope.define_singleton_method(:item) { values.shift }
+    source = "%p(z=item\n  a=item\n  b=__LINE__)\n= __LINE__"
+
+    expect(Hamli::Template.new { source }.render(scope)).to eq(%(<p a="two" b="3" z="&lt;one&gt;"></p>\n4\n))
+  end
+
   it 'preserves evaluation order while sorting attributes' do
     calls = []
     source = '%a{title: (calls << 1; "one"), data: {z: (calls << 2; "two"), post_id: (calls << 3; "three")}}'

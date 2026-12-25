@@ -11,6 +11,7 @@ module Hamli
       @xhtml = options[:format] == :xhtml
       @single_group = nodes.one?(AttributesGroupNode)
       @shorthand = {}
+      @argument_line = @field_line = nodes.first.location.start_line
       @arguments = []
       @constants = {}
       @fields = {}
@@ -101,16 +102,28 @@ module Hamli
     def argument(node)
       case node
       when HashAttributesNode
-        hash_argument(node)
+        padding = advance_to(node.location.start_line)
+        source = hash_argument(node)
+        @argument_line += source.count("\n")
+        padding + source
       when HtmlAttributesNode
-        pairs = node.attributes.map do |attribute|
-          value = attribute.value&.slice || 'true'
-          record(attribute.name, value, Literal.parse(value))
-          "#{attribute.name.dump} => #{value}"
-        end
-        "{#{pairs.join(', ')}}"
+        "{#{node.attributes.map { |attribute| html_pair(attribute) }.join(', ')}}"
       else raise NotImplementedError, node.class.name
       end
+    end
+
+    def html_pair(attribute)
+      value = attribute.value&.slice || 'true'
+      padding = advance_to((attribute.value || attribute).location.start_line)
+      record(attribute.name, value, Literal.parse(value))
+      @argument_line += value.count("\n")
+      "#{attribute.name.dump} => #{padding}#{value}"
+    end
+
+    def advance_to(line)
+      padding = "\n" * (line - @argument_line)
+      @argument_line = line
+      padding
     end
 
     def hash_argument(node)
@@ -176,6 +189,13 @@ module Hamli
       end
     end
 
+    def record_field(name, value, parts = nil)
+      padding = "\n" * (@argument_line - @field_line)
+      @field_line = @argument_line
+      @fields[name] = padding + value
+      @interpolation = [parts.first, padding + parts[1], parts.last] if parts
+    end
+
     def record(name, value, node)
       return unless @fields
 
@@ -188,8 +208,7 @@ module Hamli
       if node.is_a?(Prism::InterpolatedStringNode)
         parts = Literal.string_parts(node)
         if parts&.size == 3
-          @interpolation = parts
-          @fields[name] = value
+          record_field(name, value, parts)
           return
         end
         literal = parts ? parts.first : Literal::DYNAMIC
@@ -199,7 +218,7 @@ module Hamli
         literal = Literal.value(node)
       end
       if literal.equal?(Literal::DYNAMIC) || (literal.is_a?(Array) && !%w[class id].include?(name))
-        @fields[name] = value
+        record_field(name, value)
         return
       end
 
