@@ -1,6 +1,13 @@
 # frozen_string_literal: true
 
 module Hamli
+  # document = body
+  # body     = { line }
+  # line     = header [ indented body ] | leaf
+  #
+  # A body is an array of siblings at the same indentation level.
+  # A logical line can span physical lines. Filters and Haml comments
+  # consume their indented text directly, without parsing it as a body.
   class Parser
     def initialize(text)
       @source = Source.new(text)
@@ -25,6 +32,7 @@ module Hamli
       Document.new(@source.location, body)
     end
 
+    # Leave the first less-indented line for the enclosing body.
     def parse_body(expected_indentation_level:)
       nodes = []
       while (current_indentation_level = @scanner.indentation_level)
@@ -58,6 +66,7 @@ module Hamli
       end
     end
 
+    # Only a header that accepts children can open a body one level deeper.
     def parse_nested_body
       child_indentation_level = @scanner.indentation_level + 1
       @scanner.seek_nonblank_line
