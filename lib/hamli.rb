@@ -80,7 +80,7 @@ module Hamli
     Compiler.new(options).call(source)
   end
 
-  def self.parse(source)
-    Parser.new.call(source)
+  def self.parse(text)
+    Parser.new(text).parse
   end
 end

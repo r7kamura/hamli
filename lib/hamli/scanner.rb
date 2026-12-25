@@ -6,8 +6,9 @@ module Hamli
   class Scanner < ::StringScanner
     attr_reader :depth
 
-    def skip_byte_order_mark
-      self.pos = 3 if string.byteslice(0, 3).b == "\xEF\xBB\xBF".b
+    def initialize(text)
+      super
+      skip_byte_order_mark
     end
 
     def advance
@@ -83,6 +84,10 @@ module Hamli
     end
 
     private
+
+    def skip_byte_order_mark
+      self.pos = 3 if string.byteslice(0, 3).b == "\xEF\xBB\xBF".b
+    end
 
     def read_depth
       width = read_indentation

@@ -2,12 +2,14 @@
 
 module Hamli
   class Parser
-    def call(text)
+    def initialize(text)
       @source = Source.new(text)
-      @errors = []
       @scanner = Scanner.new(@source.text)
-      @scanner.skip_byte_order_mark
+      @errors = []
       @attribute_parser = AttributeParser.new(@source, @scanner, @errors)
+    end
+
+    def parse
       document = parse_document
       ParseResult.new(document, @errors)
     end
