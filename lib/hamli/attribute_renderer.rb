@@ -30,7 +30,7 @@ module Hamli
     end
 
     def self.valid_name?(name)
-      name.match?(/\A#?[-:@.\w]+\z/)
+      name.match?(/\A#?[-:@.&\w]+\z/)
     end
 
     def self.reference(object, prefix = nil)

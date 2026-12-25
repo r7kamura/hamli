@@ -17,6 +17,49 @@ RSpec.describe Hamli::AttributeRenderer do
     }
   end
 
+  def ampersand_locals
+    {
+      hash: { data: { href: true } },
+      new: { foo: { 'bar&baz' => 'hoge' } },
+      old: { disabled: true },
+      value: 'hoge'
+    }
+  end
+
+  [
+    "%a{ 'bar&baz' => 'hoge' }",
+    "%a{ 'bar&baz' => value }",
+    "%a{ data: { 'bar&baz' => 'hoge' } }",
+    "%a{ aria: { 'bar&baz' => 'hoge' } }",
+    "%a{ 'data-bar&baz' => 'hoge' }",
+    '%a(data=new){ hash, data: old }'
+  ].each do |source|
+    it "renders an attribute name containing & like Haml for #{source}" do
+      expected = Haml::Template.new { source }.render(Object.new, ampersand_locals)
+
+      expect(Hamli::Template.new { source }.render(Object.new, ampersand_locals)).to eq(expected)
+    end
+  end
+
+  [
+    'bar baz',
+    'bar"baz',
+    "bar'baz",
+    'bar=baz',
+    'bar/baz',
+    'bar>baz',
+    "bar\tbaz",
+    ''
+  ].each do |name|
+    it "rejects an unsafe attribute name #{name.inspect}" do
+      source = '%a{ attributes }'
+
+      expect do
+        Hamli::Template.new { source }.render(Object.new, { attributes: { name => 'hoge' } })
+      end.to raise_error(ArgumentError, 'Invalid attribute name')
+    end
+  end
+
   %w[aria data].each do |name|
     [
       "%a{first, #{name}: {b: 2}}",
