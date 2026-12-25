@@ -7,17 +7,17 @@ module Hamli
       @save_buffer = options[:save_buffer]
       @source = +''
       @line = 1
-      @pending = +''
+      @pending_text = +''
       initialize_buffer(options)
     end
 
     def append_static(text)
       @preserve_whitespace = false
-      @pending << text
+      @pending_text << text
     end
 
     def trim
-      @pending.delete_suffix!("\n") unless @preserve_whitespace
+      @pending_text.delete_suffix!("\n") unless @preserve_whitespace
       preserve_whitespace
     end
 
@@ -69,7 +69,7 @@ module Hamli
       code = "#{code}\n" if code.include?('#')
       advance(code, line)
       @source << code << '; '
-      @after_code = true
+      @state = :after_code
     end
 
     def capture(variable)
@@ -78,20 +78,23 @@ module Hamli
       buffer = "#{variable}_buffer"
       flush
       @source << buffer << " = ''.dup; "
-      @after_code = false
       @prefixes << "#{buffer} << ("
       begin
         yield
         flush
         @source << buffer << '; '
-        @after_code = true
+        @state = :after_code
       ensure
         @prefixes.pop
       end
     end
 
     def finish
-      flush(final: true)
+      if @state == :assignment
+        @source << @pending_text.inspect << '.freeze.dup; '
+      else
+        flush
+      end
       @source << @buffer
       @source << "; ensure; #{@buffer} = _hamli_saved_buffer; end" if @save_buffer
       @source.prepend("#{@template_variable} = #{@template.inspect}.freeze; ") if @template
@@ -116,24 +119,27 @@ module Hamli
     def start_buffer_assignment
       @source << "begin; _hamli_saved_buffer = #{@buffer} if defined?(#{@buffer}); " if @save_buffer
       @source << @buffer << ' = '
-      return unless @output_mode == :rails
-
-      @source << 'output_buffer || ' if @buffer == '@output_buffer'
-      @source << 'ActionView::OutputBuffer.new; '
-      @buffer_initialized = true
+      if @output_mode == :rails
+        @source << 'output_buffer || ' if @buffer == '@output_buffer'
+        @source << 'ActionView::OutputBuffer.new; '
+        @state = :output
+      else
+        @state = :assignment
+      end
     end
 
     def interpolate_attributes?
-      @after_code || @interpolating || @output_mode == :rails || @prefixes.size > 1
+      @state == :after_code || @state == :interpolation || @output_mode == :rails || @prefixes.size > 1
     end
 
     def interpolate_attribute(expression, line:)
       flush unless mergeable_text?(line)
-      @source << @prefixes.last << '"' unless @interpolating
-      @after_code = false
-      @interpolating = true
-      @source << @pending.dump[1...-1] << '#{' << ("\n" * [line - @line, 0].max) << expression << '}'
-      @pending.clear
+      unless @state == :interpolation
+        @source << @prefixes.last << '"'
+        @state = :interpolation
+      end
+      append_interpolated_text
+      @source << '#{' << ("\n" * [line - @line, 0].max) << expression << '}'
       @line = [line, @line].max + expression.count("\n")
     end
 
@@ -145,7 +151,6 @@ module Hamli
 
     def advance(code, line)
       flush
-      @after_code = false
       if line > @line
         @source << ("\n" * (line - @line)) << '; '
         @line = line
@@ -154,35 +159,32 @@ module Hamli
     end
 
     def mergeable_text?(line)
-      newlines = @pending.count("\n")
+      newlines = @pending_text.count("\n")
       return true if newlines.zero?
-      return false if @after_code && newlines == 1
+      return false if @state == :after_code && newlines == 1
 
-      newlines == line - @line - (@interpolating ? 0 : 1)
+      newlines == line - @line - (@state == :interpolation ? 0 : 1)
     end
 
-    def flush(final: false)
-      unless @buffer_initialized
-        @buffer_initialized = true
-        if final
-          @source << @pending.inspect << '.freeze.dup; '
-          return
-        end
-
-        @source << "''.dup; "
+    def flush
+      if @state == :interpolation
+        append_interpolated_text
+        @source << '"); '
+      else
+        @source << "''.dup; " if @state == :assignment
+        flush_static_text unless @pending_text.empty?
       end
+      @state = :output
+    end
 
-      if @interpolating
-        @source << @pending.dump[1...-1] << '"); '
-        @pending.clear
-        @interpolating = false
-        return
-      end
+    def flush_static_text
+      @source << @prefixes.last << @pending_text.inspect << '.freeze); '
+      @pending_text.clear
+    end
 
-      return if @pending.empty?
-
-      @source << @prefixes.last << @pending.inspect << '.freeze); '
-      @pending.clear
+    def append_interpolated_text
+      @source << @pending_text.dump[1...-1]
+      @pending_text.clear
     end
   end
 end
