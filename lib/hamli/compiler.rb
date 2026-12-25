@@ -35,6 +35,7 @@ module Hamli
     def call(source)
       raise ::ArgumentError, 'Expected template source' unless source.is_a?(::String)
 
+      @compile_source = source
       normalized = normalize_source(source)
       result = Hamli.parse(normalized)
       raise TemplateError.new(original_diagnostic(result.errors.first, source, normalized), filename: @options[:filename]) unless result.success?
@@ -69,7 +70,7 @@ module Hamli
       bom_bytes = source.encoding.ascii_compatible? && bytes.start_with?("\xEF\xBB\xBF".b) ? 3 : 0
       body = bytes.byteslice(bom_bytes..)
       declared = declared_encoding(body) if source.encoding.ascii_compatible?
-      encoding = source_encoding(source, body, bom_bytes.positive?, declared)
+      encoding = source_encoding(source, bom_bytes.positive?, declared)
       mapper = OriginalOffsetMap.new(body, encoding, bom_bytes)
       [mapper.start_offset(location.start_byte_offset), mapper.end_offset(location.end_byte_offset)]
     end
@@ -86,10 +87,10 @@ module Hamli
       bom = source.encoding.ascii_compatible? && bytes.start_with?("\xEF\xBB\xBF".b)
       bytes = bytes.byteslice(3..) if bom
       declared = declared_encoding(bytes) if source.encoding.ascii_compatible?
-      encoding = source_encoding(source, bytes, bom, declared)
+      encoding = source_encoding(source, bom, declared)
       return source.b.force_encoding(encoding) if encoding == ::Encoding::UTF_8
 
-      transcode_source(bytes.dup.force_encoding(encoding), encoding, bytes, declared)
+      transcode_source(bytes.dup.force_encoding(encoding), encoding, declared)
     end
 
     def declared_encoding(bytes)
@@ -108,44 +109,61 @@ module Hamli
       [coding[1], prefix.end(0) + coding.begin(1), coding[1].bytesize] if coding
     end
 
-    def source_encoding(source, bytes, bom, declared)
+    def source_encoding(source, bom, declared)
       return ::Encoding.find(declared.first) if declared
       return ::Encoding::UTF_8 if bom || source.encoding == ::Encoding::BINARY
 
       source.encoding
     rescue ::ArgumentError
-      raise_encoding_error(bytes, declared[1], declared[2], "unknown encoding #{declared.first}")
+      raise_encoding_error(declared[1], declared[2], "unknown encoding #{declared.first}")
     end
 
-    def transcode_source(text, encoding, bytes, declared)
-      raise_encoding_error(bytes, declared[1], declared[2], "unsupported encoding #{encoding.name}") if encoding == ::Encoding::BINARY
+    def transcode_source(text, encoding, declared)
+      raise_encoding_error(declared[1], declared[2], "unsupported encoding #{encoding.name}") if encoding == ::Encoding::BINARY
 
       text.encode(::Encoding::UTF_8)
     rescue ::Encoding::ConverterNotFoundError
       offset, length = declared ? declared[1, 2] : [0, 0]
-      raise_encoding_error(bytes, offset, length, "unsupported encoding #{encoding.name}")
+      raise_encoding_error(offset, length, "unsupported encoding #{encoding.name}")
     rescue ::Encoding::InvalidByteSequenceError, ::Encoding::UndefinedConversionError => e
       raise_conversion_error(text, encoding, e)
     end
 
     def raise_conversion_error(text, encoding, error)
-      line, line_start, line_text = conversion_error_line(text)
-      character_offset, character_length = conversion_error_character(line_text)
       message = if error.is_a?(::Encoding::UndefinedConversionError)
                   "#{encoding.name} character cannot be converted to UTF-8"
                 else
                   "invalid #{encoding.name} character"
                 end
-      if encoding.ascii_compatible?
-        raise_encoding_error(text, line_start + character_offset, character_length, message)
+      scanned = scanned_conversion_text(text)
+      return raise_encoding_error(0, missing_byte_order_mark_length(text), message) unless scanned
+
+      _line, line_start, line_text = conversion_error_line(scanned)
+      character_offset, character_length = conversion_error_character(line_text)
+      raise_encoding_error(line_start + character_offset, character_length, message)
+    end
+
+    def scanned_conversion_text(text)
+      name = text.encoding.name
+      return text unless %w[UTF-16 UTF-32].include?(name)
+
+      endian_encoding = byte_order_mark_encoding(text.b, name)
+      text.b.force_encoding(endian_encoding) if endian_encoding
+    end
+
+    def byte_order_mark_encoding(bytes, name)
+      if name == 'UTF-16'
+        return 'UTF-16LE' if bytes.start_with?("\xFF\xFE".b)
+        return 'UTF-16BE' if bytes.start_with?("\xFE\xFF".b)
       else
-        prefix = line_text.byteslice(0, character_offset).encode(::Encoding::UTF_8)
-        synthetic = "#{"\n" * (line - 1)}#{prefix}\uFFFD"
-        raise_encoding_error(synthetic, synthetic.bytesize - 3, 3, message)
+        return 'UTF-32LE' if bytes.start_with?("\xFF\xFE\x00\x00".b)
+        return 'UTF-32BE' if bytes.start_with?("\x00\x00\xFE\xFF".b)
       end
-    rescue ::Encoding::InvalidByteSequenceError, ::Encoding::UndefinedConversionError
-      synthetic = "#{"\n" * (line - 1)}\uFFFD"
-      raise_encoding_error(synthetic, synthetic.bytesize - 3, 3, message)
+      nil
+    end
+
+    def missing_byte_order_mark_length(text)
+      [text.encoding.name == 'UTF-32' ? 4 : 2, text.bytesize].min
     end
 
     def conversion_error_line(text)
@@ -214,9 +232,20 @@ module Hamli
       false
     end
 
-    def raise_encoding_error(text, offset, length, message)
-      location = Location.new(Source.new(text), offset, offset + length)
+    def raise_encoding_error(offset, length, message)
+      start_byte_offset = offset + stripped_byte_order_mark_length
+      location = Location.new(encoding_error_source, start_byte_offset, start_byte_offset + length)
       raise TemplateError.new(Diagnostic.new(location, message), filename: @options[:filename])
+    end
+
+    def stripped_byte_order_mark_length
+      bytes = @compile_source.b
+      @compile_source.encoding.ascii_compatible? && bytes.start_with?("\xEF\xBB\xBF".b) ? 3 : 0
+    end
+
+    def encoding_error_source
+      name = @compile_source.encoding.name
+      name.start_with?('UTF-16', 'UTF-32') ? OriginalSource.new(@compile_source) : Source.new(@compile_source)
     end
 
     def compile_document(document)

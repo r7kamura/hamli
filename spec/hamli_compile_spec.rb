@@ -135,7 +135,7 @@ RSpec.describe Hamli, '.compile' do
     source = "-# coding: Windows-31J\r\n%p ok\r\n%p a\x82 b".b
     expect { described_class.compile(source) }
       .to raise_error(Hamli::TemplateError, /Line 3: invalid Windows-31J character/) do |error|
-        expect(error.location.slice).to eq("\x82".b.dup.force_encoding('Windows-31J'))
+        expect(error.location.slice.b).to eq("\x82".b)
       end
   end
 
