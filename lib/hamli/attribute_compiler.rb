@@ -4,12 +4,6 @@ require_relative 'attribute_renderer'
 
 module Hamli
   class AttributeCompiler
-    BOOLEAN = %w[
-      allowfullscreen async autobuffer autofocus autoplay checked controls default
-      defer disabled download formnovalidate hidden inert ismap itemscope loop
-      multiple muted nomodule novalidate open readonly required reversed selected
-    ].freeze
-
     def initialize(nodes, options)
       @escape = options.fetch(:escape_attrs, true) != false
       @quote = options.fetch(:attr_quote, '"').to_s
@@ -54,10 +48,6 @@ module Hamli
       end
     end
 
-    def self.special?(name)
-      name == 'data' || name == 'aria' || name.start_with?('data-', 'aria-') || BOOLEAN.include?(name)
-    end
-
     private
 
     def emit_fields(expressions, &block)
@@ -72,7 +62,7 @@ module Hamli
     end
 
     def emit_field(name, value)
-      if self.class.special?(name)
+      if AttributeRenderer.special?(name)
         yield :dynamic, "#{renderer}.format_attribute(#{name.dump}, (#{value}))"
         return
       end
@@ -98,12 +88,19 @@ module Hamli
       when HtmlAttributesNode
         pairs = node.attributes.map do |attribute|
           value = attribute.value&.slice || 'true'
-          record(attribute.name, value)
+          record(attribute.name, value, html_literal(value))
           "#{attribute.name.dump} => #{value}"
         end
         "{#{pairs.join(', ')}}"
       else raise NotImplementedError, node.class.name
       end
+    end
+
+    def html_literal(value)
+      return unless value.start_with?('"', "'") || value.match?(/\A(?:true|false|nil|\d)/)
+
+      parsed = Prism.parse(value)
+      parsed.value.statements.body.first if parsed.success?
     end
 
     def hash_argument(node)
@@ -154,16 +151,33 @@ module Hamli
         (pair.key.is_a?(Prism::SymbolNode) || pair.key.is_a?(Prism::StringNode))
     end
 
-    def record(name, value, node = nil)
+    def record(name, value, node)
       return unless @fields
 
       if !AttributeRenderer.valid_name?(name) || @fields.key?(name) || @constants.key?(name) ||
          value.empty? || value.include?("\n")
         @fields = nil
-      elsif node.is_a?(Prism::StringNode) && node.unescaped.valid_encoding? && node.unescaped.encoding == Encoding::UTF_8
-        @constants[name] = node.unescaped
-      else
+        return
+      end
+
+      literal = literal_value(node) do
         @fields[name] = value
+        return
+      end
+      literal = '' if !literal && %w[class id].include?(name)
+      @constants[name] = literal
+    end
+
+    def literal_value(node)
+      case node
+      when Prism::IntegerNode then node.value
+      when Prism::TrueNode then true
+      when Prism::FalseNode then false
+      when Prism::NilNode then nil
+      when Prism::StringNode, Prism::SymbolNode
+        text = node.unescaped
+        text.valid_encoding? && (text.ascii_only? || text.encoding == Encoding::UTF_8) ? text : yield
+      else yield
       end
     end
   end

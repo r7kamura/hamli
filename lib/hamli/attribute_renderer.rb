@@ -2,10 +2,20 @@
 
 module Hamli
   class AttributeRenderer
+    BOOLEAN = %w[
+      allowfullscreen async autobuffer autofocus autoplay checked controls default
+      defer disabled download formnovalidate hidden inert ismap itemscope loop
+      multiple muted nomodule novalidate open readonly required reversed selected
+    ].freeze
+
     def initialize(escape, quote, xhtml)
       @escape = escape
       @quote = quote
       @xhtml = xhtml
+    end
+
+    def self.special?(name)
+      name == 'data' || name == 'aria' || name.start_with?('data-', 'aria-') || BOOLEAN.include?(name)
     end
 
     def self.valid_name?(name)
@@ -68,7 +78,7 @@ module Hamli
     def format_attribute(name, value)
       raise ArgumentError, 'Invalid attribute name' unless self.class.valid_name?(name)
 
-      if AttributeCompiler.special?(name)
+      if self.class.special?(name)
         return nested_attributes(name, value) if value.is_a?(Hash)
         return '' if value.nil? || value == false
         return " #{name}" if value == true && !@xhtml

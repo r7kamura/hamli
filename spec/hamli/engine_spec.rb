@@ -21,6 +21,42 @@ RSpec.describe Hamli::Engine do
     expect(calls).to eq([1, 2, 3])
   end
 
+  it 'compiles literal hash attributes into one static string' do
+    source = '%input{width: 0x10, disabled: true, checked: false, title: nil, type: :submit}'
+
+    expect(render(source)).to eq(%(<input disabled title="" type="submit" width="16">\n))
+    expect(Hamli.compile(source)).not_to match(/AttributeRenderer|html_escape|\.then/)
+  end
+
+  it 'compiles literal HTML attributes with the same escaping as hash attributes' do
+    source = '%input(title="a<&b" disabled width=12)'
+
+    expect(Hamli.compile(source)).to eq(Hamli.compile('%input{title: "a<&b", disabled: true, width: 12}'))
+    expect(render(source)).to eq(%(<input disabled title="a&lt;&amp;b" width="12">\n))
+  end
+
+  it 'preserves class and id handling for false and nil' do
+    expect(render('%p{class: false, id: nil}')).to eq(%(<p class="" id=""></p>\n))
+  end
+
+  it 'uses the configured format for literal booleans' do
+    template = Hamli::Template.new(format: :xhtml) { '%input(disabled)' }
+
+    expect(template.render).to eq(%(<input disabled="disabled" />\n))
+  end
+
+  it 'evaluates dynamic values once in source order among literals' do
+    calls = []
+    source = '%a{title: (calls << 1; "one"), tabindex: 0, href: (calls << 2; "two")}'
+
+    expect(render(source, calls:)).to eq(%(<a href="two" tabindex="0" title="one"></a>\n))
+    expect(calls).to eq([1, 2])
+  end
+
+  it 'keeps interpolated HTML attributes dynamic' do
+    expect(render('%p(title="Hi #{name}")', name: '<&')).to eq(%(<p title="Hi &lt;&amp;"></p>\n))
+  end
+
   it 'keeps template locals intact' do
     source = "- _hamli_attribute_0 = 'en'\n%a{title: name, lang: _hamli_attribute_0}\n= _hamli_attribute_0"
 
