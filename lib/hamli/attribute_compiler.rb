@@ -3,7 +3,7 @@
 require_relative 'attribute_renderer'
 
 module Hamli
-  class Attributes
+  class AttributeCompiler
     BOOLEAN = %w[
       allowfullscreen async autobuffer autofocus autoplay checked controls default
       defer disabled download formnovalidate hidden inert ismap itemscope loop

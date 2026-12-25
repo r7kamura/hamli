@@ -101,4 +101,57 @@ RSpec.describe Hamli::Parser do
   it 'rejects children of a doctype' do
     expect(Hamli.parse("!!!\n  %p")).not_to be_success
   end
+
+  it 'keeps the original spelling of a normalized doctype' do
+    node = Hamli.parse("!!!  Strict  \r\n").value.body.first
+
+    expect(node.type).to eq('strict')
+    expect(node.type_location.slice).to eq('Strict')
+    expect(node.type_location.start_column).to eq(5)
+  end
+
+  it 'leaves an omitted doctype unspecified' do
+    node = Hamli.parse('!!!').value.body.first
+
+    expect(node.type).to be_nil
+    expect(node.type_location).to be_nil
+  end
+
+  it 'locates the original filter name after multibyte text' do
+    node = Hamli.parse("日本語\r\n:CSS\n  a {}").value.body.last
+
+    expect(node.name).to eq('css')
+    expect(node.name_location.slice).to eq('CSS')
+    expect(node.name_location.start_line).to eq(2)
+  end
+
+  it 'exposes script operators without changing the content span' do
+    node = Hamli.parse('%p!= name').value.body.first.body.first
+
+    expect(node.operator).to eq('!=')
+    expect(node.operator_location.slice).to eq('!=')
+    expect(node.slice).to eq('name')
+  end
+
+  it 'distinguishes the text operator from the interpolation content' do
+    node = Hamli.parse('%p&==  Hello #{name}').value.body.first.body.first
+
+    expect(node.operator).to eq('&==')
+    expect(node.operator_location.start_column).to eq(2)
+    expect(node.slice).to eq('Hello #{name}')
+  end
+
+  it 'leaves ordinary interpolation without an operator' do
+    node = Hamli.parse('%p Hello #{name}').value.body.first.body.first
+
+    expect(node.operator).to be_nil
+    expect(node.operator_location).to be_nil
+  end
+
+  it 'reports only explicit whitespace controls' do
+    nodes = Hamli.parse("%pre\n%p<\n%p>\n%p<>").value.body
+
+    expect(nodes.map(&:inner_whitespace_control?)).to eq([false, true, false, true])
+    expect(nodes.map(&:outer_whitespace_control?)).to eq([false, false, true, true])
+  end
 end

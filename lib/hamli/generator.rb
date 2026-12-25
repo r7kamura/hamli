@@ -7,6 +7,7 @@ module Hamli
       @save_buffer = save_buffer
       @prefix = rails ? "#{@buffer}.safe_concat(" : "#{@buffer} << ("
       @source = +''
+      @line = 1
       @pending = +''
       @source << "begin; _hamli_saved_buffer = #{@buffer} if defined?(#{@buffer}); " if save_buffer
       @source << @buffer << ' = '
@@ -22,13 +23,19 @@ module Hamli
       @pending.rstrip!
     end
 
-    def append_dynamic(expression)
-      flush
+    def append_expression(source, escape:, line: @line)
+      code = "(#{source}#{"\n" if source.include?('#')})"
+      append_dynamic(escape ? "::ERB::Util.html_escape(#{code})" : code, line:)
+    end
+
+    def append_dynamic(expression, line: @line)
+      advance(expression, line)
       @source << @prefix << '(' << expression << ').to_s); '
     end
 
-    def append_code(code)
-      flush
+    def append_code(code, line: @line)
+      code = "#{code}\n" if code.include?('#')
+      advance(code, line)
       @source << code << '; '
     end
 
@@ -40,6 +47,15 @@ module Hamli
     end
 
     private
+
+    def advance(code, line)
+      flush
+      if line > @line
+        @source << ("\n" * (line - @line)) << '; '
+        @line = line
+      end
+      @line += code.count("\n")
+    end
 
     def flush
       return if @pending.empty?

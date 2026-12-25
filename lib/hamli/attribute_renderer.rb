@@ -68,7 +68,7 @@ module Hamli
     def format_attribute(name, value)
       raise ArgumentError, 'Invalid attribute name' unless self.class.valid_name?(name)
 
-      if Attributes.special?(name)
+      if AttributeCompiler.special?(name)
         return nested_attributes(name, value) if value.is_a?(Hash)
         return '' if value.nil? || value == false
         return " #{name}" if value == true && !@xhtml

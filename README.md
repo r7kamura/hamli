@@ -81,7 +81,15 @@ switching templates.
 
 `node.slice` returns the original text covered by `node.location`.
 A tag covers its header. A script covers the Ruby after its marker.
-Use `operator_location` for markers such as `!=`, `&=` and `~`.
+Script and interpolated text nodes expose the original marker through
+`operator` and its span through `operator_location`. Both are `nil` for
+interpolated text without a marker.
+
+- `DoctypeNode#type` and `FilterNode#name` return lowercase strings.
+  Use `type_location` and `name_location` for the original spelling.
+  A bare `!!!` has no explicit type, so both type methods return `nil`.
+- On tags, `inner_whitespace_control?` and `outer_whitespace_control?`
+  report explicit `<` and `>` markers, independent of compiler settings.
 
 - `start_offset` and `end_offset` are zero-based byte offsets. The end is
   exclusive. `length` is the number of bytes in the span.

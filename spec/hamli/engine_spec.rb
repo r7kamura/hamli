@@ -130,4 +130,15 @@ RSpec.describe Hamli::Engine do
   it 'supports the Tilt extension' do
     expect(Tilt['hamli']).to eq(Hamli::Template)
   end
+
+  it 'respects explicit interpolation escaping regardless of the default' do
+    source = "%p!== \#{name}\n%p&== \#{name}"
+    template = Hamli::Template.new(escape_html: false) { source }
+
+    expect(template.render(Object.new, name: '<&')).to eq("<p><&</p>\n<p>&lt;&amp;</p>\n")
+  end
+
+  it 'keeps source lines across a Ruby filter' do
+    expect(render(":ruby\n  line = __LINE__\n= line\n= __LINE__")).to eq("2\n4\n")
+  end
 end

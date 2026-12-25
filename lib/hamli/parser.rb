@@ -99,8 +99,8 @@ module Hamli
                     comment = parse_comment(start)
                     parent.body << comment
                     comment if comment.slice.match?(%r{\A/(?:\s*|!?\[.*\])\z})
-                  elsif @scanner.skip(/!!![^\r\n]*/)
-                    parent.body << DoctypeNode.new(location(start, @scanner.pos))
+                  elsif @scanner.skip(/!!!/)
+                    parent.body << parse_doctype(start)
                     nil
                   else
                     parse_content(parent, start)
@@ -178,7 +178,7 @@ module Hamli
         spaced = @scanner.skip(/ +/)
         return tag if spaced && @scanner.match?(/[\r\n]|\z/)
       end
-      prefix = consume_text_prefix?(tag) unless spaced
+      prefix = parse_text_operator(tag) unless spaced
       operator_offset = @scanner.pos
       marker = @scanner.scan(tag ? /[!&]?[=~]/ : /[!&]?[=~]|-/) unless spaced || prefix
       @scanner.skip(/[ \t]+/) if marker
@@ -213,17 +213,19 @@ module Hamli
         parent.body << node
         node
       else
-        parent.body << parse_text(body, first, last)
+        parent.body << parse_text(body, first, last, prefix)
         nil
       end
     end
 
-    def consume_text_prefix?(tag)
-      return true if !tag && @scanner.skip(/\\/)
-      return false unless @scanner.skip(/[!&]?==|[!&](?= |#\{)/) || (tag && @scanner.skip(/[!&](?![=~])/))
+    def parse_text_operator(tag)
+      start = @scanner.pos
+      return location(start, @scanner.pos) if !tag && @scanner.skip(/\\/)
+      return unless @scanner.skip(/[!&]?==|[!&](?= |#\{)/) || (tag && @scanner.skip(/[!&](?![=~])/))
 
+      operator = location(start, @scanner.pos)
       @scanner.skip(/[ \t]*/)
-      true
+      operator
     end
 
     def unsupported?(body, marker, tag, spaced)
@@ -233,6 +235,14 @@ module Hamli
       return true if body.start_with?('%', ':', '.')
 
       body.empty? || body.start_with?("\t")
+    end
+
+    def parse_doctype(start)
+      @scanner.skip(/[ \t]*/)
+      first = @scanner.pos
+      length = @scanner.scan(/[^\r\n]*/).rstrip.bytesize
+      type = location(first, first + length) if length.positive?
+      DoctypeNode.new(location(start, @scanner.pos), type)
     end
 
     def parse_comment(start)
@@ -251,7 +261,7 @@ module Hamli
       FilterNode.new(span, name, expressions)
     end
 
-    def parse_text(text, first, last)
+    def parse_text(text, first, last, operator)
       if text.end_with?(' |') && pipe?(text)
         last = @scanner.pos while next_script_line(pipe_only: true)
         text = @source.text.byteslice(first...last)
@@ -259,7 +269,7 @@ module Hamli
       span = location(first, last)
       return TextNode.new(span) unless text.include?('#{')
 
-      InterpolatedTextNode.new(span, interpolations(text, first).freeze)
+      InterpolatedTextNode.new(span, interpolations(text, first).freeze, operator)
     end
 
     def interpolations(text, first)

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Hamli
-  module Doctype
+  class DoctypeCompiler
     HTML = {
       'strict' => ['HTML 4.01', 'html4/strict'],
       'frameset' => ['HTML 4.01 Frameset', 'html4/frameset'],
@@ -15,6 +15,16 @@ module Hamli
       'basic' => ['XHTML Basic 1.1', 'xhtml-basic/xhtml-basic11'],
       '1.1' => ['XHTML 1.1', 'xhtml11/DTD/xhtml11']
     }.freeze
+
+    def self.call(node, format)
+      type = node.type.to_s
+      return if type.start_with?('xml') && format != :xhtml
+
+      if type.empty? || (format != :xhtml && type.match?(/\A[\d.]+\z/))
+        type = %i[html4 xhtml].include?(format) ? 'transitional' : 'html'
+      end
+      "#{render(type, format)}\n"
+    end
 
     def self.render(type, format)
       return '<!DOCTYPE html>' if %w[html 5].include?(type)
@@ -33,5 +43,6 @@ module Hamli
       name, path = definitions.fetch(type) { raise ArgumentError, "Invalid doctype #{type}" }
       %(<!DOCTYPE html PUBLIC "-//W3C//DTD #{name}//EN" "http://www.w3.org/TR/#{path}.dtd">)
     end
+    private_class_method :render
   end
 end

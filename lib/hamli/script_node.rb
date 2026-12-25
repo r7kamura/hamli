@@ -18,6 +18,10 @@ module Hamli
       @joined_source || slice.rstrip
     end
 
+    def operator
+      location.source.text.byteslice(@operator_offset, @operator_length)
+    end
+
     def operator_location
       Location.new(location.source, @operator_offset, @operator_offset + @operator_length)
     end

@@ -15,6 +15,14 @@ module Hamli
       super(location, body)
     end
 
+    def inner_whitespace_control?
+      !!whitespace_control_location&.slice&.include?('<')
+    end
+
+    def outer_whitespace_control?
+      !!whitespace_control_location&.slice&.include?('>')
+    end
+
     def self_closing?
       !self_closing_location.nil?
     end
