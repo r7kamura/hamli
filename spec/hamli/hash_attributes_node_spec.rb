@@ -31,6 +31,17 @@ RSpec.describe Hamli::HashAttributesNode do
     expect(group.content_location.slice).to eq(attributes[1...-1])
   end
 
+  ["\n", "\r\n"].each do |newline|
+    it "preserves the hash and following tag positions with #{newline.inspect} line endings" do
+      attributes = ['{title: "日", |', '  id: "本"}'].join(newline)
+      tag, sibling = Hamli.parse("%p#{attributes} 本文 |#{newline}%q 後").document.body
+
+      expect(tag.attributes.first).to have_attributes(slice: attributes, ruby_source: '{title: "日", id: "本"}')
+      expect(sibling.slice).to eq('%q')
+      expect(sibling.location).to have_attributes(start_line: 3, start_byte_column: 0)
+    end
+  end
+
   it 'keeps the closing slash separate' do
     tag = Hamli.parse('%meta{ name: "viewport" }/').document.body.first
     expect(tag.attributes.first.slice).to eq('{ name: "viewport" }')

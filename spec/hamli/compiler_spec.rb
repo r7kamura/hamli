@@ -14,6 +14,13 @@ RSpec.describe Hamli::Compiler do
         render(lines.join(newline), **locals)
       end
 
+      { ' 本文' => '本文', '= 1' => '1', '' => '' }.each do |suffix, content|
+        it "renders pipe-continued hash attributes followed by #{suffix.inspect}" do
+          html = render_lines('%p{title: "日", |', "  id: \"本\"}#{suffix} |", '%q 後')
+          expect(html).to eq("<p id=\"本\" title=\"日\">#{content}</p>\n<q>後</q>\n")
+        end
+      end
+
       it 'keeps each iteration separated before an outer-trimmed tag' do
         expect(render_lines('- xs.each do |i|', '  %i= i', '%b> B', xs: [1, 2])).to eq("<i>1</i>\n<i>2</i>\n<b>B</b>")
       end

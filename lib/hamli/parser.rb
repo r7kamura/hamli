@@ -401,13 +401,13 @@ module Hamli
     end
 
     def join_hash_lines(span)
-      return unless @scanner.match?(/ +\|[ \t]*(?=[\r\n]|\z)/)
+      return unless pipe?(@scanner.check(/[^\r\n]*/).rstrip)
 
       lines = span.slice.split(/\r?\n|\r/).reject { |line| line.strip.empty? }
       last = lines.pop
       return if lines.empty? || !lines.all? { |line| pipe?(line.rstrip) }
 
-      @scanner.skip(/ +\|[ \t]*/)
+      @scanner.skip(/ +\|[ \t]*(?=[\r\n]|\z)/)
       lines.map { |line| line.strip.chop }.join + last.lstrip
     end
 
