@@ -5,7 +5,8 @@ module Hamli
     BOOLEAN = %w[
       allowfullscreen async autobuffer autofocus autoplay checked controls default
       defer disabled download formnovalidate hidden inert ismap itemscope loop
-      multiple muted nomodule novalidate open readonly required reversed selected
+      multiple muted novalidate open pubdate readonly required reversed scoped
+      seamless selected sortable truespeed typemustmatch
     ].freeze
 
     def initialize(escape, quote, xhtml)

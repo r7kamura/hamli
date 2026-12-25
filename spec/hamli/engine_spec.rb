@@ -91,6 +91,18 @@ RSpec.describe Hamli::Engine do
     expect(render('%p{class: false, id: nil}')).to eq(%(<p class="" id=""></p>\n))
   end
 
+  it 'omits false boolean attributes and preserves false values on ordinary attributes' do
+    source = '%div{custom: false, nomodule: false, pubdate: false, scoped: false, seamless: false, sortable: false, truespeed: false, typemustmatch: false}'
+
+    expect(render(source)).to eq(%(<div custom="false" nomodule="false"></div>\n))
+  end
+
+  it 'minimizes true boolean attributes from a dynamic hash' do
+    attributes = %i[custom nomodule pubdate scoped seamless sortable truespeed typemustmatch].to_h { |name| [name, true] }
+
+    expect(render('%div{attributes}', attributes: attributes)).to eq(%(<div custom="true" nomodule="true" pubdate scoped seamless sortable truespeed typemustmatch></div>\n))
+  end
+
   it 'uses the configured format for literal booleans' do
     template = Hamli::Template.new(format: :xhtml) { '%input(disabled)' }
 
