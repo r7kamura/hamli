@@ -132,24 +132,28 @@ module Hamli
     end
 
     def comment(node, suppress_inner_whitespace:)
-      text = node.slice.delete_prefix('/').strip
-      if text.start_with?('[') && text.end_with?(']')
-        literal("<!--#{text}>")
-        element_body(node, suppress_inner_whitespace:)
-        literal('<![endif]-->')
-      elsif text.empty? && !node.body.empty?
-        literal('<!--')
-        element_body(node, suppress_inner_whitespace:)
-        literal('-->')
-      elsif node.body.empty? && node.content
-        literal('<!-- ')
-        interpolate(node.content, escape_text: true)
-        literal(' -->')
-      elsif node.body.empty?
-        literal("<!-- #{static_comment_text(text)} -->")
+      revealed = node.condition&.start_with?('!')
+      literal('<!--')
+      literal("#{node.condition.delete_prefix('!')}>") if node.condition
+      literal('<!-->') if revealed
+      if node.body.empty?
+        inline_comment(node)
       else
-        unsupported(node)
+        element_body(node, suppress_inner_whitespace:)
       end
+      literal('<!--') if revealed
+      literal('<![endif]') if node.condition
+      literal('-->')
+    end
+
+    def inline_comment(node)
+      literal(' ')
+      if node.content
+        interpolate(node.content, inline: true, escape_text: true)
+      else
+        literal(static_comment_text(node.text))
+      end
+      literal(' ')
     end
 
     def static_comment_text(text)

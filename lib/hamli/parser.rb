@@ -36,6 +36,7 @@ module Hamli
       EMBEXPR_BEGIN: 1, EMBEXPR_END: -1, LAMBDA_BEGIN: 1
     }.freeze
     BRACKET_DEPTH = { BRACKET_LEFT: 1, BRACKET_LEFT_ARRAY: 1, BRACKET_RIGHT: -1 }.freeze
+    COMMENT_PREFIX = %r{\A/\s*#{PipeContinuations::LINE_BREAK}?(!?\[[^\]]*\])?\s*#{PipeContinuations::LINE_BREAK}?}
     INTERPOLATING_FILTERS = %w[cdata coffee coffeescript css escaped javascript less markdown plain preserve sass scss].freeze
 
     def call(text)
@@ -84,7 +85,7 @@ module Hamli
       indent = @scanner.skip(/ */)
       tabs = @source.text.getbyte(@scanner.pos) == 9
       indent = @scanner.skip(/\t+/) if tabs && indent.zero?
-      return if @scanner.skip(/\r?\n|\r/) || @scanner.eos?
+      return if @scanner.skip(/[ \t]*(?:\r?\n|\r|\z)/)
 
       start = @scanner.pos
       parent = parent_at(indent, tabs) unless @scanner.match?(/[ \t]/)
@@ -103,10 +104,10 @@ module Hamli
                     name = @scanner[1]
                     parent.body << parse_filter(flat_location(start, indent), name)
                     nil
-                  elsif @scanner.skip(%r{/[^\r\n]*})
-                    comment = parse_comment(start)
+                  elsif (line = @scanner.scan(%r{/[^\r\n]*}))
+                    comment = parse_comment(start, line)
                     parent.body << comment
-                    comment if comment.slice.match?(%r{\A/(?:\s*|!?\[.*\])\z})
+                    comment if comment.text.empty?
                   elsif @scanner.skip(/!!!/)
                     parent.body << parse_doctype(start)
                     nil
@@ -279,14 +280,15 @@ module Hamli
       DoctypeNode.new(location(start, @scanner.pos), type)
     end
 
-    def parse_comment(start)
-      span = location(start, @scanner.pos)
-      text = span.slice
-      content = if text.match?(Interpolations::OPENING)
-                  first = start + text[%r{\A/[ \t]*}].bytesize
-                  InterpolatedTextNode.new(location(first, @scanner.pos), interpolations(text, start).freeze)
-                end
-      HtmlCommentNode.new(span, new_body, content)
+    def parse_comment(start, line)
+      multiline = pipe?(line.rstrip)
+      last = multiline ? continued_end(@scanner.pos) : @scanner.pos
+      span = location(start, last)
+      prefix = span.slice.match(COMMENT_PREFIX)
+      first = start + prefix[0].bytesize
+      text = @source.text.byteslice(first...last)
+      content = InterpolatedTextNode.new(location(first, last), interpolations(text, first).freeze, multiline:) if text.match?(Interpolations::OPENING)
+      HtmlCommentNode.new(span, new_body, content, condition: prefix[1], text:, multiline:)
     end
 
     def parse_filter(span, name)
@@ -295,9 +297,14 @@ module Hamli
       FilterNode.new(span, name, expressions, body_indentation: span.start_byte_column + @unit.to_i)
     end
 
+    def continued_end(last)
+      last = @scanner.pos while next_script_line(pipe_only: true)
+      last
+    end
+
     def parse_text(text, first, last, operator, multiline:)
       if multiline
-        last = @scanner.pos while next_script_line(pipe_only: true)
+        last = continued_end(last)
         text = @source.text.byteslice(first...last)
       end
       span = location(first, last)

@@ -33,6 +33,14 @@ RSpec.describe Hamli, '.parse' do
     expect(tree.each_descendant(type: Hamli::OutputNode).map(&:slice)).to eq(['title'])
   end
 
+  it 'retains the original ranges of a continued comment and its interpolation' do
+    source = "/ \u65e5 |\r\n  \#{name} |"
+    comment, sibling = described_class.parse("%p before\r\n#{source}\r\n%p after").document.body.drop(1)
+    expect(comment.slice).to eq(source)
+    expect(comment.content.body.first.slice).to eq('#{name}')
+    expect([comment, comment.content.body.first, sibling].map { |node| node.location.start_line }).to eq([2, 3, 4])
+  end
+
   it 'distinguishes HTML comments from silent comments' do
     tree = described_class.parse("/[if IE]\n  %p= title\n-# hidden\n  %p= ignored").document
     expect(tree.body.map(&:class)).to eq([Hamli::HtmlCommentNode, Hamli::HamlCommentNode])

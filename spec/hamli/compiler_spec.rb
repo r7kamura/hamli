@@ -15,6 +15,26 @@ RSpec.describe Hamli::Compiler do
         render(lines.join(newline), **locals)
       end
 
+      [
+        ['/ x |'],
+        ['/ x |', '  y |', '%p next'],
+        ['/ x |', '  #{name} |'],
+        ['/ |', '  %p body'],
+        ['/[if IE] |', '  %p body'],
+        ['/[if |', '  IE] |', '  %p body'],
+        ['/[if IE] x |', '  #{name} |'],
+        ['/![if IE] x |', '  y |'],
+        ['/ | literal'],
+        ['%p{a: 1}', "  \t"],
+        ['%div', "\t  ", '  %p body']
+      ].each do |lines|
+        it "matches Haml for #{lines.inspect}" do
+          source = lines.join(newline)
+          expected = Haml::Template.new { source.dup }.render(Object.new, name: '<&')
+          expect(render(source, name: '<&')).to eq(expected)
+        end
+      end
+
       { ' 本文' => '本文', '= 1' => '1', '' => '' }.each do |suffix, content|
         it "renders pipe-continued hash attributes followed by #{suffix.inspect}" do
           html = render_lines('%p{title: "日", |', "  id: \"本\"}#{suffix} |", '%q 後')
