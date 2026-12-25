@@ -158,33 +158,37 @@ module Hamli
     def parse_content(parent, start)
       error_count = @errors.size
       tag = parse_tag(start)
-      if tag
-        parent.body << tag
-        if @errors.size > error_count
-          @scanner.skip(/[^\r\n]*/)
-          return
-        end
+      return parse_ruby_or_text_content(parent, nil, nil) unless tag
 
-        if tag.self_closing_location
-          skip_closing_pipe if @scanner.skip(/[ \t]+/)
-          return if @scanner.match?(/[\r\n]|\z/)
-
-          first = @scanner.pos
-          @scanner.skip(/[^\r\n]*/)
-          @errors << Diagnostic.new(location(first, @scanner.pos), 'self-closing tag cannot have content')
-          return
-        end
-
-        parent = tag
-        return tag if @scanner.match?(/\r?\n|\r|\z/)
-
-        spaced = @scanner.skip(/[ \t]+/)
-        skip_closing_pipe if spaced
-        return tag if spaced && @scanner.match?(/[\r\n]|\z/)
+      parent.body << tag
+      if @errors.size > error_count
+        @scanner.skip(/[^\r\n]*/)
+        return
       end
-      prefix = parse_text_operator(tag) unless spaced
+      return finish_self_closing_tag if tag.self_closing_location
+      return tag if @scanner.match?(/\r?\n|\r|\z/)
+
+      spaced = @scanner.skip(/[ \t]+/)
+      skip_closing_pipe if spaced
+      return tag if spaced && @scanner.match?(/[\r\n]|\z/)
+
+      parse_ruby_or_text_content(tag, tag, spaced)
+    end
+
+    def finish_self_closing_tag
+      skip_closing_pipe if @scanner.skip(/[ \t]+/)
+      return if @scanner.match?(/[\r\n]|\z/)
+
+      first = @scanner.pos
+      @scanner.skip(/[^\r\n]*/)
+      @errors << Diagnostic.new(location(first, @scanner.pos), 'self-closing tag cannot have content')
+      nil
+    end
+
+    def parse_ruby_or_text_content(parent, tag, spaced)
+      text_operator = parse_text_operator(tag) unless spaced
       operator_offset = @scanner.pos
-      marker = @scanner.scan(tag ? /[!&]?[=~]/ : /[!&]?[=~]|-/) unless spaced || prefix
+      marker = @scanner.scan(tag ? /[!&]?[=~]/ : /[!&]?[=~]|-/) unless spaced || text_operator
       @scanner.skip(/[ \t]+/) if marker
       first = @scanner.pos
       @scanner.skip(/[^\r\n]*/)
@@ -195,38 +199,46 @@ module Hamli
       end
 
       body = @scanner.matched
-      if !tag && !marker && !prefix && body.start_with?('#') && !body.match?(/\A#[{@$]/)
+      if !tag && !marker && !text_operator && body.start_with?('#') && !body.match?(/\A#[{@$]/)
         @errors << Diagnostic.new(location(first, first + 1), 'expected ID after #')
         return
       end
 
-      if !prefix && unsupported?(body, marker, tag, spaced)
+      if !text_operator && unsupported?(body, marker, tag, spaced)
         @errors << Diagnostic.new(location(operator_offset, last), 'unsupported syntax')
         return
       end
 
       if marker
-        body.rstrip!
-        if marker == '-' && body == 'end'
-          @errors << Diagnostic.new(location(first, last), 'explicit end')
-          return
-        end
-
-        joined = if body == '|' && first > operator_offset + marker.bytesize
-                   continue_script(' |').lstrip
-                 elsif body.end_with?(',', ' |')
-                   continue_script(body)
-                 end
-        span = location(first, @scanner.pos)
-        node = (marker == '-' ? ControlNode : OutputNode).new(span, new_body, operator_offset, marker.bytesize, joined)
-        diagnose_else(parent, node) if marker == '-' && body.match?(/\Aelse\b/)
-        parent.body << node
-        node
+        parse_ruby_content(parent, marker, operator_offset, first, last, body)
       else
-        opened_by_pipe = (tag || prefix) && body.rstrip == '|' && after_space?(first)
-        parent.body << parse_text(body, first, last, prefix, multiline: opened_by_pipe || pipe?(body.rstrip))
-        nil
+        parse_text_content(parent, tag, text_operator, first, last, body)
       end
+    end
+
+    def parse_ruby_content(parent, marker, operator_offset, first, last, body)
+      body.rstrip!
+      if marker == '-' && body == 'end'
+        @errors << Diagnostic.new(location(first, last), 'explicit end')
+        return
+      end
+
+      joined = if body == '|' && first > operator_offset + marker.bytesize
+                 continue_script(' |').lstrip
+               elsif body.end_with?(',', ' |')
+                 continue_script(body)
+               end
+      span = location(first, @scanner.pos)
+      node = (marker == '-' ? ControlNode : OutputNode).new(span, new_body, operator_offset, marker.bytesize, joined)
+      diagnose_else(parent, node) if marker == '-' && body.match?(/\Aelse\b/)
+      parent.body << node
+      node
+    end
+
+    def parse_text_content(parent, tag, text_operator, first, last, body)
+      opened_by_pipe = (tag || text_operator) && body.rstrip == '|' && after_space?(first)
+      parent.body << parse_text(body, first, last, text_operator, multiline: opened_by_pipe || pipe?(body.rstrip))
+      nil
     end
 
     def diagnose_else(parent, node)
