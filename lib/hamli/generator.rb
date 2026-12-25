@@ -19,11 +19,17 @@ module Hamli
     end
 
     def append_static(text)
+      @preserve_whitespace = false
       @pending << text
     end
 
     def trim
-      @pending.rstrip!
+      @pending.delete_suffix!("\n") unless @preserve_whitespace
+      preserve_whitespace
+    end
+
+    def preserve_whitespace
+      @preserve_whitespace = true
     end
 
     def append_expression(source, escape:, preserve: false, line: @line)

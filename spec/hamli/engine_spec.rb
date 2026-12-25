@@ -8,6 +8,50 @@ RSpec.describe Hamli::Engine do
     Hamli::Template.new { source }.render(Object.new, locals)
   end
 
+  ["\n", "\r\n"].each do |newline|
+    context "with #{newline.inspect} line endings" do
+      define_method(:render_lines) do |*lines, **locals|
+        render(lines.join(newline), **locals)
+      end
+
+      it 'keeps each iteration separated before an outer-trimmed tag' do
+        expect(render_lines('- xs.each do |i|', '  %i= i', '%b> B', xs: [1, 2])).to eq("<i>1</i>\n<i>2</i>\n<b>B</b>")
+      end
+
+      it 'keeps the newline after unless before an outer-trimmed tag' do
+        expect(render_lines('- unless false', '  A', '%b> B')).to eq("A\n<b>B</b>")
+      end
+
+      it 'trims nested if branches before an outer-trimmed tag' do
+        expect(render_lines('- if true', '  - if true', '    A', '%b> B')).to eq('A<b>B</b>')
+      end
+
+      it 'keeps the previous branch separate from an outer-trimmed tag in else' do
+        expect(render_lines('- if true', '  A', '- else', '  %b> B')).to eq("A\n")
+      end
+
+      it 'keeps the newline after a conditional inside pre' do
+        expect(render_lines('%pre', '  A', '  - if true', '    B', '  C')).to eq("<pre>A\nB\nC</pre>\n")
+      end
+
+      it 'keeps the last space of continued text' do
+        expect(render_lines('one |', '  two |', '%b> B')).to eq('one two <b>B</b>')
+      end
+
+      it 'keeps the content newline of an interpolated plain filter' do
+        expect(render_lines(':plain', '  t #{x}', '%b> B', x: 'X')).to eq("t X\n<b>B</b>")
+      end
+
+      it 'trims the captured body inside a compact tag' do
+        expect(render_lines('%p<', '  != wrap.call do', '    A', wrap: ->(&block) { "[#{block.call}]" })).to eq("<p>[A]</p>\n")
+      end
+
+      it 'stops trimming at a Haml comment' do
+        expect(render_lines('A', '-# hidden', '%b> B')).to eq("A\n<b>B</b>")
+      end
+    end
+  end
+
   it 'renders only the return value of a helper that yields' do
     expect(render("= 2.times do\n  inside")).to eq('2')
   end

@@ -27,31 +27,59 @@ module Hamli
 
     private
 
-    def visit_body(nodes, case_statement: false)
-      nodes = nodes.grep_v(HamlCommentNode)
-      return visit_branches(nodes) if case_statement && continuation?(nodes.first)
+    def visit_body(nodes, case_statement: false, trim_end: false, before_branch: false)
+      nodes = nodes_for_compilation(nodes, before_branch:, trim_end:)
+      return visit_branches(nodes.grep_v(HamlCommentNode)) if case_statement && continuation?(nodes.first)
 
-      trim_until = -1
-      skip_until = -1
-      nodes.each_with_index do |node, index|
-        next if index <= skip_until
-
-        if node.is_a?(OutputNode) && !node.body.empty? && continuation?(nodes[index + 1])
-          skip_until = index + 1
-          skip_until += 1 while continuation?(nodes[skip_until + 1])
-          output_block(node, nodes[(index + 1)..skip_until])
-        elsif node.is_a?(ControlNode)
-          @generator.trim if trim_before?(node)
-          if index > trim_until
-            last = index
-            last += 1 while continuation?(nodes[last + 1])
-            trim_until = last if trim_before?(nodes[last + 1])
-          end
-          control(node, nodes[index + 1], index <= trim_until)
+      index = 0
+      while index < nodes.size
+        node = nodes[index]
+        if node.is_a?(ControlNode)
+          index = control_group(nodes, index, trim_end)
+        elsif node.is_a?(OutputNode) && !node.body.empty? && continuation?(nodes[index + 1])
+          last = last_branch_index(nodes, index)
+          output_block(node, nodes[(index + 1)..last])
+          index = last
         else
           visit(node)
         end
+        index += 1
       end
+    end
+
+    def last_branch_index(nodes, index)
+      index += 1 while continuation?(nodes[index + 1])
+      index
+    end
+
+    def control_group(nodes, index, trim_end)
+      node = nodes[index]
+      @generator.trim if trim_before?(node)
+      last = last_branch_index(nodes, index)
+      trim = (@compact || node.ruby_source.match?(/\Aif\s/)) &&
+             (trim_before?(nodes[last + 1]) || (trim_end && last == nodes.size - 1))
+      index.upto(last) do |position|
+        following = nodes[position + 1]
+        control(nodes[position], following, trim && (position == last || following.ruby_source == 'else'))
+      end
+      last
+    end
+
+    def nodes_for_compilation(nodes, before_branch:, trim_end:)
+      return nodes unless nodes.any?(HamlCommentNode)
+
+      last = nodes.rindex { |node| !node.is_a?(HamlCommentNode) }
+      return nodes unless last
+
+      nodes = nodes[0..last] if before_branch || (trim_end && dynamic_line?(nodes[last]))
+      nodes.reverse_each.with_object([]) do |node, result|
+        result << node unless node.is_a?(HamlCommentNode) && continuation?(result.last)
+      end.reverse
+    end
+
+    def dynamic_line?(node)
+      node = node.body.last while node.is_a?(TagNode)
+      node.is_a?(OutputNode) || node.is_a?(InterpolatedTextNode)
     end
 
     def trim_before?(node)
@@ -61,6 +89,7 @@ module Hamli
 
     def visit(node, inline: false)
       case node
+      when HamlCommentNode then return @generator.preserve_whitespace
       when TagNode then return tag(node)
       when OutputNode
         return output_block(node) unless node.body.empty?
@@ -148,9 +177,10 @@ module Hamli
 
     def control(node, following, trim_after)
       @generator.append_code(node.ruby_source, line: node.location.start_line)
-      visit_body(node.body, case_statement: node.case_statement?)
-      @generator.trim if trim_after || (@compact && !node.body.empty? && (!following || continuation?(following)))
-      return if continuation?(following)
+      before_branch = continuation?(following)
+      visit_body(node.body, case_statement: node.case_statement?, trim_end: trim_after && !before_branch, before_branch:)
+      @generator.trim if trim_after || (@compact && !node.body.empty? && (!following || before_branch || following.is_a?(HamlCommentNode)))
+      return if before_branch
       return if node.body.empty? && !node.continuation?
 
       @generator.append_code('end')
@@ -167,6 +197,7 @@ module Hamli
       @generator.capture("#{variable}_buffer") do
         visit_body(node.body)
         visit_branches(branches)
+        @generator.trim if @compact
       end
       @generator.append_code('end')
       @generator.append_expression(variable, escape: escape_output?(node.operator))
