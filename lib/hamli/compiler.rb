@@ -157,7 +157,40 @@ module Hamli
     def output(node)
       operator = node.operator
       unsupported(node) unless node.body.empty? && %w[= &= != ~ &~ !~].include?(operator)
-      @generator.append_expression(node.ruby_source, escape: escape_output?(operator), line: node.location.start_line)
+      source = node.ruby_source
+      escape = escape_output?(operator)
+      parsed = Literal.parse(source)
+      return if parsed && static_output(parsed, escape, node.location.start_line)
+
+      @generator.append_expression(source, escape:, line: node.location.start_line)
+    end
+
+    def static_output(parsed, escape, line)
+      if parsed.is_a?(Prism::InterpolatedStringNode)
+        parts = Literal.string_parts(parsed)
+        return false unless parts
+        return interpolated_output(*parts, escape, line) if parts.size == 3
+
+        text = parts.first
+      else
+        value = Literal.value(parsed)
+        return false if value.equal?(Literal::DYNAMIC) || value.is_a?(Array)
+
+        text = value.to_s
+      end
+      return false if text.empty? || text.match?(/\s\z/)
+
+      literal(escape ? ERB::Util.html_escape(text) : text)
+      true
+    end
+
+    def interpolated_output(prefix, expression, suffix, escape, line)
+      return if suffix.match?(/\s\z/)
+
+      literal(escape ? ERB::Escape.html_escape(prefix) : prefix)
+      code = "(#{expression}).to_s"
+      @generator.append_dynamic(escape ? "::ERB::Escape.html_escape(#{code})" : code, line:)
+      literal(escape ? ERB::Escape.html_escape(suffix) : suffix)
     end
 
     def escape_output?(operator)

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'attribute_renderer'
+require_relative 'literal'
 
 module Hamli
   class AttributeCompiler
@@ -68,6 +69,14 @@ module Hamli
       end
 
       yield :static, " #{name}=#{@quote}"
+      if @interpolation && @fields.one? && !%w[class id].include?(name)
+        prefix, expression, suffix = @interpolation
+        yield :static, @escape ? ERB::Escape.html_escape(prefix) : prefix
+        yield :dynamic, @escape ? "::ERB::Escape.html_escape((#{expression}).to_s)" : "(#{expression}).to_s"
+        yield :static, (@escape ? ERB::Escape.html_escape(suffix) : suffix) + @quote
+        return
+      end
+
       text = case name
              when 'class' then "::Hamli::AttributeRenderer.class_value((#{value}))"
              when 'id' then "::Hamli::AttributeRenderer.id_value((#{value}))"
@@ -88,7 +97,7 @@ module Hamli
       when HtmlAttributesNode
         pairs = node.attributes.map do |attribute|
           value = attribute.value&.slice || 'true'
-          record(attribute.name, value, html_literal(value))
+          record(attribute.name, value, Literal.parse(value))
           "#{attribute.name.dump} => #{value}"
         end
         "{#{pairs.join(', ')}}"
@@ -96,19 +105,12 @@ module Hamli
       end
     end
 
-    def html_literal(value)
-      return unless value.start_with?('"', "'") || value.match?(/\A(?:true|false|nil|\d)/)
-
-      parsed = Prism.parse(value)
-      parsed.value.statements.body.first if parsed.success?
-    end
-
     def hash_argument(node)
       source = node.slice
       source = source.gsub(/\n[ \t]+/, "\n") if source.include?("\n")
       parsed = Prism.parse(source)
       hash = parsed.value.statements.body.first
-      unless parsed.success? && hash.is_a?(Prism::HashNode) && !source.include?("\n")
+      unless parsed.success? && hash.is_a?(Prism::HashNode) && !(source.include?("\n") && source.include?('<<'))
         @fields = nil
         return parsed.success? ? source : "*[#{source[1...-1]}]"
       end
@@ -116,7 +118,8 @@ module Hamli
       names = hash.elements.filter_map { |pair| pair.key.unescaped if literal_pair?(pair) }
       @fields = nil unless names.uniq.size == hash.elements.size
       hash.elements.each { |pair| record_pair(pair) } if @fields
-      node.slice
+      @fields = nil if source.include?("\n") && @fields&.any?
+      source
     end
 
     def record_pair(pair)
@@ -151,6 +154,20 @@ module Hamli
         (pair.key.is_a?(Prism::SymbolNode) || pair.key.is_a?(Prism::StringNode))
     end
 
+    def literal_hash(node)
+      node.elements.each_with_object({}) do |pair, result|
+        return Literal::DYNAMIC unless literal_pair?(pair)
+
+        key = pair.key.unescaped
+        return Literal::DYNAMIC if result.key?(key) || !AttributeRenderer.valid_name?(key)
+
+        item = pair.value.is_a?(Prism::HashNode) ? literal_hash(pair.value) : Literal.value(pair.value)
+        return Literal::DYNAMIC if item.equal?(Literal::DYNAMIC) || item.is_a?(Array)
+
+        result[key] = item
+      end
+    end
+
     def record(name, value, node)
       return unless @fields
 
@@ -160,25 +177,29 @@ module Hamli
         return
       end
 
-      literal = literal_value(node) do
+      if node.is_a?(Prism::InterpolatedStringNode)
+        parts = Literal.string_parts(node)
+        if parts&.size == 3
+          @interpolation = parts
+          @fields[name] = value
+          return
+        end
+        literal = parts ? parts.first : Literal::DYNAMIC
+      elsif node.is_a?(Prism::HashNode) && name.start_with?('data-', 'aria-')
+        literal = literal_hash(node)
+      else
+        literal = Literal.value(node)
+      end
+      if literal.equal?(Literal::DYNAMIC) || (literal.is_a?(Array) && !%w[class id].include?(name))
         @fields[name] = value
         return
       end
-      literal = '' if !literal && %w[class id].include?(name)
-      @constants[name] = literal
-    end
 
-    def literal_value(node)
-      case node
-      when Prism::IntegerNode then node.value
-      when Prism::TrueNode then true
-      when Prism::FalseNode then false
-      when Prism::NilNode then nil
-      when Prism::StringNode, Prism::SymbolNode
-        text = node.unescaped
-        text.valid_encoding? && (text.ascii_only? || text.encoding == Encoding::UTF_8) ? text : yield
-      else yield
-      end
+      @constants[name] = case name
+                         when 'class' then AttributeRenderer.class_value(literal)
+                         when 'id' then AttributeRenderer.id_value(literal)
+                         else literal
+                         end
     end
   end
 end
