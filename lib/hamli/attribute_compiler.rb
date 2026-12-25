@@ -17,7 +17,7 @@ module Hamli
       @constants = {}
       @fields = {}
       collect_arguments(nodes)
-      @variable_prefix = variable_prefix(nodes.first.location.source.text, options[:buffer]) if @fields && @fields.size > 1
+      @variable_prefix = variable_prefix(nodes.first.location.source.text, options[:buffer]) if variables_required?
     end
 
     def each_instruction(&)
@@ -64,6 +64,11 @@ module Hamli
       return if shorthand.empty?
 
       shorthand['class'] = shorthand['class'].join(' ') if shorthand.key?('class')
+      if @fields&.key?('class') && shorthand.keys == ['class'] && mergeable_class?
+        @shorthand_class = shorthand.fetch('class')
+        return
+      end
+
       if @fields && shorthand.none? { |name, _| recorded?(name) }
         @constants.merge!(shorthand)
       else
@@ -72,8 +77,21 @@ module Hamli
       end
     end
 
+    def mergeable_class?
+      @single_group && @hash && @hash.elements.all? do |pair|
+        pair.key.unescaped == 'class' ||
+          (AttributeRenderer::NESTED_PREFIXES.key?(pair.key.unescaped) && pair.value.is_a?(Prism::HashNode) && pair.value.elements.one?)
+      end
+    end
+
     def merge_html_before_hash
       @arguments = ["*[#{@arguments.join(', ')}].rotate!(-1)"]
+    end
+
+    def variables_required?
+      return false if !@fields || @fields.empty?
+
+      @fields.size > 1 || AttributeRenderer::BOOLEAN_NAMES.key?(@fields.keys.first)
     end
 
     def variable_prefix(source, buffer)
@@ -98,7 +116,12 @@ module Hamli
 
     def emit_field(name, value)
       if AttributeRenderer.special?(name)
-        yield :attributes, "#{renderer}.format_valid_attribute(#{name.dump}, (#{value}))"
+        expression = "#{renderer}.format_valid_attribute(#{name.dump}, (#{value}))"
+        if AttributeRenderer::BOOLEAN_NAMES.key?(name)
+          enabled = @xhtml ? " #{name}=#{@quote}#{name}#{@quote}" : " #{name}"
+          expression = "true.equal?(#{value}) ? #{enabled.dump}.freeze : (false.equal?(#{value}) || nil.equal?(#{value})) ? ''.freeze : #{expression}"
+        end
+        yield :attributes, expression
         return
       end
 
@@ -112,7 +135,13 @@ module Hamli
         return
       end
 
-      text = method ? "::Hamli::AttributeRenderer.#{method}((#{value}))" : "(#{value}).to_s"
+      text = if name == 'class' && @shorthand_class
+               "::Hamli::AttributeRenderer.merge_classes(#{@shorthand_class.dump}.freeze, (#{value}))"
+             elsif method
+               "::Hamli::AttributeRenderer.#{method}((#{value}))"
+             else
+               "(#{value}).to_s"
+             end
       yield :dynamic, @escape ? "::ERB::Escape.html_escape(#{text})" : text
       yield :static, @quote
     end
@@ -182,6 +211,7 @@ module Hamli
         return parsed.success? ? source : "*[#{source[1...-1]}]"
       end
 
+      @hash = hash
       record_pairs(hash.elements) if @fields
       @fields = nil if source.include?("\n") && @fields&.any?
       source

@@ -455,6 +455,35 @@ RSpec.describe Hamli::Compiler do
     )
   end
 
+  it 'evaluates dynamic boolean attributes once before sorting and escaping them' do
+    values = [false, '<&"', nil, true]
+    source = '%input{disabled: values.shift, checked: values.shift, hidden: values.shift, autofocus: values.shift}'
+
+    expect(render(source, values:)).to eq(%(<input autofocus checked="&lt;&amp;&quot;">\n))
+    expect(values).to be_empty
+  end
+
+  it 'expands a single dynamic boolean in XHTML' do
+    template = Hamli::Template.new(format: :xhtml, attr_quote: "'") { '%input{checked: values.shift}' }
+    values = [true, false]
+
+    expect(template.render(Object.new, values:)).to eq("<input checked='checked' />\n")
+    expect(values).to eq([false])
+  end
+
+  it 'evaluates nested data before merging and escaping shorthand classes' do
+    values = ['<&', 'odd&']
+    source = '%li.row{data: {item_id: values.shift}, class: values.shift}'
+
+    expect(render(source, values:)).to eq(%(<li class="row odd&amp;" data-item-id="&lt;&amp;"></li>\n))
+    expect(values).to be_empty
+  end
+
+  it 'deduplicates shorthand classes and splits computed class lists' do
+    expect(render('.row{class: value}', value: 'row')).to eq(%(<div class="row"></div>\n))
+    expect(render('.row{class: value}', value: ['a row', nil, ['b a']])).to eq(%(<div class="row a b"></div>\n))
+  end
+
   it 'merges shorthand and computed attributes' do
     expect(render('.box{props}', props: { class: %w[box large] })).to eq(%(<div class="box large"></div>\n))
   end

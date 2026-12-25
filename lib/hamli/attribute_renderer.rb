@@ -95,14 +95,24 @@ module Hamli
       value.reduce(nil) { |previous, current| merge(name, previous, current) }
     end
 
+    def self.merge_classes(previous, value)
+      if value.instance_of?(::String) && !previous.empty? && !value.empty? && !value.match?(/\s/) && !previous.match?(/\s/)
+        return previous == value ? previous : "#{previous} #{value}"
+      end
+
+      combine_classes(previous, value)
+    end
+
+    def self.combine_classes(previous, value)
+      [previous, value].flatten.select(&:itself).map(&:to_s).flat_map(&:split).uniq.join(' ')
+    end
+
     def merge(name, previous, value)
       case name
       when 'class'
         return self.class.class_value(value) unless previous
 
-        classes = [previous, value].flatten.select(&:itself).map(&:to_s)
-        classes = classes.flat_map(&:split)
-        classes.uniq.join(' ')
+        self.class.combine_classes(previous, value)
       when 'id' then self.class.id_value([previous, value])
       else value
       end
