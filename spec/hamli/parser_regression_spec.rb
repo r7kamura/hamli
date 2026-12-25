@@ -71,14 +71,14 @@ RSpec.describe Hamli::Parser do
   it 'points to the first non-space character after malformed indentation' do
     error = Hamli.parse("%p\n    a\n  b\n").errors.first
     expect(error.location.start_line).to eq(3)
-    expect(error.location.start_column).to eq(2)
+    expect(error.location.start_character_column).to eq(2)
   end
 
   it 'keeps the inner braces of an interpolated hash after multibyte text' do
     source = '日本語 #{{a: 1}}'
     expression = Hamli.parse(source).value.each_descendant(type: Hamli::InterpolationNode).first
     expect(expression.content_location.slice).to eq('{a: 1}')
-    expect(expression.content_location.start_offset).to eq(source.byteindex('{a:'))
+    expect(expression.content_location.start_byte_offset).to eq(source.byteindex('{a:'))
   end
 
   %w[- =].each do |marker|

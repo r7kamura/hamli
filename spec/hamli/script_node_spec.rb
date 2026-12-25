@@ -29,7 +29,7 @@ RSpec.describe Hamli::ScriptNode do
     source = "%h2 見出し\r\n%p= #{code}\r\n= footer"
     script = Hamli.parse(source).value.each_descendant(type: described_class).first
     expect(script.slice).to eq(code)
-    expect(script.location.start_offset).to eq(source.byteindex(code))
+    expect(script.location.start_byte_offset).to eq(source.byteindex(code))
   end
 
   it 'retains pipe markers in the source and leaves the next sibling intact' do

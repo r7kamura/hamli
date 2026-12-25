@@ -1,39 +1,59 @@
 # frozen_string_literal: true
 
 module Hamli
-  # Offsets are zero-based bytes, lines one-based, columns zero-based characters.
+  # Lines start at one. Offsets and columns start at zero.
   class Location
-    attr_reader :source, :start_offset, :end_offset
+    attr_reader :source, :start_byte_offset, :end_byte_offset
 
-    def initialize(source, start_offset, end_offset)
+    def initialize(source, start_byte_offset, end_byte_offset)
       @source = source
-      @start_offset = start_offset
-      @end_offset = end_offset
+      @start_byte_offset = start_byte_offset
+      @end_byte_offset = end_byte_offset
       freeze
     end
 
     def slice
-      source.text.byteslice(start_offset...end_offset)
+      source.text.byteslice(start_byte_offset...end_byte_offset)
     end
 
-    def length
-      end_offset - start_offset
+    def byte_length
+      end_byte_offset - start_byte_offset
+    end
+
+    def character_length
+      end_character_offset - start_character_offset
+    end
+
+    def start_character_offset
+      character_offset_at(start_byte_offset)
+    end
+
+    def end_character_offset
+      character_offset_at(end_byte_offset)
+    end
+
+    def start_byte_column
+      start_byte_offset - source.line_starts[start_line - 1]
+    end
+
+    def end_byte_column
+      end_byte_offset - source.line_starts[end_line - 1]
     end
 
     def start_line
-      line_at(start_offset)
+      line_at(start_byte_offset)
     end
 
-    def start_column
-      column_at(start_offset)
+    def start_character_column
+      character_column_at(start_byte_offset)
     end
 
     def end_line
-      line_at(end_offset)
+      line_at(end_byte_offset)
     end
 
-    def end_column
-      column_at(end_offset)
+    def end_character_column
+      character_column_at(end_byte_offset)
     end
 
     private
@@ -43,8 +63,15 @@ module Hamli
       starts.bsearch_index { |start| start > offset } || starts.size
     end
 
-    def column_at(offset)
-      source.text.byteslice(source.line_starts[line_at(offset) - 1]...offset).length
+    def character_offset_at(byte_offset)
+      return byte_offset if source.text.ascii_only?
+
+      index = line_at(byte_offset) - 1
+      source.character_line_starts[index] + character_column_at(byte_offset, index)
+    end
+
+    def character_column_at(byte_offset, index = line_at(byte_offset) - 1)
+      source.text.byteslice(source.line_starts[index]...byte_offset).length
     end
   end
 end

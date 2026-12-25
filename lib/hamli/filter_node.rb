@@ -12,7 +12,7 @@ module Hamli
     end
 
     def name_location
-      start = location.start_offset + 1
+      start = location.start_byte_offset + 1
       Location.new(location.source, start, start + name.bytesize)
     end
   end

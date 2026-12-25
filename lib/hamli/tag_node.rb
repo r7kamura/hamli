@@ -30,18 +30,18 @@ module Hamli
     def name_location
       return if implicit?
 
-      start = location.start_offset + 1
+      start = location.start_byte_offset + 1
       Location.new(location.source, start, start + name.bytesize)
     end
 
     def operator_location
       return if implicit?
 
-      Location.new(location.source, location.start_offset, location.start_offset + 1)
+      Location.new(location.source, location.start_byte_offset, location.start_byte_offset + 1)
     end
 
     def implicit?
-      attributes.first&.location&.start_offset == location.start_offset
+      attributes.first&.location&.start_byte_offset == location.start_byte_offset
     end
 
     private

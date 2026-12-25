@@ -18,16 +18,16 @@ RSpec.describe Hamli::Parser do
   it 'retains byte offsets across CRLF lines' do
     span = article.body.first.children.first.location
     expect(span.slice).to eq('post.title')
-    expect(span.start_offset).to eq(text.byteindex('post.title'))
+    expect(span.start_byte_offset).to eq(text.byteindex('post.title'))
     expect(span.start_line).to eq(4)
-    expect(span.start_column).to eq(9)
+    expect(span.start_character_column).to eq(9)
   end
 
   it 'counts characters for columns and bytes for offsets' do
     location = Hamli.parse("%p.abc= 名前\n").value.children.first.body.first.location
     expect(location.slice).to eq('名前')
-    expect(location.end_offset - location.start_offset).to eq(6)
-    expect(Hamli::Location.new(location.source, 11, 14).start_column).to eq(9)
+    expect(location.end_byte_offset - location.start_byte_offset).to eq(6)
+    expect(Hamli::Location.new(location.source, 11, 14).start_character_column).to eq(9)
   end
 
   it 'reports incomplete attributes and continues on the following line' do
@@ -107,7 +107,7 @@ RSpec.describe Hamli::Parser do
 
     expect(node.type).to eq('strict')
     expect(node.type_location.slice).to eq('Strict')
-    expect(node.type_location.start_column).to eq(5)
+    expect(node.type_location.start_character_column).to eq(5)
   end
 
   it 'leaves an omitted doctype unspecified' do
@@ -137,7 +137,7 @@ RSpec.describe Hamli::Parser do
     node = Hamli.parse('%p&==  Hello #{name}').value.body.first.body.first
 
     expect(node.operator).to eq('&==')
-    expect(node.operator_location.start_column).to eq(2)
+    expect(node.operator_location.start_character_column).to eq(2)
     expect(node.slice).to eq('Hello #{name}')
   end
 

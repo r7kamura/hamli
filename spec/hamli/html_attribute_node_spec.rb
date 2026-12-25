@@ -56,6 +56,6 @@ RSpec.describe Hamli::HtmlAttributeNode do
   end
 
   it 'locates the script after the closing parenthesis' do
-    expect(tag.body.first.operator_location.start_offset).to eq(source.byteindex('=label'))
+    expect(tag.body.first.operator_location.start_byte_offset).to eq(source.byteindex('=label'))
   end
 end

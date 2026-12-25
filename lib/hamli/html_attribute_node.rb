@@ -11,7 +11,7 @@ module Hamli
       @name_location = name_location
       @operator_location = operator_location
       @value = value
-      super(value ? Location.new(name_location.source, name_location.start_offset, value.location.end_offset) : name_location)
+      super(value ? Location.new(name_location.source, name_location.start_byte_offset, value.location.end_byte_offset) : name_location)
     end
 
     def name

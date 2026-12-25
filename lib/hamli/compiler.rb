@@ -147,7 +147,7 @@ module Hamli
 
     def output_block(node)
       unsupported(node) unless %w[= != &=].include?(node.operator) && node.ruby_source.match?(/\bdo\b/)
-      variable = "_hamli_block_#{node.location.start_offset}"
+      variable = "_hamli_block_#{node.location.start_byte_offset}"
       @generator.append_code("#{variable} = #{node.ruby_source}", line: node.location.start_line)
       visit_body(node.body)
       @generator.append_code('end')
@@ -199,14 +199,14 @@ module Hamli
 
     def interpolate(node)
       source = node.location.source.text
-      offset = node.location.start_offset
+      offset = node.location.start_byte_offset
       escape = escape_output?(node.operator.to_s)
       node.body.each do |part|
-        literal(source.byteslice(offset...part.location.start_offset).gsub('\\#{', '#{'))
+        literal(source.byteslice(offset...part.location.start_byte_offset).gsub('\\#{', '#{'))
         @generator.append_expression(part.content_location.slice, escape: escape, line: part.location.start_line)
-        offset = part.location.end_offset
+        offset = part.location.end_byte_offset
       end
-      literal(source.byteslice(offset...node.location.end_offset).rstrip.gsub('\\#{', '#{'))
+      literal(source.byteslice(offset...node.location.end_byte_offset).rstrip.gsub('\\#{', '#{'))
     end
 
     def literal(text)

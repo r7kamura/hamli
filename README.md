@@ -34,7 +34,7 @@ if result.success?
   end
 else
   result.errors.each do |error|
-    warn "#{error.location.start_line}:#{error.location.start_column} #{error.message}"
+    warn "#{error.location.start_line}:#{error.location.start_character_column} #{error.message}"
   end
 end
 ```
@@ -91,11 +91,13 @@ interpolated text without a marker.
 - On tags, `inner_whitespace_control?` and `outer_whitespace_control?`
   report explicit `<` and `>` markers, independent of compiler settings.
 
-- `start_offset` and `end_offset` are zero-based byte offsets. The end is
-  exclusive. `length` is the number of bytes in the span.
-  Use `source.byteslice(start_offset...end_offset)` for this range.
-- `start_line` and `end_line` count from 1. `start_column` and `end_column`
-  count characters from 0. The end position is immediately after the span.
+- `start_byte_offset` and `end_byte_offset` count bytes from 0 for
+  `String#byteslice`. `start_character_offset` and `end_character_offset`
+  count characters from 0 for `String#[]`. Both end offsets are exclusive.
+  `byte_length` and `character_length` measure the same span in each unit.
+- `start_line` and `end_line` count from 1. Columns count from 0 in bytes
+  (`start_byte_column`, `end_byte_column`) or Ruby characters
+  (`start_character_column`, `end_character_column`).
   After a final newline it is column 0 of the next line. LF, CRLF and CR
   each count as a single line break.
 - Locations refer to the original input, including CRLF. On script nodes,

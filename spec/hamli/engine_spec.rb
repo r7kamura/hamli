@@ -140,7 +140,7 @@ RSpec.describe Hamli::Engine do
     result = Hamli.parse("%p(foo='bar'\n  baz=)")
 
     expect(result.errors.first.location.start_line).to eq(2)
-    expect(result.errors.first.location.start_column).to eq(6)
+    expect(result.errors.first.location.start_character_column).to eq(6)
   end
 
   it 'reports the opening brace of unclosed hash attributes' do

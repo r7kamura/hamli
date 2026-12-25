@@ -12,7 +12,19 @@ module Hamli
       @line_starts ||= build_line_starts
     end
 
+    def character_line_starts
+      @character_line_starts ||= build_character_line_starts
+    end
+
     private
+
+    def build_character_line_starts
+      starts = [0]
+      line_starts.each_cons(2) do |first, last|
+        starts << (starts.last + text.byteslice(first...last).length)
+      end
+      starts.freeze
+    end
 
     def build_line_starts
       starts = [0]

@@ -24,15 +24,15 @@ module ExpressionRanges
   # Haml represents interpolated text as a Ruby string literal. Reconstruct
   # that representation from Hamli's expression ranges for comparison only.
   def interpolated_string(node)
-    offset = node.location.start_offset
+    offset = node.location.start_byte_offset
     text = node.location.source.text
     result = +'"'
     node.children.each do |expression|
-      result << literal(text.byteslice(offset...expression.location.start_offset), before_expression: true)
+      result << literal(text.byteslice(offset...expression.location.start_byte_offset), before_expression: true)
       result << expression.slice
-      offset = expression.location.end_offset
+      offset = expression.location.end_byte_offset
     end
-    result << literal(text.byteslice(offset...node.location.end_offset)) << '"'
+    result << literal(text.byteslice(offset...node.location.end_byte_offset)) << '"'
   end
 
   def literal(text, before_expression: false)
