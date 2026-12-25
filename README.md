@@ -67,6 +67,25 @@ This prototype supports a subset of Haml. Filters, error reporting and
 whitespace handling still differ from Haml. Review rendered output before
 switching templates.
 
+### CoffeeScript
+
+Add `tilt` and `coffee-script` to your Gemfile and install a
+JavaScript runtime supported by ExecJS, such as Node.js. Both `:coffee`
+and `:coffeescript` compile CoffeeScript into a `<script>` element.
+
+```haml
+:coffee
+  square = (x) -> x * x
+
+:coffeescript
+  alert #{count}
+```
+
+Hamli converts static blocks when compiling the template. Blocks with
+Ruby expressions are converted on each render. Interpolated values go
+directly into the CoffeeScript source, so use only trusted values.
+Parsing and other filters do not load the CoffeeScript compiler.
+
 ### Markdown
 
 Add `tilt` and a Markdown engine such as `redcarpet` to your Gemfile.

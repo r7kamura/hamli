@@ -9,8 +9,13 @@ module Hamli
 
     def call(node)
       case node.name
+      when 'coffee', 'coffeescript'
+        @generator.append_static("<script>\n")
+        compile_with_tilt(node, 'coffee-script', name: 'coffee')
+        @generator.append_static("</script>\n")
       when 'markdown'
         compile_with_tilt(node, 'redcarpet')
+        @generator.append_static("\n")
       when 'ruby'
         @generator.append_code(node.slice.lines.drop(1).join, line: node.location.start_line + 1)
       when 'cdata', 'css', 'plain', 'javascript', 'escaped', 'preserve'
@@ -20,7 +25,16 @@ module Hamli
     end
 
     def self.render_with_tilt(name, dependency, text)
-      tilt_template(name, dependency).new { text }.render
+      template = tilt_template(name, dependency)
+      return render_coffee(template, text) if name == 'coffee'
+
+      template.new { text }.render
+    end
+
+    def self.render_coffee(template, text)
+      template.new { text }.render.gsub(/^/, '  ')
+    rescue ::ExecJS::RuntimeUnavailable
+      raise LoadError, 'CoffeeScript requires a JavaScript runtime supported by ExecJS, such as Node.js'
     end
 
     def self.tilt_template(name, dependency)
@@ -30,22 +44,22 @@ module Hamli
       raise LoadError, "Install tilt and #{dependency} to use the :#{name} filter"
     end
 
-    private_class_method :tilt_template
+    private_class_method :render_coffee, :tilt_template
 
     private
 
-    def compile_with_tilt(node, dependency)
+    def compile_with_tilt(node, dependency, name: node.name)
       if node.body.empty?
-        @generator.append_static(FilterCompiler.render_with_tilt(node.name, dependency, filter_text(node)))
+        @generator.append_static(FilterCompiler.render_with_tilt(name, dependency, filter_text(node)))
       else
-        expression = "::Hamli::FilterCompiler.render_with_tilt(#{node.name.inspect}, #{dependency.inspect}, #{filter_expression(node)})"
+        expression = "::Hamli::FilterCompiler.render_with_tilt(#{name.inspect}, #{dependency.inspect}, #{filter_expression(node)})"
         @generator.append_dynamic(expression, line: node.location.start_line + 1)
       end
-      @generator.append_static("\n")
     end
 
     def filter_text(node)
-      node.slice.lines.drop(1).map { |line| "#{line[node.body_indentation..].to_s.chomp}\n" }.join
+      text = node.slice.lines.drop(1).map { |line| "#{line[node.body_indentation..].to_s.chomp}\n" }.join
+      %w[coffee coffeescript].include?(node.name) ? text.gsub('\#{', '#{') : text
     end
 
     def filter_expression(node)
