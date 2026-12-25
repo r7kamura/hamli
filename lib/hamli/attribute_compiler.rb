@@ -2,6 +2,7 @@
 
 require_relative 'attribute_renderer'
 require_relative 'literal'
+require_relative 'pipe_continuations'
 require_relative 'unsupported_feature_error'
 
 module Hamli
@@ -51,7 +52,7 @@ module Hamli
           (shorthand['class'] ||= []) << node.value
         when ObjectReferenceNode
           @fields = nil
-          reference = "::Hamli::AttributeRenderer.reference(#{node.content_location.slice})"
+          reference = "::Hamli::AttributeRenderer.reference(#{PipeContinuations.join(node.content_location.slice)})"
         when IdNode
           shorthand['id'] = node.value
         else
@@ -139,7 +140,7 @@ module Hamli
     def html_value(node)
       return 'true' unless node
 
-      source = node.slice
+      source = PipeContinuations.join(node.slice)
       return source unless source.match?(/\\|#[@$]/) || (source.start_with?("'") && source.include?('#{'))
 
       interpolated_html_value(node)
@@ -150,14 +151,14 @@ module Hamli
       offset = content.start_byte_offset
       result = +'"'
       node.each_child do |expression|
-        result << html_fragment(content.source.text, offset, expression.location.start_byte_offset) << expression.slice
+        result << html_fragment(content.source.text, offset, expression.location.start_byte_offset) << PipeContinuations.join(expression.slice)
         offset = expression.location.end_byte_offset
       end
       result << html_fragment(content.source.text, offset, content.end_byte_offset) << '"'
     end
 
     def html_fragment(source, first, last)
-      source.byteslice(first...last).gsub(/\\(.)/, '\1').dump[1...-1]
+      PipeContinuations.join(source.byteslice(first...last)).gsub(/\\(.)/, '\1').dump[1...-1]
     end
 
     def advance_to(line)

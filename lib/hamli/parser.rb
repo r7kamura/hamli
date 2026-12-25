@@ -22,6 +22,7 @@ require_relative 'location'
 require_relative 'object_reference_node'
 require_relative 'output_node'
 require_relative 'parse_result'
+require_relative 'pipe_continuations'
 require_relative 'ruby_expression_node'
 require_relative 'source'
 require_relative 'string_node'
@@ -41,6 +42,7 @@ module Hamli
       @source = Source.new(text)
       @errors = []
       @scanner = StringScanner.new(@source.text)
+      @pipe_continuations = nil
       @bodies = []
       root = Document.new(location(0, text.bytesize), new_body)
       @parents = [root]
@@ -176,7 +178,7 @@ module Hamli
         end
 
         if tag.self_closing_location
-          @scanner.skip(/[ \t]*/)
+          skip_closing_pipe if @scanner.skip(/[ \t]+/)
           return if @scanner.match?(/[\r\n]|\z/)
 
           first = @scanner.pos
@@ -188,7 +190,8 @@ module Hamli
         parent = tag
         return tag if @scanner.match?(/\r?\n|\r|\z/)
 
-        spaced = @scanner.skip(/ +/)
+        spaced = @scanner.skip(/[ \t]+/)
+        skip_closing_pipe if spaced
         return tag if spaced && @scanner.match?(/[\r\n]|\z/)
       end
       prefix = parse_text_operator(tag) unless spaced
@@ -226,9 +229,21 @@ module Hamli
         parent.body << node
         node
       else
-        parent.body << parse_text(body, first, last, prefix)
+        opened_by_pipe = (tag || prefix) && body.rstrip == '|' && after_space?(first)
+        parent.body << parse_text(body, first, last, prefix, multiline: opened_by_pipe || pipe?(body.rstrip))
         nil
       end
+    end
+
+    def skip_closing_pipe
+      start = @scanner.pos
+      return unless after_space?(start) && @scanner.skip(/\|[ \t]*(?=[\r\n]|\z)/)
+
+      @scanner.pos = start if next_script_line(pipe_only: true)
+    end
+
+    def after_space?(offset)
+      @source.text.getbyte(offset - 1) == 32
     end
 
     def parse_text_operator(tag)
@@ -278,8 +293,7 @@ module Hamli
       FilterNode.new(span, name, expressions, body_indentation: span.start_byte_column + @unit.to_i)
     end
 
-    def parse_text(text, first, last, operator)
-      multiline = pipe?(text.rstrip)
+    def parse_text(text, first, last, operator, multiline:)
       if multiline
         last = @scanner.pos while next_script_line(pipe_only: true)
         text = @source.text.byteslice(first...last)
@@ -364,7 +378,7 @@ module Hamli
     end
 
     def pipe?(line)
-      line.end_with?(' |') && !line.match?(/do\s*\|[^|]*\s\|\z/)
+      PipeContinuations.marker?(line)
     end
 
     def comma?(line)
@@ -390,17 +404,31 @@ module Hamli
 
     def parse_hash_attributes
       start = @scanner.pos
-      text = @source.text
+      span = hash_location(start, @source.text)
+      return hash_attributes(span) if span && !PipeContinuations.candidate?(span.slice)
+
+      joined_span = hash_location(start, pipe_continuations.masked_text)
+      return Diagnostic.new(location(start, start + 1), 'unclosed attribute hash') unless span || joined_span
+      return hash_attributes(span) unless joined_span
+
+      joined_source = pipe_continuations.join(joined_span)
+      return hash_attributes(span) if span && ruby_operators_only?(span.slice, joined_source)
+
+      hash_attributes(joined_span, joined_source)
+    end
+
+    def hash_attributes(span, joined_source = nil)
+      @scanner.pos = span.end_byte_offset
+      HashAttributesNode.new(span, joined_source)
+    end
+
+    def hash_location(start, text)
       additional_lines = 1
       limit = text.byteindex("\n", start) || text.bytesize
       loop do
         length = closing_brace_end(text.byteslice(start...limit))
-        if length
-          @scanner.pos = start + length
-          span = location(start, @scanner.pos)
-          return HashAttributesNode.new(span, join_hash_lines(span))
-        end
-        return Diagnostic.new(location(start, start + 1), 'unclosed attribute hash') if limit == text.bytesize
+        return location(start, start + length) if length
+        return if limit == text.bytesize
 
         # Expand the input geometrically for long multiline expressions.
         additional_lines.times do
@@ -411,15 +439,29 @@ module Hamli
       end
     end
 
-    def join_hash_lines(span)
-      return unless pipe?(@scanner.check(/[^\r\n]*/).rstrip)
+    def ruby_operators_only?(source, joined_source)
+      joined_source.include?("\n") && !hash_arguments?(joined_source) && hash_arguments?(source)
+    end
 
-      lines = span.slice.split(/\r?\n|\r/).reject { |line| line.strip.empty? }
-      last = lines.pop
-      return if lines.empty? || !lines.all? { |line| pipe?(line.rstrip) }
+    def hash_arguments?(source)
+      ::Prism.parse_success?("a(#{source[1...-1]}\n)")
+    end
 
-      @scanner.skip(/ +\|[ \t]*(?=[\r\n]|\z)/)
-      lines.map { |line| line.strip.chop }.join + last.lstrip
+    def pipe_continuations
+      @pipe_continuations ||= PipeContinuations.new(@source.text)
+    end
+
+    def retry_with_joined_lines
+      result = yield
+      return result unless result.is_a?(Diagnostic)
+
+      original_scanner = @scanner
+      @scanner = StringScanner.new(pipe_continuations.masked_text)
+      @scanner.pos = original_scanner.pos
+      result = yield
+      original_scanner.pos = @scanner.pos
+      @scanner = original_scanner
+      result
     end
 
     def parse_html_attributes
@@ -506,9 +548,9 @@ module Hamli
         group = if !hash_group && @scanner.match?(/\{/)
                   hash_group = parse_hash_attributes
                 elsif !html && @scanner.match?(/\(/)
-                  html = parse_html_attributes
+                  html = retry_with_joined_lines { parse_html_attributes }
                 elsif !reference && @scanner.match?(/\[/)
-                  reference = parse_object_reference
+                  reference = retry_with_joined_lines { parse_object_reference }
                 end
         if group.is_a?(Diagnostic)
           @errors << group

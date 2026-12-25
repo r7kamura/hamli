@@ -8,6 +8,7 @@ require_relative 'doctype_compiler'
 require_relative 'filter_compiler'
 require_relative 'generator'
 require_relative 'interpolations'
+require_relative 'pipe_continuations'
 require_relative 'preserver'
 require_relative 'safe_html_escaper'
 require_relative 'template_error'
@@ -15,7 +16,6 @@ require_relative 'unsupported_feature_error'
 
 module Hamli
   class Compiler
-    PIPE_CONTINUATION = /\|[ \t]*[\r\n]\s*/
     VOID_ELEMENTS = %w[area base br col embed hr img input link meta param source track wbr].freeze
 
     def initialize(options = {})
@@ -303,7 +303,7 @@ module Hamli
     def text_content(text, multiline, inline:, escape: false, final: true)
       text = text.rstrip if final
       if multiline
-        text = text.gsub(PIPE_CONTINUATION, '')
+        text = PipeContinuations.join(text)
         text = text.delete_suffix('|') if final
         text = text.rstrip if final && inline
       end
@@ -317,7 +317,7 @@ module Hamli
       offset = Interpolations.each(node.body, node.location.start_byte_offset) do |first, last, part|
         text_content(source.byteslice(first...last), node.multiline, inline:, escape: escape_text, final: false)
         expression = part.content_location.slice
-        expression = expression.gsub(PIPE_CONTINUATION, '') if node.multiline
+        expression = PipeContinuations.join(expression) if node.multiline
         append_interpolation(expression, escape, part.location.start_line)
       end
       text_content(source.byteslice(offset...node.location.end_byte_offset), node.multiline, inline:, escape: escape_text)
