@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'erb/escape'
+
 module Hamli
   module SafeHtmlEscaper
     def self.call(value)

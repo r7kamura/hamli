@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative 'container_node'
-
 module Hamli
   class TagNode < ContainerNode
     attr_reader :name, :attributes, :self_closing_location, :whitespace_control_location

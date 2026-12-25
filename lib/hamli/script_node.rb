@@ -1,8 +1,5 @@
 # frozen_string_literal: true
 
-require_relative 'container_node'
-require_relative 'location'
-
 module Hamli
   class ScriptNode < ContainerNode
     alias content_location location

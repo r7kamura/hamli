@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative 'node'
-
 module Hamli
   class DoctypeNode < Node
     attr_reader :type_location

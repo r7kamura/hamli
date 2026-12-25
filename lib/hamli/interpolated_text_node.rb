@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative 'container_node'
-
 module Hamli
   class InterpolatedTextNode < ContainerNode
     attr_reader :multiline, :operator_location

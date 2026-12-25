@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative 'node'
-
 module Hamli
   class AttributesGroupNode < Node
     def content_location

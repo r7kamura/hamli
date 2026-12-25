@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative 'ruby_expression_node'
-
 module Hamli
   class InterpolationNode < RubyExpressionNode
     def content_location

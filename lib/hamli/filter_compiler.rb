@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
-require_relative 'interpolations'
-require_relative 'unsupported_feature_error'
+require 'erb'
 
 module Hamli
   class FilterCompiler

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative 'unsupported_feature_error'
+require 'erb/escape'
 
 module Hamli
   class AttributeRenderer

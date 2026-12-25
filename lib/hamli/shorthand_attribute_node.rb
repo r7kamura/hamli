@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative 'node'
-
 module Hamli
   class ShorthandAttributeNode < Node
     attr_reader :value

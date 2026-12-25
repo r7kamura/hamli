@@ -1,0 +1,96 @@
+# frozen_string_literal: true
+
+require 'hamli'
+require 'open3'
+
+RSpec.describe Hamli do
+  def expect_successful_run(script)
+    output, status = Open3.capture2e(RbConfig.ruby, '-I', File.expand_path('../lib', __dir__), '-e', script)
+    expect(status).to be_success, output
+  end
+
+  def direct_reference_script
+    <<~RUBY
+      require 'hamli'
+      abort unless Hamli::TagNode < Hamli::ContainerNode
+      abort unless Hamli.autoload?(:Compiler)
+    RUBY
+  end
+
+  def parse_only_script
+    <<~'RUBY'
+      require 'hamli'
+      abort unless Hamli.parse('%p').success?
+      loaded = $LOADED_FEATURES.grep(%r{/hamli/(attribute_compiler|attribute_renderer|compiler|doctype_compiler|filter_compiler|generator|preserver|safe_html_escaper)\.rb$})
+      abort loaded.inspect if loaded.any?
+      abort unless Hamli.autoload?(:Compiler)
+    RUBY
+  end
+
+  def compile_first_script
+    <<~RUBY
+      require 'hamli'
+      abort unless Hamli.compile('%p').is_a?(String)
+      abort unless Hamli.parse('%p').success?
+    RUBY
+  end
+
+  def parse_first_script
+    <<~RUBY
+      require 'hamli'
+      abort unless Hamli.parse('%p').success?
+      abort unless Hamli.compile('%p').is_a?(String)
+    RUBY
+  end
+
+  def private_constants_script
+    <<~'RUBY'
+      require 'hamli'
+      abort unless Hamli.parse('%p').success?
+      %w[Interpolations PipeContinuations].each do |name|
+        begin
+          eval("Hamli::#{name}")
+          abort "#{name} should be private"
+        rescue NameError
+          # expected
+        end
+      end
+    RUBY
+  end
+
+  def threads_script
+    <<~RUBY
+      require 'hamli'
+      results = 8.times.map do |index|
+        Thread.new do
+          index.even? ? Hamli.parse('%p= value').success? : Hamli.compile('%p= value').is_a?(String)
+        end
+      end.map(&:value)
+      abort results.inspect unless results.all?
+    RUBY
+  end
+
+  it 'resolves node classes referenced directly after requiring hamli' do
+    expect_successful_run(direct_reference_script)
+  end
+
+  it 'does not load compiler files when only parsing' do
+    expect_successful_run(parse_only_script)
+  end
+
+  it 'supports compiling before parsing' do
+    expect_successful_run(compile_first_script)
+  end
+
+  it 'supports parsing before compiling' do
+    expect_successful_run(parse_first_script)
+  end
+
+  it 'keeps internal constants private' do
+    expect_successful_run(private_constants_script)
+  end
+
+  it 'supports concurrent first use from multiple threads' do
+    expect_successful_run(threads_script)
+  end
+end

@@ -3,16 +3,7 @@
 require 'hamli'
 require 'erb'
 require 'erb/escape'
-require_relative 'attribute_compiler'
-require_relative 'doctype_compiler'
-require_relative 'filter_compiler'
-require_relative 'generator'
-require_relative 'interpolations'
-require_relative 'pipe_continuations'
-require_relative 'preserver'
-require_relative 'safe_html_escaper'
-require_relative 'template_error'
-require_relative 'unsupported_feature_error'
+require 'prism'
 
 module Hamli
   class Compiler

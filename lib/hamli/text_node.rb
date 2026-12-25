@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative 'node'
-
 module Hamli
   class TextNode < Node
     attr_reader :multiline, :operator_location

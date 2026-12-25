@@ -1,9 +1,7 @@
 # frozen_string_literal: true
 
-require_relative 'attribute_renderer'
-require_relative 'literal'
-require_relative 'pipe_continuations'
-require_relative 'unsupported_feature_error'
+require 'erb/escape'
+require 'prism'
 
 module Hamli
   class AttributeCompiler

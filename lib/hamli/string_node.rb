@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative 'node'
-
 module Hamli
   class StringNode < Node
     def opening_location

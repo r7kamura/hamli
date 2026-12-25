@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require 'prism'
-require_relative 'script_node'
 
 module Hamli
   class ControlNode < ScriptNode
