@@ -2,7 +2,6 @@
 
 module Hamli
   class Parser
-    EMPTY_BODY = [].freeze
     INTERPOLATING_FILTERS = %w[cdata coffee coffeescript css escaped javascript less markdown plain preserve sass scss].freeze
 
     def call(text)
@@ -26,7 +25,7 @@ module Hamli
       else
         report_invalid_encoding(@source.text)
       end
-      Document.new(location(0, @source.text.bytesize), body || EMPTY_BODY)
+      Document.new(location(0, @source.text.bytesize), body || [].freeze)
     end
 
     def unsupported_encoding?
@@ -69,7 +68,7 @@ module Hamli
     def parse_nested_body
       depth = @scanner.depth + 1
       @scanner.advance
-      return EMPTY_BODY unless @scanner.depth == depth
+      return [].freeze unless @scanner.depth == depth
 
       yield if block_given?
       parse_body(depth)
@@ -125,10 +124,10 @@ module Hamli
       header = location(start, @scanner.pos)
       body = if @errors.size > error_count
                @scanner.skip_line_content
-               finish_line(EMPTY_BODY)
+               finish_line([].freeze)
              elsif slash
                finish_self_closing_tag
-               finish_line(EMPTY_BODY)
+               finish_line([].freeze)
              elsif @scanner.end_of_line?
                parse_nested_body
              else
@@ -146,7 +145,7 @@ module Hamli
       else
         content = parse_content(header)
       end
-      content ? [content].freeze : EMPTY_BODY
+      content ? [content].freeze : [].freeze
     end
 
     def finish_self_closing_tag
@@ -272,7 +271,7 @@ module Hamli
       text = @source.text.byteslice(first...last)
       content = InterpolatedTextNode.new(location(first, last), interpolations(text, first).freeze, multiline:) if text.match?(Interpolations::OPENING)
       empty = HtmlCommentNode.normalize_text(text, multiline).empty?
-      body = empty ? parse_nested_body : finish_line(EMPTY_BODY)
+      body = empty ? parse_nested_body : finish_line([].freeze)
       HtmlCommentNode.new(span, body, content, condition:, text:, multiline:)
     end
 
