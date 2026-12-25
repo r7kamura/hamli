@@ -139,15 +139,45 @@ module Hamli
     end
 
     def nested_attributes(name, attributes, &)
+      flattened = {}
+      flatten_attributes(attributes).each do |key, value|
+        if key.nil?
+          flattened[name] = value
+        else
+          flattened["#{name}-#{normalize_key(key)}"] = value
+        end
+      end
+      flattened.sort.map { |key, value| format_attribute(key, value, &) }.join
+    end
+
+    def flatten_attributes(attributes)
+      flattened = {}
       @parents ||= {}.compare_by_identity
-      return '' if @parents.key?(attributes)
+      return flattened if @parents.key?(attributes)
 
       @parents[attributes] = true
-      result = attributes.sort_by { |key, _| key.to_s }.map do |key, value|
-        format_attribute("#{name}-#{key.to_s.tr('_', '-')}", value, &)
-      end.join
+      attributes.each do |key, value|
+        next if value.equal?(attributes)
+
+        if value.is_a?(::Hash)
+          flatten_attributes(value).each do |nested_key, nested_value|
+            if nested_key.nil?
+              flattened[key] = nested_value
+            else
+              flattened["#{key}-#{normalize_key(nested_key)}"] = nested_value
+            end
+          end
+        elsif value
+          flattened[key] = value
+        end
+      end
       @parents.delete(attributes)
-      result
+      flattened
+    end
+
+    def normalize_key(key)
+      key = key.is_a?(::Symbol) ? key.name : key.to_s
+      key.include?('_') ? key.tr('_', '-') : key
     end
   end
 end

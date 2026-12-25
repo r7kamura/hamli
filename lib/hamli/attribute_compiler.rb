@@ -15,6 +15,7 @@ module Hamli
       @constants = {}
       @fields = {}
       collect_arguments(nodes)
+      use_runtime_rendering if overlapping_nested_names?
       @variable_prefix = variable_prefix(nodes.first.location.source.text, options[:buffer]) if variables_required?
     end
 
@@ -80,6 +81,23 @@ module Hamli
         pair.key.unescaped == 'class' ||
           (AttributeRenderer::NESTED_PREFIXES.key?(pair.key.unescaped) && pair.value.is_a?(Prism::HashNode) && pair.value.elements.one?)
       end
+    end
+
+    def overlapping_nested_names?
+      return false unless @fields
+
+      names = @fields.keys | @constants.keys
+      names.combination(2).any? do |first, second|
+        first, second = second, first if first.size > second.size
+        second.start_with?("#{first}-") && AttributeRenderer.nested_name?(first) && !AttributeRenderer::NESTED_PREFIXES.key?(first)
+      end
+    end
+
+    def use_runtime_rendering
+      shorthand = @constants.slice('class', 'id')
+      shorthand['class'] = [@shorthand_class, shorthand['class']].compact.join(' ') if @shorthand_class
+      @arguments.unshift(shorthand.inspect) unless shorthand.empty?
+      @fields = nil
     end
 
     def merge_html_before_hash
