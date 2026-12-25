@@ -27,7 +27,9 @@ module Hamli
       @unit = nil
       @tabs = nil
       @previous = nil
-      if @source.text.valid_encoding?
+      if unsupported_encoding?
+        report_unsupported_encoding
+      elsif @source.text.valid_encoding?
         parse_line until @scanner.eos?
       else
         report_invalid_encoding(text)
@@ -37,6 +39,14 @@ module Hamli
     end
 
     private
+
+    def unsupported_encoding?
+      !@source.text.encoding.ascii_compatible?
+    end
+
+    def report_unsupported_encoding
+      @errors << Diagnostic.new(location(0, 0), "unsupported encoding #{@source.text.encoding}")
+    end
 
     def report_invalid_encoding(text)
       offset = 0

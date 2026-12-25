@@ -84,7 +84,7 @@ module Hamli
     end
 
     def character_column_at(byte_offset, index = line_at(byte_offset) - 1)
-      source.text.byteslice(source.line_starts[index]...byte_offset).length
+      source.character_count(source.text.byteslice(source.line_starts[index]...byte_offset))
     end
   end
 end

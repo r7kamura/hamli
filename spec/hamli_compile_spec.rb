@@ -145,6 +145,12 @@ RSpec.describe Hamli, '.compile' do
       .to raise_error(Hamli::TemplateError, /Line 2: Windows-31J character cannot be converted to UTF-8/)
   end
 
+  it 'converts templates in encodings that are not ASCII compatible' do
+    %w[UTF-16BE UTF-16LE UTF-32BE UTF-32LE].each do |encoding|
+      expect(described_class.compile("%p あ\n".encode(encoding))).to eq(described_class.compile("%p あ\n"))
+    end
+  end
+
   it 'reports the line containing an invalid UTF-16 character' do
     source = ("%p ok\n%p x".encode('UTF-16LE').b + "\x00\xD8".b).force_encoding('UTF-16LE')
     expect { described_class.compile(source) }
