@@ -131,9 +131,20 @@ module Hamli
     end
 
     def filter_indentation(node, lines)
-      return node.body_indentation if node.name == 'javascript' && node.body_indentation
+      return node.body_indentation if %w[escaped javascript plain].include?(node.name) && node.body_indentation
 
       lines.reject { |line| line.strip.empty? }.map { |line| line[/\A\s*/].size }.min || 0
+    end
+
+    def skip_leading_blank_lines(node, lines)
+      return 0 unless %w[escaped plain].include?(node.name)
+
+      skipped = 0
+      while (line = lines.first) && line.strip.empty? && line[/\A[ \t]*/].size <= node.location.start_byte_column
+        lines.shift
+        skipped += 1
+      end
+      skipped
     end
 
     def filter_content(node)
@@ -141,10 +152,11 @@ module Hamli
       indentation = filter_indentation(node, lines)
       opening, padding, closing = filter_wrapper(node.name)
       @generator.append_static(opening)
+      skipped = skip_leading_blank_lines(node, lines)
       lines << '' if lines.empty? && (node.name == 'plain' || !opening.empty?)
       parts = node.body.reverse
-      line = node.location.start_line + 1
-      while line <= node.location.start_line + lines.size
+      line = node.location.start_line + skipped + 1
+      while line <= node.location.start_line + skipped + lines.size
         @generator.append_static(padding)
         line = filter_line(node, line, indentation, parts) + 1
       end
