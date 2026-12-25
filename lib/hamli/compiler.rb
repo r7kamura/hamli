@@ -27,7 +27,10 @@ module Hamli
 
     private
 
-    def visit_body(nodes)
+    def visit_body(nodes, case_statement: false)
+      nodes = nodes.grep_v(HamlCommentNode)
+      return visit_case_branches(nodes) if case_statement && continuation?(nodes.first)
+
       trim_until = -1
       nodes.each_with_index do |node, index|
         if node.is_a?(ControlNode)
@@ -58,7 +61,6 @@ module Hamli
         output(node, inline:)
       when InterpolatedTextNode then interpolate(node, inline:)
       when TextNode then text_content(node.slice, node.multiline, inline:)
-      when HamlCommentNode then return
       when HtmlCommentNode then comment(node)
       when FilterNode then return FilterCompiler.new(@generator, @options[:format]).call(node)
       when DoctypeNode then return literal(DoctypeCompiler.call(node, @options[:format]).to_s)
@@ -129,16 +131,17 @@ module Hamli
       end
     end
 
+    def visit_case_branches(branches)
+      branches.each do |branch|
+        unsupported(branch) unless branch.is_a?(ControlNode)
+        @generator.append_code(branch.ruby_source, line: branch.location.start_line)
+        visit_body(branch.body)
+      end
+    end
+
     def control(node, following, trim_after)
       @generator.append_code(node.ruby_source, line: node.location.start_line)
-      if node.ruby_source.match?(/(?:\A|=\s*)case\b/) && continuation?(node.body.first)
-        node.body.each do |branch|
-          @generator.append_code(branch.ruby_source, line: branch.location.start_line)
-          visit_body(branch.body)
-        end
-      else
-        visit_body(node.body)
-      end
+      visit_body(node.body, case_statement: node.ruby_source.match?(/(?:\A|=\s*)case\b/))
       @generator.trim if trim_after || (@compact && !node.body.empty? && (!following || continuation?(following)))
       return if continuation?(following)
       return if node.body.empty? && !continuation?(node)

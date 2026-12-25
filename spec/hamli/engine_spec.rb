@@ -8,6 +8,51 @@ RSpec.describe Hamli::Engine do
     Hamli::Template.new { source }.render(Object.new, locals)
   end
 
+  it 'joins if and else across a Haml comment' do
+    source = "- if ok\n  yes\n-# note\n- else\n  no"
+
+    expect(render(source, ok: true)).to eq("yes\n")
+    expect(render(source, ok: false)).to eq("no\n")
+  end
+
+  it 'keeps multiline Haml comments in the tree when compiling adjacent branches' do
+    source = "- if ok\n  yes\n-# note\n  hidden\n-# more\n- else\n  no"
+    document = Hamli.parse(source).document
+
+    Hamli::Compiler.new.call(document)
+
+    expect(document.body[1]).to be_a(Hamli::HamlCommentNode)
+    expect(document.body[1].location).to have_attributes(slice: "-# note\n  hidden", start_line: 3, end_line: 4)
+  end
+
+  it 'skips consecutive and multiline Haml comments between branches' do
+    source = "- if ok\n  yes\n-# note\n  hidden\n-# more\n- else\n  no"
+
+    expect(render(source, ok: true)).to eq("yes\n")
+    expect(render(source, ok: false)).to eq("no\n")
+  end
+
+  it 'joins nested when branches across Haml comments' do
+    source = "- case value\n  - when 1\n    one\n  -# note\n  - when 2\n    two\n  -# fallback\n  - else\n    other"
+
+    expect(render(source, value: 1)).to eq("one\n")
+    expect(render(source, value: 2)).to eq("two\n")
+    expect(render(source, value: 3)).to eq("other\n")
+  end
+
+  it 'renders HTML comments and does not join branches across them' do
+    expect(render("- if false\n  yes\n/ note")).to eq("<!-- note -->\n")
+    expect { render("- if false\n  yes\n/ note\n- else\n  no") }.to raise_error(SyntaxError)
+  end
+
+  it 'reports the HTML comment between nested when branches' do
+    source = "- case 1\n  - when 1\n    one\n  / note\n  - when 2\n    two"
+
+    expect { render(source) }.to raise_error(Hamli::UnsupportedFeatureError) do |error|
+      expect(error.line).to eq(4)
+    end
+  end
+
   it 'joins pipe-terminated text and preserves the space before the final pipe' do
     expect(render("a |\n  b |\nc")).to eq("a b \nc\n")
   end
