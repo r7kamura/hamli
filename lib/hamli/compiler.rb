@@ -29,11 +29,18 @@ module Hamli
 
     def visit_body(nodes, case_statement: false)
       nodes = nodes.grep_v(HamlCommentNode)
-      return visit_case_branches(nodes) if case_statement && continuation?(nodes.first)
+      return visit_branches(nodes) if case_statement && continuation?(nodes.first)
 
       trim_until = -1
+      skip_until = -1
       nodes.each_with_index do |node, index|
-        if node.is_a?(ControlNode)
+        next if index <= skip_until
+
+        if node.is_a?(OutputNode) && !node.body.empty? && continuation?(nodes[index + 1])
+          skip_until = index + 1
+          skip_until += 1 while continuation?(nodes[skip_until + 1])
+          output_block(node, nodes[(index + 1)..skip_until])
+        elsif node.is_a?(ControlNode)
           @generator.trim if trim_before?(node)
           if index > trim_until
             last = index
@@ -131,7 +138,7 @@ module Hamli
       end
     end
 
-    def visit_case_branches(branches)
+    def visit_branches(branches)
       branches.each do |branch|
         unsupported(branch) unless branch.is_a?(ControlNode)
         @generator.append_code(branch.ruby_source, line: branch.location.start_line)
@@ -153,11 +160,14 @@ module Hamli
       node.is_a?(ControlNode) && node.continuation?
     end
 
-    def output_block(node)
+    def output_block(node, branches = [])
       unsupported(node) unless %w[= != &=].include?(node.operator) && node.ruby_source.match?(/\bdo\b/)
       variable = "_hamli_block_#{node.location.start_byte_offset}"
       @generator.append_code("#{variable} = #{node.ruby_source}", line: node.location.start_line)
-      visit_body(node.body)
+      @generator.capture("#{variable}_buffer") do
+        visit_body(node.body)
+        visit_branches(branches)
+      end
       @generator.append_code('end')
       @generator.append_expression(variable, escape: escape_output?(node.operator))
     end

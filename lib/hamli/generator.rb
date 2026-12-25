@@ -53,6 +53,17 @@ module Hamli
       @source << code << '; '
     end
 
+    def capture(buffer)
+      return yield if @rails
+
+      append_code("#{buffer} = ''.dup")
+      previous = @prefix
+      @prefix = "#{buffer} << ("
+      yield
+      append_code(buffer)
+      @prefix = previous
+    end
+
     def finish
       flush(final: true)
       @source << @buffer

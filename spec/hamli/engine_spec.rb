@@ -8,6 +8,20 @@ RSpec.describe Hamli::Engine do
     Hamli::Template.new { source }.render(Object.new, locals)
   end
 
+  it 'renders only the return value of a helper that yields' do
+    expect(render("= 2.times do\n  inside")).to eq('2')
+  end
+
+  it 'returns the captured body to the helper' do
+    expect(render("= tapper.call do\n  one\n  = value", tapper: ->(&block) { block.call }, value: 'two')).to eq("one\ntwo\n")
+  end
+
+  it 'closes an output block after its rescue and ensure clauses' do
+    source = "= 1.times do\n  - raise 'error'\n- rescue\n  recovered\n- ensure\n  done\n%p after"
+
+    expect(render(source)).to eq("1<p>after</p>\n")
+  end
+
   it 'joins if and else across a Haml comment' do
     source = "- if ok\n  yes\n-# note\n- else\n  no"
 
