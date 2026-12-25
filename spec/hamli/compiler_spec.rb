@@ -624,6 +624,23 @@ RSpec.describe Hamli::Compiler do
     expect(Tilt['hamli']).to eq(Hamli::Template)
   end
 
+  it 'provides the preserve helper through Tilt' do
+    source = "= preserve(text)\n!= preserve(text)"
+    text = "<b>a & b</b>\nsecond\r\nthird\n\n"
+    expected = Haml::Template.new { source.dup }.render(Object.new, text:)
+
+    expect(render(source, text:)).to eq(expected)
+  end
+
+  it 'does not override a preserve helper defined by the scope' do
+    scope = Class.new { def preserve(_input) = 'user-defined' }.new
+    expect(Hamli::Template.new { '= preserve("a\nb")' }.render(scope)).to eq("user-defined\n")
+  end
+
+  it 'renders a plain template in a frozen scope' do
+    expect(Hamli::Template.new { '%p hi' }.render(Object.new.freeze)).to eq("<p>hi</p>\n")
+  end
+
   it 'respects explicit interpolation escaping regardless of the default' do
     source = "%p!== \#{name}\n%p&== \#{name}"
     template = Hamli::Template.new(escape_html: false) { source }

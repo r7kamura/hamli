@@ -18,6 +18,19 @@ module Hamli
     def precompiled_template(_locals = {})
       @source
     end
+
+    def evaluate(scope, locals, &)
+      extend_scope_with_helpers(scope)
+      super
+    end
+
+    private
+
+    def extend_scope_with_helpers(scope)
+      scope.extend(Hamli::Helpers) unless scope.respond_to?(:preserve, true)
+    rescue FrozenError, TypeError, NoMethodError
+      nil
+    end
   end
 end
 

@@ -19,6 +19,7 @@ module Hamli
   autoload :Generator, 'hamli/generator'
   autoload :HamlCommentNode, 'hamli/haml_comment_node'
   autoload :HashAttributesNode, 'hamli/hash_attributes_node'
+  autoload :Helpers, 'hamli/helpers'
   autoload :HtmlAttributeNode, 'hamli/html_attribute_node'
   autoload :HtmlAttributesNode, 'hamli/html_attributes_node'
   autoload :HtmlCommentNode, 'hamli/html_comment_node'
