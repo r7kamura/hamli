@@ -160,6 +160,29 @@ RSpec.describe Hamli::Engine do
     expect(render('%p(title="Hi #{name}")', name: '<&')).to eq(%(<p title="Hi &lt;&amp;"></p>\n))
   end
 
+  it 'interpolates single-quoted HTML attributes but preserves single-quoted Ruby strings' do
+    source = %q(%a(title='Hi #{name}'){alt: 'Hi #{name}'})
+
+    expect(render(source, name: 'Alice')).to eq(%(<a alt="Hi \#{name}" title="Hi Alice"></a>\n))
+  end
+
+  it 'distinguishes escaped interpolation from a literal backslash before an expression' do
+    source = <<~'HAML'
+      %a(title='あ "Hi" it\'s \#{name} \\#{name} &')
+    HAML
+
+    expect(render(source, name: '<')).to eq(%(<a title="あ &quot;Hi&quot; it&#39;s \#{name} \\&lt; &amp;"></a>\n))
+  end
+
+  it 'evaluates each expression once in order when merging dynamic attributes' do
+    calls = []
+    source = %q(%a(title='#{tick.call(1)} #{tick.call(2)}'){**attrs})
+    tick = ->(value) { (calls << value).last }
+
+    expect(render_rails(source, attrs: {}, tick:)).to eq(%(<a title="1 2"></a>\n))
+    expect(calls).to eq([1, 2])
+  end
+
   it 'keeps template locals intact' do
     source = "- _hamli_attribute_0 = 'en'\n%a{title: name, lang: _hamli_attribute_0}\n= _hamli_attribute_0"
 

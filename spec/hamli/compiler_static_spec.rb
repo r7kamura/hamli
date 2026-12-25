@@ -13,6 +13,13 @@ RSpec.describe Hamli::Compiler do
     expect(Hamli.compile(source)).to eq(Hamli.compile('.card#main{title: "hi"}'))
   end
 
+  it 'folds single-quoted HTML attributes containing quoted literals' do
+    source = %q(%a(title='#{'Hi'} #{"<&"}'))
+
+    expect(Hamli.compile(source)).to eq(Hamli.compile("%a(title='Hi <&')"))
+    expect(render(source)).to eq(%(<a title="Hi &lt;&amp;"></a>\n))
+  end
+
   it 'folds nested class and id arrays and data attributes' do
     source = '%div{class: [:card, nil, [:card, false, "primary"]], id: [:item, 3], data: {page: 2}}'
 

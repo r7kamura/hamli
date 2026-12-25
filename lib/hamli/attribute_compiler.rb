@@ -113,11 +113,35 @@ module Hamli
     end
 
     def html_pair(attribute)
-      value = attribute.value&.slice || 'true'
+      value = html_value(attribute.value)
       padding = advance_to((attribute.value || attribute).location.start_line)
       record(attribute.name, value, Literal.parse(value))
       @argument_line += value.count("\n")
       "#{attribute.name.dump} => #{padding}#{value}"
+    end
+
+    def html_value(node)
+      return 'true' unless node
+
+      source = node.slice
+      return source unless source.start_with?("'") && source.include?('#{')
+
+      interpolated_html_value(node)
+    end
+
+    def interpolated_html_value(node)
+      content = node.content_location
+      offset = content.start_byte_offset
+      result = +'"'
+      node.each_child do |expression|
+        result << html_fragment(content.source.text, offset, expression.location.start_byte_offset) << expression.slice
+        offset = expression.location.end_byte_offset
+      end
+      result << html_fragment(content.source.text, offset, content.end_byte_offset) << '"'
+    end
+
+    def html_fragment(source, first, last)
+      source.byteslice(first...last).gsub(/\\(.)/, '\1').dump[1...-1]
     end
 
     def advance_to(line)
