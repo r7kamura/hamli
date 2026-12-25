@@ -141,11 +141,14 @@ module Hamli
     end
 
     def parse_inline_content(header)
-      spaced = @scanner.skip(/[ \t]+/)
-      @scanner.skip_closing_pipe if spaced
-      return parse_nested_body if spaced && @scanner.end_of_line?
+      if @scanner.skip(/[ \t]+/)
+        @scanner.skip_closing_pipe
+        return parse_nested_body if @scanner.end_of_line?
 
-      content = parse_content(header, spaced:)
+        content = parse_text_content(inline: true)
+      else
+        content = parse_content(header)
+      end
       content ? [content].freeze : EMPTY_BODY
     end
 
@@ -159,56 +162,48 @@ module Hamli
       nil
     end
 
-    def parse_content(header = nil, spaced: false)
-      text_operator = parse_text_operator(header) unless spaced
-      operator_offset = @scanner.pos
-      marker = @scanner.scan(/[!&]?[=~]/) unless spaced || text_operator
-      @scanner.skip(/[ \t]+/) if marker
+    def parse_content(header = nil)
+      operator = parse_text_operator(header)
+      return parse_text_content(operator:) if operator
+
+      start = @scanner.pos
+      length = @scanner.skip(/[!&]?[=~]/)
+      return parse_output(start, length) if length
+
+      parse_text_content(header:)
+    end
+
+    def reject_line(span, message)
+      @errors << Diagnostic.new(span, message)
+      finish_line(nil)
+    end
+
+    def parse_output(start, operator_length)
+      @scanner.skip(/[ \t]+/)
       first = @scanner.pos
-      @scanner.skip_line_content
-      last = @scanner.pos
-      if marker && first == last
-        @errors << Diagnostic.new(location(operator_offset, operator_offset + marker.bytesize), 'expected Ruby expression')
-        return finish_line(nil)
-      end
-
-      body = @scanner.matched
-      if !header && !marker && !text_operator && body.start_with?('#') && !body.match?(/\A#[{@$]/)
-        @errors << Diagnostic.new(location(first, first + 1), 'expected ID after #')
-        return finish_line(nil)
-      end
-
-      if !text_operator && unsupported?(body, marker, header, spaced)
-        @errors << Diagnostic.new(location(operator_offset, last), 'unsupported syntax')
-        return finish_line(nil)
-      end
-
-      return finish_line(parse_text_content(header, text_operator, first, last, body)) unless marker
+      body = @scanner.scan(/[^\r\n]*/)
+      return reject_line(location(start, start + operator_length), 'expected Ruby expression') if body.empty?
+      return reject_line(location(start, @scanner.pos), 'unsupported syntax') if body.start_with?('=')
 
       body.rstrip!
-      joined = join_script(body, first, operator_offset + marker.bytesize)
+      joined = join_script(body, first, start + operator_length)
       span = location(first, @scanner.pos)
       children = parse_nested_body do
-        next unless RubyScanner.valid?(joined || span.slice.rstrip)
+        next unless RubyScanner.valid?(joined || body)
 
         @errors << Diagnostic.new(span, 'cannot nest content under an output expression')
       end
-      OutputNode.new(span, children, operator_offset, marker.bytesize, joined)
+      OutputNode.new(span, children, start, operator_length, joined)
     end
 
     def parse_control(start, siblings)
       @scanner.skip(/[ \t]+/)
       first = @scanner.pos
       body = @scanner.scan(/[^\r\n]*/)
-      if body.start_with?('=')
-        @errors << Diagnostic.new(location(start, @scanner.pos), 'unsupported syntax')
-        return finish_line(nil)
-      end
+      return reject_line(location(start, @scanner.pos), 'unsupported syntax') if body.start_with?('=')
+
       body.rstrip!
-      if body == 'end'
-        @errors << Diagnostic.new(location(first, @scanner.pos), 'explicit end')
-        return finish_line(nil)
-      end
+      return reject_line(location(first, @scanner.pos), 'explicit end') if body == 'end'
 
       joined = join_script(body, first, start + 1)
       span = location(first, @scanner.pos)
@@ -224,9 +219,19 @@ module Hamli
       end
     end
 
-    def parse_text_content(tag, text_operator, first, last, body)
-      opened_by_pipe = (tag || text_operator) && body.rstrip == '|' && @scanner.after_space?(first)
-      parse_text(body, first, last, text_operator, multiline: opened_by_pipe || pipe?(body.rstrip))
+    def parse_text_content(header: nil, operator: nil, inline: false)
+      first = @scanner.pos
+      text = @scanner.scan(/[^\r\n]*/)
+      if header
+        return reject_line(location(first, @scanner.pos), 'unsupported syntax') if unsupported_tag_content?(text, header)
+      elsif !operator && !inline
+        return reject_line(location(first, first + 1), 'expected ID after #') if text.match?(/\A#(?![{@$])/)
+        return reject_line(location(first, @scanner.pos), 'unsupported syntax') if text.empty? || text.start_with?('%', ':', '.', "\t")
+      end
+
+      trimmed = text.rstrip
+      opened_by_pipe = (inline || header || operator) && trimmed == '|' && @scanner.after_space?(first)
+      finish_line(parse_text(text, first, @scanner.pos, operator, multiline: opened_by_pipe || pipe?(trimmed)))
     end
 
     def diagnose_else(siblings, span, joined)
@@ -245,15 +250,6 @@ module Hamli
       operator = location(start, @scanner.pos)
       @scanner.skip(/[ \t]*/)
       operator
-    end
-
-    def unsupported?(body, marker, tag, spaced)
-      return body.start_with?('=') if marker
-
-      return !spaced && unsupported_tag_content?(body, tag) if tag
-      return true if body.start_with?('%', ':', '.')
-
-      body.empty? || body.start_with?("\t")
     end
 
     def unsupported_tag_content?(body, tag)
