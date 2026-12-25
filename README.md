@@ -138,7 +138,10 @@ register the Action View handler and make `capture_haml`,
 `find_and_preserve`, `precede`, `preserve`, `succeed`, and `surround`
 available in views. To use Action View without Rails, also add
 `actionview` to your Gemfile. Both integrations use the `.hamli`
-extension and leave existing `.haml` handlers in place.
+extension and leave existing `.haml` handlers in place. When Haml is
+also loaded, its Rails helpers take precedence regardless of require
+order, so `.hamli` templates use Haml's helpers too; Hamli provides
+its own helpers only when Haml's are not loaded.
 
 This prototype supports a subset of Haml. Filters, error reporting and
 whitespace handling still differ from Haml. Review rendered output before

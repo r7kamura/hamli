@@ -14,7 +14,7 @@ module Hamli
 end
 
 ActiveSupport.on_load(:action_view) do
-  include Hamli::RailsHelpers
+  include Hamli::RailsHelpers unless ancestors.any? { |ancestor| ancestor.to_s == 'Haml::RailsHelpers' }
 end
 
 ActionView::Template.register_template_handler(:hamli, Hamli::RailsTemplate.new)
