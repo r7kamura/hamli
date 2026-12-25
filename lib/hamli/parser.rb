@@ -2,8 +2,6 @@
 
 module Hamli
   class Parser
-    INTERPOLATING_FILTERS = %w[cdata coffee coffeescript css escaped javascript less markdown plain preserve sass scss].freeze
-
     def call(text)
       @source = Source.new(text)
       @errors = []
@@ -277,7 +275,7 @@ module Hamli
 
     def parse_filter(span, name)
       name = name.downcase
-      expressions = INTERPOLATING_FILTERS.include?(name) ? interpolations(span.slice, span.start_byte_offset) : []
+      expressions = FilterNode.supports_interpolation?(name) ? interpolations(span.slice, span.start_byte_offset) : []
       FilterNode.new(span, name, expressions, indentation: @scanner.indentation, body_indentation: @scanner.child_indentation)
     end
 
