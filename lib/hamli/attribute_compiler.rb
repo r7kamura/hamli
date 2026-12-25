@@ -16,7 +16,6 @@ module Hamli
       @constants = {}
       @fields = {}
       collect_arguments(nodes)
-      use_runtime_rendering if overlapping_nested_names?
       @variable_prefix = variable_prefix(nodes.first.location.source.text, options[:buffer]) if variables_required?
     end
 
@@ -44,61 +43,36 @@ module Hamli
     private
 
     def collect_arguments(nodes)
-      shorthand = {}
+      @shorthand = shorthand_attributes(nodes)
       reference = nil
       nodes.each do |node|
         case node
-        when ClassNode
-          (shorthand['class'] ||= []) << node.value
+        when ClassNode, IdNode then next
         when ObjectReferenceNode
           @fields = nil
           reference = "::Hamli::AttributeRenderer.reference(#{PipeContinuations.join(node.content_location.slice)})"
-        when IdNode
-          shorthand['id'] = node.value
         else
           @arguments << argument(node)
           merge_html_before_hash if node.is_a?(HtmlAttributesNode) && @arguments.size == 2
         end
       end
       @arguments << reference if reference
-      return if shorthand.empty?
-
-      shorthand['class'] = shorthand['class'].join(' ') if shorthand.key?('class')
-      if @fields&.key?('class') && shorthand.keys == ['class'] && mergeable_class?
-        @shorthand_class = shorthand.fetch('class')
-        return
-      end
-
-      if @fields && shorthand.none? { |name, _| recorded?(name) }
-        @constants.merge!(shorthand)
-      else
-        @fields = nil
-        @arguments.unshift(shorthand.inspect)
+      if @fields
+        @shorthand.each { |name, value| @constants[name] = value unless recorded?(name) }
+      elsif @shorthand.any?
+        @arguments.unshift(@shorthand.inspect)
       end
     end
 
-    def mergeable_class?
-      @single_group && @hash && @hash.elements.all? do |pair|
-        pair.key.unescaped == 'class' ||
-          (AttributeRenderer::NESTED_PREFIXES.key?(pair.key.unescaped) && pair.value.is_a?(Prism::HashNode) && pair.value.elements.one?)
+    def shorthand_attributes(nodes)
+      shorthand = {}
+      nodes.each do |node|
+        case node
+        when ClassNode then shorthand['class'] = [shorthand['class'], node.value].compact.join(' ')
+        when IdNode then shorthand['id'] = node.value
+        end
       end
-    end
-
-    def overlapping_nested_names?
-      return false unless @fields
-
-      names = @fields.keys | @constants.keys
-      names.combination(2).any? do |first, second|
-        first, second = second, first if first.size > second.size
-        second.start_with?("#{first}-") && AttributeRenderer.nested_name?(first) && !AttributeRenderer::NESTED_PREFIXES.key?(first)
-      end
-    end
-
-    def use_runtime_rendering
-      shorthand = @constants.slice('class', 'id')
-      shorthand['class'] = [@shorthand_class, shorthand['class']].compact.join(' ') if @shorthand_class
-      @arguments.unshift(shorthand.inspect) unless shorthand.empty?
-      @fields = nil
+      shorthand
     end
 
     def merge_html_before_hash
@@ -152,8 +126,8 @@ module Hamli
         return
       end
 
-      text = if name == 'class' && @shorthand_class
-               "::Hamli::AttributeRenderer.merge_classes(#{@shorthand_class.dump}.freeze, (#{value}))"
+      text = if @shorthand.key?(name)
+               "::Hamli::AttributeRenderer.#{AttributeRenderer::MERGE_METHODS[name]}(#{@shorthand[name].dump}.freeze, (#{value}))"
              elsif method
                "::Hamli::AttributeRenderer.#{method}((#{value}))"
              else
@@ -229,7 +203,6 @@ module Hamli
         return parsed.success? ? source : "*[#{source[1...-1]}]"
       end
 
-      @hash = hash
       record_pairs(hash.elements) if @fields
       @fields = nil if source.include?("\n") && @fields&.any?
       source
@@ -263,14 +236,13 @@ module Hamli
     end
 
     def record_nested(prefix, hash)
-      hash.elements.each do |pair|
-        unless literal_pair?(pair)
-          @fields = nil
-          break
-        end
-        name = "#{prefix}-#{pair.key.unescaped.tr('_', '-')}"
-        record(name, pair.value.slice, pair.value)
-      end
+      return @fields = nil unless hash.elements.all? { |pair| literal_pair?(pair) }
+
+      names = hash.elements.map { |pair| "#{prefix}-#{pair.key.unescaped.tr('_', '-')}" }
+      prefixes = names.map { |name| "#{name}-" }
+      return @fields = nil if names.any? { |name| name.start_with?(*prefixes) }
+
+      hash.elements.each_with_index { |pair, index| record(names[index], pair.value.slice, pair.value) }
     end
 
     def literal_pair?(pair)
@@ -331,7 +303,11 @@ module Hamli
         return
       end
 
-      @constants[name] = method ? AttributeRenderer.public_send(method, literal) : literal
+      @constants[name] = if @shorthand.key?(name)
+                           AttributeRenderer.public_send(AttributeRenderer::MERGE_METHODS[name], @shorthand[name], literal)
+                         else
+                           method ? AttributeRenderer.public_send(method, literal) : literal
+                         end
     end
   end
 end

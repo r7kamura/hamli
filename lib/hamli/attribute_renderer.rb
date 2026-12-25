@@ -7,6 +7,7 @@ module Hamli
   class AttributeRenderer
     NESTED_PREFIXES = { 'aria' => 'aria-', 'data' => 'data-' }.freeze
     VALUE_METHODS = { 'class' => :class_value, 'id' => :id_value }.freeze
+    MERGE_METHODS = { 'class' => :merge_classes, 'id' => :merge_ids }.freeze
     BOOLEAN = %w[
       allowfullscreen async autobuffer autofocus autoplay checked controls default
       defer disabled download formnovalidate hidden inert ismap itemscope loop
@@ -109,13 +110,17 @@ module Hamli
       [previous, value].flatten.select(&:itself).map(&:to_s).flat_map(&:split).uniq.join(' ')
     end
 
+    def self.merge_ids(previous, value)
+      id_value([previous, value])
+    end
+
     def merge(name, previous, value)
       case name
       when 'class'
         return self.class.class_value(value) unless previous
 
         self.class.combine_classes(previous, value)
-      when 'id' then self.class.id_value([previous, value])
+      when 'id' then self.class.merge_ids(previous, value)
       else value
       end
     end

@@ -480,6 +480,21 @@ RSpec.describe Hamli::Compiler do
     expect(values).to eq([false])
   end
 
+  it 'does not duplicate a literal id when nested data names overlap' do
+    expect(render("%p{id: 'k', data: {a: value, a_b: 1}}", value: 'x')).to eq(%(<p data-a="x" data-a-b="1" id="k"></p>\n))
+  end
+
+  it 'merges shorthand classes and ids with multiple hash attributes in source evaluation order' do
+    values = %w[title wide item]
+    source = '.card#top{title: values.shift, class: values.shift, id: values.shift}'
+
+    expect(render(source, values:)).to eq(%(<div class="card wide" id="top_item" title="title"></div>\n))
+  end
+
+  it 'merges literal classes and ids into shorthand attributes' do
+    expect(Hamli.compile(".card#top{class: ['wide', nil], id: nil}")).to include('<div class=\"card wide\" id=\"top\"></div>')
+  end
+
   it 'evaluates nested data before merging and escaping shorthand classes' do
     values = ['<&', 'odd&']
     source = '%li.row{data: {item_id: values.shift}, class: values.shift}'
