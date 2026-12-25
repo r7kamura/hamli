@@ -99,7 +99,7 @@ module Hamli
         @scanner.skip_closing_pipe
         return parse_nested_body if @scanner.end_of_line?
 
-        content = parse_text_content(inline: true)
+        content = parse_explicit_text
       else
         content = parse_content(header)
       end
@@ -118,13 +118,13 @@ module Hamli
 
     def parse_content(header = nil)
       operator = parse_text_operator(header)
-      return parse_text_content(operator:) if operator
+      return parse_explicit_text(operator) if operator
 
       start = @scanner.pos
       operator_bytesize = @scanner.skip(/[!&]?[=~]/)
       return parse_output(start, operator_bytesize) if operator_bytesize
 
-      parse_text_content(header:)
+      parse_unmarked_text(header)
     end
 
     def parse_output(start, operator_bytesize)
@@ -180,13 +180,7 @@ module Hamli
       code = +''
       loop do
         if ends_with_pipe?(line)
-          code << line.chop
-          following = @scanner.next_script_line(pipe_only: true)
-          if following
-            line = following
-            next
-          end
-          code.rstrip!
+          append_pipe_lines(code, line)
           break unless continues_after_comma?(code)
         else
           code << line
@@ -201,6 +195,14 @@ module Hamli
         code << ' '
       end
       code
+    end
+
+    def append_pipe_lines(code, line)
+      while line
+        code << line.chop
+        line = @scanner.next_script_line(pipe_only: true)
+      end
+      code.rstrip!
     end
 
     def ends_with_pipe?(line)
@@ -221,19 +223,22 @@ module Hamli
       operator
     end
 
-    def parse_text_content(header: nil, operator: nil, inline: false)
+    def parse_unmarked_text(header)
       first = @scanner.pos
       text = @scanner.scan_line_content
       if header
         return reject_line(location(first, @scanner.pos), 'unsupported syntax') if unsupported_tag_content?(text, header)
-      elsif !operator && !inline
+      else
         return reject_line(location(first, first + 1), 'expected ID after #') if text.match?(/\A#(?![{@$])/)
         return reject_line(location(first, @scanner.pos), 'unsupported syntax') if text.empty? || text.start_with?('%', ':', '.', "\t")
       end
 
-      trimmed = text.rstrip
-      opened_by_pipe = (inline || header || operator) && trimmed == '|' && @scanner.after_space?(first)
-      finish_line(parse_text(text, first, operator, multiline: opened_by_pipe || ends_with_pipe?(trimmed)))
+      finish_text(text, first, allow_opening_pipe: !header.nil?)
+    end
+
+    def parse_explicit_text(operator = nil)
+      first = @scanner.pos
+      finish_text(@scanner.scan_line_content, first, operator:, allow_opening_pipe: true)
     end
 
     def unsupported_tag_content?(body, header)
@@ -242,13 +247,20 @@ module Hamli
       body.start_with?('#', '(', '.', '{') && !header.slice.end_with?(')', '<', '>', ']', '}')
     end
 
-    def parse_text(text, first, operator, multiline:)
+    def finish_text(text, first, allow_opening_pipe:, operator: nil)
+      trimmed = text.rstrip
+      opening_pipe = allow_opening_pipe && trimmed == '|' && @scanner.after_space?(first)
+      multiline = opening_pipe || ends_with_pipe?(trimmed)
       @scanner.skip_pipe_continuations if multiline
+
       span = location(first, @scanner.pos)
       text = span.slice if multiline
-      return TextNode.new(span, operator, multiline:) unless text.match?(Interpolations::OPENING)
-
-      InterpolatedTextNode.new(span, interpolations(text, first).freeze, operator, multiline:)
+      node = if text.match?(Interpolations::OPENING)
+               InterpolatedTextNode.new(span, interpolations(text, first).freeze, operator, multiline:)
+             else
+               TextNode.new(span, operator, multiline:)
+             end
+      finish_line(node)
     end
 
     def parse_doctype(start)

@@ -74,6 +74,19 @@ RSpec.describe 'Hamli::Parser' do
     end
   end
 
+  it 'switches from pipes to commas without consuming the next sibling' do
+    result = Hamli.parse("= helper( |\n  one, |\n  two,\n  three)\n%p done")
+    expect(result.errors).to be_empty
+    expect(result.document.body.first.ruby_source).to eq('helper( one, two, three)')
+    expect(result.document.body.last.name).to eq('p')
+  end
+
+  it 'resumes at the next sibling after both attribute parses fail' do
+    result = Hamli.parse("%p.link( |\n  x=) |\n%footer")
+    expect(result.errors.first.message).to eq('invalid attribute list')
+    expect(result.document.body.map(&:slice)).to eq(['%p.link', '%footer'])
+  end
+
   it 'separates the closing slash and its pipe' do
     result = Hamli.parse("%br{a: 1, |\n  b: 2}/ |\n%q")
 

@@ -28,11 +28,11 @@ module Hamli
         when '('
           break if html_group
 
-          group = html_group = retry_with_joined_lines { parse_html_attributes }
+          group = html_group = retry_with_masked_pipes { |scanner| parse_html_attributes(scanner) }
         when '['
           break if object_reference
 
-          group = object_reference = retry_with_joined_lines { parse_object_reference }
+          group = object_reference = retry_with_masked_pipes { |scanner| parse_object_reference(scanner) }
         end
         return group if group.is_a?(Diagnostic)
 
@@ -74,105 +74,92 @@ module Hamli
       @pipe_continuations ||= PipeContinuations.new(@source.text)
     end
 
-    def retry_with_joined_lines(&)
-      result = yield
+    def retry_with_masked_pipes
+      start = @scanner.pos
+      result = yield @scanner
       return result unless result.is_a?(Diagnostic)
 
-      with_masked_scanner(&)
-    end
-
-    def with_masked_scanner
-      original = @scanner
-      @scanner = Scanner.new(pipe_continuations.masked_text)
-      @scanner.pos = original.pos
-      result = yield
-      original.pos = @scanner.pos
+      retry_scanner = Scanner.new(pipe_continuations.masked_text)
+      retry_scanner.pos = start
+      result = yield retry_scanner
+      @scanner.pos = result.is_a?(Diagnostic) ? start : retry_scanner.pos
       result
-    ensure
-      @scanner = original
     end
 
-    def parse_html_attributes
-      start = @scanner.pos
+    def parse_html_attributes(scanner)
+      start = scanner.pos
       attributes = []
-      @scanner.skip(/\(/)
+      scanner.skip(/\(/)
       loop do
-        @scanner.skip(/\s*/)
-        return HtmlAttributesNode.new(location(start, @scanner.pos), attributes) if @scanner.skip(/\)/)
+        scanner.skip(/\s*/)
+        return HtmlAttributesNode.new(location(start, scanner.pos), attributes) if scanner.skip(/\)/)
 
-        if @scanner.eos?
-          @scanner.pos = start
-          return Diagnostic.new(location(start, start + 1), 'unclosed attribute list')
-        end
+        return Diagnostic.new(location(start, start + 1), 'unclosed attribute list') if scanner.eos?
 
-        attribute = parse_html_attribute
-        break unless attribute
+        attribute = parse_html_attribute(scanner)
+        return Diagnostic.new(location(scanner.pos, scanner.pos), 'invalid attribute list') unless attribute
 
         attributes << attribute
       end
-
-      position = @scanner.pos
-      @scanner.pos = start
-      Diagnostic.new(location(position, position), 'invalid attribute list')
     end
 
-    def parse_html_attribute
-      start = @scanner.pos
-      return unless @scanner.skip(/[-:@#\w.]+/)
+    def parse_html_attribute(scanner)
+      start = scanner.pos
+      return unless scanner.skip(/[-:@#\w.]+/)
 
-      name = location(start, @scanner.pos)
-      @scanner.skip(/\s*/)
-      return HtmlAttributeNode.new(name, nil, nil) unless @scanner.skip(/=/)
+      name = location(start, scanner.pos)
+      scanner.skip(/\s*/)
+      return HtmlAttributeNode.new(name, nil, nil) unless scanner.skip(/=/)
 
-      operator = location(@scanner.pos - 1, @scanner.pos)
-      @scanner.skip(/[ \t]*/)
-      value = parse_attribute_value
+      operator = location(scanner.pos - 1, scanner.pos)
+      scanner.skip(/[ \t]*/)
+      value = parse_attribute_value(scanner)
       HtmlAttributeNode.new(name, operator, value) if value
     end
 
-    def parse_attribute_value
-      start = @scanner.pos
-      quote = @scanner.scan(/['"]/)
-      return parse_attribute_string(start, quote) if quote
-      return unless @scanner.skip(/(?:@@?|\$)?\w+/)
+    def parse_attribute_value(scanner)
+      start = scanner.pos
+      quote = scanner.scan(/['"]/)
+      return parse_attribute_string(scanner, start, quote) if quote
+      return unless scanner.skip(/(?:@@?|\$)?\w+/)
 
-      RubyExpressionNode.new(location(start, @scanner.pos))
+      RubyExpressionNode.new(location(start, scanner.pos))
     end
 
-    def parse_attribute_string(start, quote)
+    def parse_attribute_string(scanner, start, quote)
       expressions = []
-      until @scanner.eos?
-        if (delimiter = @scanner.scan(/['"]/))
+      until scanner.eos?
+        if (delimiter = scanner.scan(/['"]/))
           next unless delimiter == quote
 
-          span = location(start, @scanner.pos)
+          span = location(start, scanner.pos)
           return expressions.empty? ? StringNode.new(span) : InterpolatedStringNode.new(span, expressions)
         end
-        next if @scanner.skip(/\\./)
+        next if scanner.skip(/\\./)
 
-        if @scanner.skip(/#(?=\{)/)
-          length = RubyScanner.braced_expression_bytesize(@scanner.check(/[^\r\n]*/))
+        if scanner.skip(/#(?=\{)/)
+          length = RubyScanner.braced_expression_bytesize(scanner.check(/[^\r\n]*/))
           return unless length
 
-          first = @scanner.pos - 1
-          @scanner.pos += length
-          expressions << InterpolationNode.new(location(first, @scanner.pos))
-        elsif !@scanner.skip(/[^'"\r\n\\#]+|#/)
+          first = scanner.pos - 1
+          scanner.pos += length
+          expressions << InterpolationNode.new(location(first, scanner.pos))
+        elsif !scanner.skip(/[^'"\r\n\\#]+|#/)
           return
         end
       end
       nil
     end
 
-    def parse_object_reference
-      start = @scanner.pos
-      fragment = @scanner.check(/[^\r\n]*/)
+    def parse_object_reference(scanner)
+      start = scanner.pos
+      fragment = scanner.check(/[^\r\n]*/)
       length = RubyScanner.object_reference_bytesize(fragment)
       return Diagnostic.new(location(start, start + 1), 'unclosed object reference') unless length
       return Diagnostic.new(location(start, start + length), 'invalid object reference') unless RubyScanner.valid?(fragment.byteslice(0, length))
 
-      @scanner.pos = start + length
-      ObjectReferenceNode.new(location(start, @scanner.pos))
+      scanner.pos = start + length
+      ObjectReferenceNode.new(location(start, scanner.pos))
     end
 
     def location(start_byte_offset, end_byte_offset)
