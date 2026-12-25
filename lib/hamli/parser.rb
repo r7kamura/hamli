@@ -1,15 +1,7 @@
 # frozen_string_literal: true
 
-require 'prism'
-require 'strscan'
-
 module Hamli
   class Parser
-    BRACE_DEPTH = {
-      BRACE_LEFT: 1, BRACE_LEFT_ARGUMENT: 1, BRACE_LEFT_HASH: 1, BRACE_RIGHT: -1,
-      EMBEXPR_BEGIN: 1, EMBEXPR_END: -1, LAMBDA_BEGIN: 1
-    }.freeze
-    BRACKET_DEPTH = { BRACKET_LEFT: 1, BRACKET_LEFT_ARRAY: 1, BRACKET_RIGHT: -1 }.freeze
     COMMENT_CONDITION_TRAILER = /\A\s*#{PipeContinuations::LINE_BREAK}?/
     COMMENT_MARKER = %r{\A/\s*#{PipeContinuations::LINE_BREAK}?\s*#{PipeContinuations::LINE_BREAK}?}
     COMMENT_PREFIX = %r{\A/\s*#{PipeContinuations::LINE_BREAK}?(!?)\[}
@@ -18,23 +10,21 @@ module Hamli
     def call(text)
       @source = Source.new(text)
       @errors = []
-      @scanner = StringScanner.new(@source.text)
-      @scanner.pos = 3 if text.byteslice(0, 3).b == "\xEF\xBB\xBF".b
+      @scanner = Scanner.new(@source.text)
+      @scanner.skip_byte_order_mark
       @pipe_continuations = nil
-      @bodies = []
-      root = Document.new(location(0, text.bytesize), new_body)
-      @parents = [root]
       @unit = nil
       @tabs = nil
-      @previous = nil
+      body = []
       if unsupported_encoding?
         report_unsupported_encoding
       elsif @source.text.valid_encoding?
-        parse_line until @scanner.eos?
+        @line_depth = read_depth
+        parse_body(body, 0)
       else
         report_invalid_encoding(text)
       end
-      @bodies.each(&:freeze)
+      root = Document.new(location(0, text.bytesize), body.freeze)
       ParseResult.new(root, @errors)
     end
 
@@ -58,56 +48,94 @@ module Hamli
       @errors << Diagnostic.new(location(offset, offset + 1), "invalid #{text.encoding} character")
     end
 
-    def new_body
-      body = []
-      @bodies << body
-      body
-    end
-
     def location(first, last)
       Location.new(@source, first, last)
     end
 
-    def parse_line
-      indent = @scanner.skip(/ */)
-      tabs = @source.text.getbyte(@scanner.pos) == 9
-      indent = @scanner.skip(/\t+/) if tabs && indent.zero?
-      return if @scanner.skip(/[ \t]*(?:\r?\n|\r|\z)/)
+    def parse_body(body, depth)
+      while @line_depth
+        if @line_depth == :invalid || @line_depth > depth
+          reject_indentation
+          next
+        end
+        break if @line_depth < depth
 
-      start = @scanner.pos
-      parent = parent_at(indent, tabs) unless @scanner.match?(/[ \t]/)
-      unless parent
-        @scanner.skip(/[^\r\n]*/)
-        @scanner.skip(/\r?\n|\r/)
-        @errors << Diagnostic.new(location(start, @scanner.pos), 'unexpected indentation')
-        @previous = nil
-        return
+        error_count = @errors.size
+        node = parse_line(body)
+        @scanner.skip_line_break
+        @line_depth = read_depth
+        next unless node
+
+        body << node
+        next unless node.is_a?(ContainerNode)
+
+        container = inline_script(node) || node
+        if @line_depth == depth + 1 && accepts_children?(container, error_count)
+          diagnose_output_nesting(container) if container.is_a?(OutputNode)
+          parse_body(container.body, depth + 1)
+        end
+        container.body.freeze
+        node.body.freeze unless container.equal?(node)
       end
+    end
 
-      @previous = if @scanner.skip(/-#[^\r\n]*/)
-                    parent.body << HamlCommentNode.new(flat_location(start, indent))
-                    nil
-                  elsif @scanner.skip(/:(\w+)[ \t]*(?=\r|\n|\z)/)
-                    name = @scanner[1]
-                    parent.body << parse_filter(flat_location(start, indent), name, indent)
-                    nil
-                  elsif (line = @scanner.scan(%r{/[^\r\n]*}))
-                    comment = parse_comment(start, line)
-                    parent.body << comment
-                    comment if comment.text.empty?
-                  elsif @scanner.skip(/!!!/)
-                    parent.body << parse_doctype(start)
-                    nil
-                  else
-                    parse_content(parent, start)
-                  end
-      @scanner.skip(/\r?\n|\r/)
+    def inline_script(node)
+      node.body.first if node.is_a?(TagNode) && node.body.first.is_a?(ScriptNode)
+    end
+
+    def accepts_children?(node, error_count)
+      case node
+      when TagNode
+        node.body.empty? && !node.self_closing? && @errors.size == error_count
+      when HtmlCommentNode
+        node.text.empty?
+      when ScriptNode
+        true
+      end
+    end
+
+    def read_depth
+      width = @scanner.read_indentation
+      return :invalid if width == :mixed
+      return width if width.nil? || width.zero?
+
+      tabs = @source.text.getbyte(@scanner.pos - width) == 9
+      @tabs = tabs if @tabs.nil?
+      @unit ||= width
+      return :invalid if @tabs != tabs || (width % @unit).positive?
+
+      width / @unit
+    end
+
+    def reject_indentation
+      start = @scanner.pos
+      @scanner.skip_line_content
+      @scanner.skip_line_break
+      @errors << Diagnostic.new(location(start, @scanner.pos), 'unexpected indentation')
+      @line_depth = read_depth
+    end
+
+    def parse_line(siblings)
+      start = @scanner.pos
+      if @scanner.skip(/-#[^\r\n]*/)
+        HamlCommentNode.new(flat_location(start, @line_depth * @unit.to_i))
+      elsif @scanner.skip(/:(\w+)[ \t]*(?=\r|\n|\z)/)
+        name = @scanner[1]
+        indent = @line_depth * @unit.to_i
+        parse_filter(flat_location(start, indent), name, indent)
+      elsif (line = @scanner.scan(%r{/[^\r\n]*}))
+        parse_comment(start, line)
+      elsif @scanner.skip(/!!!/)
+        parse_doctype(start)
+      else
+        parse_tag(start) || parse_content(siblings:)
+      end
     end
 
     # Treat the entire filter or silent block as text. Its contents may not be valid Haml.
     def flat_location(start, indent)
       finish = @scanner.pos
-      while @scanner.skip(/\r?\n|\r/)
+      while @scanner.skip_line_break
         spaces = @scanner.skip(/[ \t]*/)
         break if @scanner.eos?
         next if @scanner.match?(/[\r\n]/)
@@ -121,77 +149,58 @@ module Hamli
         first = @scanner.pos - spaces
         prefix = @source.text.byteslice(first, width)
         @errors << Diagnostic.new(location(first, first + width), 'unexpected indentation') unless prefix == (@tabs ? "\t" : ' ') * width
-        @scanner.skip(/[^\r\n]*/)
+        @scanner.skip_line_content
         finish = @scanner.pos
       end
       @scanner.pos = finish
       location(start, finish)
     end
 
-    def parent_at(indent, tabs)
-      if indent.positive?
-        @tabs = tabs if @tabs.nil?
-        return if @tabs != tabs
-      end
-
-      @unit ||= indent if indent.positive?
-      return if @unit && (indent % @unit).positive?
-
-      depth = @unit ? indent / @unit : 0
-      if depth == @parents.length && @previous
-        diagnose_output_nesting(@previous) if @previous.is_a?(OutputNode)
-        @parents << @previous
-      elsif depth >= @parents.length
-        return
-      else
-        @parents.pop while @parents.length > depth + 1
-      end
-      @parents.last
-    end
-
     def diagnose_output_nesting(node)
-      return unless ::Prism.parse_success?(node.ruby_source)
+      return unless RubyScanner.valid?(node.ruby_source)
 
       @errors << Diagnostic.new(node.location, 'cannot nest content under an output expression')
     end
 
-    def parse_content(parent, start)
+    def parse_tag(start)
       error_count = @errors.size
-      tag = parse_tag(start)
-      return parse_ruby_or_text_content(parent, nil, nil) unless tag
+      tag = parse_tag_header(start)
+      return unless tag
 
-      parent.body << tag
       if @errors.size > error_count
-        @scanner.skip(/[^\r\n]*/)
-        return
+        @scanner.skip_line_content
+      elsif tag.self_closing?
+        finish_self_closing_tag
+      elsif !@scanner.end_of_line?
+        content = parse_inline_content(tag)
+        tag.body << content if content
       end
-      return finish_self_closing_tag if tag.self_closing_location
-      return tag if @scanner.match?(/\r?\n|\r|\z/)
+      tag
+    end
 
+    def parse_inline_content(tag)
       spaced = @scanner.skip(/[ \t]+/)
-      skip_closing_pipe if spaced
-      return tag if spaced && @scanner.match?(/[\r\n]|\z/)
-
-      parse_ruby_or_text_content(tag, tag, spaced)
+      @scanner.skip_closing_pipe if spaced
+      parse_content(tag, spaced:) unless spaced && @scanner.end_of_line?
     end
 
     def finish_self_closing_tag
-      skip_closing_pipe if @scanner.skip(/[ \t]+/)
-      return if @scanner.match?(/[\r\n]|\z/)
+      @scanner.skip_closing_pipe if @scanner.skip(/[ \t]+/)
+      return if @scanner.end_of_line?
 
       first = @scanner.pos
-      @scanner.skip(/[^\r\n]*/)
+      @scanner.skip_line_content
       @errors << Diagnostic.new(location(first, @scanner.pos), 'self-closing tag cannot have content')
       nil
     end
 
-    def parse_ruby_or_text_content(parent, tag, spaced)
+    def parse_content(tag = nil, spaced: false, siblings: nil)
       text_operator = parse_text_operator(tag) unless spaced
       operator_offset = @scanner.pos
       marker = @scanner.scan(tag ? /[!&]?[=~]/ : /[!&]?[=~]|-/) unless spaced || text_operator
       @scanner.skip(/[ \t]+/) if marker
       first = @scanner.pos
-      @scanner.skip(/[^\r\n]*/)
+      @scanner.skip_line_content
       last = @scanner.pos
       if marker && marker != '-' && first == last
         @errors << Diagnostic.new(location(operator_offset, operator_offset + marker.bytesize), 'expected Ruby expression')
@@ -210,13 +219,15 @@ module Hamli
       end
 
       if marker
-        parse_ruby_content(parent, marker, operator_offset, first, last, body)
+        node = parse_ruby_content(marker, operator_offset, first, last, body)
+        diagnose_else(siblings, node) if marker == '-' && body.match?(/\Aelse\b/)
+        node
       else
-        parse_text_content(parent, tag, text_operator, first, last, body)
+        parse_text_content(tag, text_operator, first, last, body)
       end
     end
 
-    def parse_ruby_content(parent, marker, operator_offset, first, last, body)
+    def parse_ruby_content(marker, operator_offset, first, last, body)
       body.rstrip!
       if marker == '-' && body == 'end'
         @errors << Diagnostic.new(location(first, last), 'explicit end')
@@ -229,35 +240,20 @@ module Hamli
                  continue_script(body)
                end
       span = location(first, @scanner.pos)
-      node = (marker == '-' ? ControlNode : OutputNode).new(span, new_body, operator_offset, marker.bytesize, joined)
-      diagnose_else(parent, node) if marker == '-' && body.match?(/\Aelse\b/)
-      parent.body << node
-      node
+      (marker == '-' ? ControlNode : OutputNode).new(span, [], operator_offset, marker.bytesize, joined)
     end
 
-    def parse_text_content(parent, tag, text_operator, first, last, body)
-      opened_by_pipe = (tag || text_operator) && body.rstrip == '|' && after_space?(first)
-      parent.body << parse_text(body, first, last, text_operator, multiline: opened_by_pipe || pipe?(body.rstrip))
-      nil
+    def parse_text_content(tag, text_operator, first, last, body)
+      opened_by_pipe = (tag || text_operator) && body.rstrip == '|' && @scanner.after_space?(first)
+      parse_text(body, first, last, text_operator, multiline: opened_by_pipe || pipe?(body.rstrip))
     end
 
-    def diagnose_else(parent, node)
+    def diagnose_else(siblings, node)
       return unless node.continuation?
-      return if parent.body.reverse_each.any?(ScriptNode)
+      return if siblings.reverse_each.any?(ScriptNode)
 
       first = node.location.start_byte_offset
       @errors << Diagnostic.new(location(first, first + 4), 'unexpected else')
-    end
-
-    def skip_closing_pipe
-      start = @scanner.pos
-      return unless after_space?(start) && @scanner.skip(/\|[ \t]*(?=[\r\n]|\z)/)
-
-      @scanner.pos = start if next_script_line(pipe_only: true)
-    end
-
-    def after_space?(offset)
-      @source.text.getbyte(offset - 1) == 32
     end
 
     def parse_text_operator(tag)
@@ -301,7 +297,7 @@ module Hamli
       first = start + prefix_length
       text = @source.text.byteslice(first...last)
       content = InterpolatedTextNode.new(location(first, last), interpolations(text, first).freeze, multiline:) if text.match?(Interpolations::OPENING)
-      HtmlCommentNode.new(span, new_body, content, condition:, text:, multiline:)
+      HtmlCommentNode.new(span, [], content, condition:, text:, multiline:)
     end
 
     def comment_condition(slice)
@@ -333,7 +329,7 @@ module Hamli
     end
 
     def continued_end(last)
-      last = @scanner.pos while next_script_line(pipe_only: true)
+      last = @scanner.pos while @scanner.next_script_line(pipe_only: true)
       last
     end
 
@@ -359,7 +355,7 @@ module Hamli
           next
         end
 
-        length = interpolation_length(text, opening)
+        length = RubyScanner.interpolation_length(text, opening)
         unless length
           @errors << Diagnostic.new(location(first + opening, first + text.bytesize), 'unclosed interpolation')
           break
@@ -371,36 +367,6 @@ module Hamli
       parts
     end
 
-    def interpolation_length(text, opening)
-      return text.byteslice(opening..)[Interpolations::VARIABLE].bytesize unless text.getbyte(opening + 1) == 123
-
-      closing = text.byteindex(/\W/, opening + 2)
-      return closing - opening + 1 if closing && text.getbyte(closing) == 125
-
-      braced_interpolation_length(text, opening + 1)
-    end
-
-    def braced_interpolation_length(text, start)
-      limit = text.byteindex('}', start)
-      additional_braces = 1
-      while limit
-        length = closing_brace_end(text.byteslice(start..limit))
-        return length + 1 if length
-        return if limit == text.bytesize - 1
-
-        limit = next_brace_limit(text, limit, additional_braces)
-        additional_braces *= 2
-      end
-    end
-
-    def next_brace_limit(text, limit, count)
-      count.times do
-        limit = text.byteindex('}', limit + 1)
-        return text.bytesize - 1 unless limit
-      end
-      limit
-    end
-
     # A comma consumes the next nonblank line. A pipe only joins other
     # pipe-terminated lines. Leave the next Haml sibling for the outer parser.
     def continue_script(line)
@@ -410,7 +376,7 @@ module Hamli
       loop do
         if pipe?(line)
           code << line.chop
-          following = next_script_line(pipe_only: true)
+          following = @scanner.next_script_line(pipe_only: true)
           if following
             line = following
             next
@@ -422,7 +388,7 @@ module Hamli
           break unless comma?(line)
         end
 
-        line = next_script_line
+        line = @scanner.next_script_line
         unless line
           @errors << Diagnostic.new(location(@scanner.pos, @scanner.pos), 'expected Ruby continuation')
           break
@@ -430,19 +396,6 @@ module Hamli
         code << ' '
       end
       code
-    end
-
-    def next_script_line(pipe_only: false)
-      position = @scanner.pos
-      while @scanner.skip(/\r?\n|\r/)
-        line = @scanner.scan(/[^\r\n]*/).strip
-        next if line.empty?
-        return line unless pipe_only && !pipe?(line)
-
-        break
-      end
-      @scanner.pos = position
-      nil
     end
 
     def pipe?(line)
@@ -453,21 +406,9 @@ module Hamli
       line.end_with?(',') && line.bytesize > 1 && !line.match?(/(?:\A|\W)\?,\z|\?\\,\z/)
     end
 
-    # Haml accepts arguments such as { defaults, title: title }. Lex them
-    # as a call, counting the original opening brace separately.
-    def closing_brace_end(fragment)
-      closing_delimiter_end(fragment.sub('{', 'a('), BRACE_DEPTH, 1)&.pred
-    end
-
-    def closing_delimiter_end(fragment, changes, depth)
-      ::Prism.lex(fragment).value.each do |token,|
-        change = changes[token.type]
-        next unless change
-
-        depth += change
-        return token.location.end_offset if depth.zero?
-      end
-      nil
+    def hash_location(start, text)
+      finish = RubyScanner.hash_end(text, start)
+      location(start, finish) if finish
     end
 
     def parse_hash_attributes
@@ -490,29 +431,8 @@ module Hamli
       HashAttributesNode.new(span, joined_source)
     end
 
-    def hash_location(start, text)
-      additional_lines = 1
-      limit = text.byteindex("\n", start) || text.bytesize
-      loop do
-        length = closing_brace_end(text.byteslice(start...limit))
-        return location(start, start + length) if length
-        return if limit == text.bytesize
-
-        # Expand the input geometrically for long multiline expressions.
-        additional_lines.times do
-          limit = text.byteindex("\n", limit + 1) || text.bytesize
-          break if limit == text.bytesize
-        end
-        additional_lines *= 2
-      end
-    end
-
     def ruby_operators_only?(source, joined_source)
-      joined_source.include?("\n") && !hash_arguments?(joined_source) && hash_arguments?(source)
-    end
-
-    def hash_arguments?(source)
-      ::Prism.parse_success?("a(#{source[1...-1]}\n)")
+      joined_source.include?("\n") && !RubyScanner.hash_arguments?(joined_source) && RubyScanner.hash_arguments?(source)
     end
 
     def pipe_continuations
@@ -524,7 +444,7 @@ module Hamli
       return result unless result.is_a?(Diagnostic)
 
       original_scanner = @scanner
-      @scanner = StringScanner.new(pipe_continuations.masked_text)
+      @scanner = Scanner.new(pipe_continuations.masked_text)
       @scanner.pos = original_scanner.pos
       result = yield
       original_scanner.pos = @scanner.pos
@@ -591,7 +511,7 @@ module Hamli
         next if @scanner.skip(/\\./)
 
         if @scanner.skip(/#(?=\{)/)
-          length = closing_brace_end(@scanner.check(/[^\r\n]*/))
+          length = RubyScanner.closing_brace_end(@scanner.check(/[^\r\n]*/))
           return unless length
 
           first = @scanner.pos - 1
@@ -607,9 +527,9 @@ module Hamli
     def parse_object_reference
       start = @scanner.pos
       fragment = @scanner.check(/[^\r\n]*/)
-      length = closing_delimiter_end(fragment, BRACKET_DEPTH, 0)
+      length = RubyScanner.object_reference_length(fragment)
       return Diagnostic.new(location(start, start + 1), 'unclosed object reference') unless length
-      return Diagnostic.new(location(start, start + length), 'invalid object reference') unless ::Prism.parse_success?(fragment.byteslice(0, length))
+      return Diagnostic.new(location(start, start + length), 'invalid object reference') unless RubyScanner.valid?(fragment.byteslice(0, length))
 
       @scanner.pos = start + length
       ObjectReferenceNode.new(location(start, @scanner.pos))
@@ -635,7 +555,7 @@ module Hamli
       end
     end
 
-    def parse_tag(start)
+    def parse_tag_header(start)
       name = @scanner[1] if @scanner.skip(/%([\w:-]+)/)
       return unless name || @scanner.match?(/[.#][\w:@-]/)
       return if !name && @scanner.match?(Interpolations::VARIABLE)
@@ -648,7 +568,7 @@ module Hamli
       parse_attribute_groups(attributes)
       whitespace_control = location(@scanner.pos - @scanner.matched_size, @scanner.pos) if @scanner.skip(/<>|><|[<>]/)
       slash = location(@scanner.pos - 1, @scanner.pos) if @scanner.skip(%r{/})
-      TagNode.new(location(start, @scanner.pos), name || 'div', attributes, new_body, slash, whitespace_control)
+      TagNode.new(location(start, @scanner.pos), name || 'div', attributes, [], slash, whitespace_control)
     end
   end
 end

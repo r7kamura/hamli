@@ -41,7 +41,9 @@ module Hamli
   autoload :Preserver, 'hamli/preserver'
   autoload :RailsHelpers, 'hamli/rails_helpers'
   autoload :RubyExpressionNode, 'hamli/ruby_expression_node'
+  autoload :RubyScanner, 'hamli/ruby_scanner'
   autoload :SafeHtmlEscaper, 'hamli/safe_html_escaper'
+  autoload :Scanner, 'hamli/scanner'
   autoload :ScriptNode, 'hamli/script_node'
   autoload :ShorthandAttributeNode, 'hamli/shorthand_attribute_node'
   autoload :Source, 'hamli/source'
@@ -63,7 +65,9 @@ module Hamli
     :OriginalSource,
     :Parser,
     :PipeContinuations,
-    :RailsHelpers
+    :RailsHelpers,
+    :RubyScanner,
+    :Scanner
   )
 
   def self.compile(source, **options)
