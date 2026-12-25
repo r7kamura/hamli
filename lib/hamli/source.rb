@@ -28,7 +28,8 @@ module Hamli
 
     def build_line_starts
       starts = [0]
-      lines = @text.match?(/\r(?!\n)/) ? @text.gsub(/\r(?!\n)/, "\n") : @text
+      lines = text.valid_encoding? ? text : text.b
+      lines = lines.gsub(/\r(?!\n)/, "\n") if lines.match?(/\r(?!\n)/)
       while (newline = lines.byteindex("\n", starts.last))
         starts << (newline + 1)
       end

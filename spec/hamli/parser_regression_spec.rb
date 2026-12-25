@@ -68,6 +68,21 @@ RSpec.describe Hamli::Parser do
     end
   end
 
+  {
+    "猫\n" => [2, 0, 0],
+    "猫\n猫" => [2, 3, 1],
+    "猫\r\n😀猫" => [2, 7, 2],
+    '😀' => [1, 4, 1]
+  }.each do |prefix, (line, byte_column, character_column)|
+    it "locates the first invalid UTF-8 byte after #{prefix.inspect}" do
+      span = Hamli.parse("#{prefix}\xFF").errors.first.location
+      expect([span.start_line, span.start_byte_column]).to eq([line, byte_column])
+      expect([span.start_line, span.start_character_column]).to eq([line, character_column])
+      expect([span.start_byte_offset, span.start_character_offset]).to eq([prefix.bytesize, prefix.length])
+      expect(span.slice.bytes).to eq([255])
+    end
+  end
+
   it 'points to the first non-space character after malformed indentation' do
     error = Hamli.parse("%p\n    a\n  b\n").errors.first
     expect(error.location.start_line).to eq(3)

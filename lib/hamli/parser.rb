@@ -32,7 +32,7 @@ module Hamli
     INTERPOLATING_FILTERS = %w[cdata coffee coffeescript css escaped javascript less markdown plain preserve sass scss].freeze
 
     def call(text)
-      @source = Source.new(text.valid_encoding? ? text : text.b)
+      @source = Source.new(text)
       @errors = []
       @scanner = StringScanner.new(@source.text)
       @bodies = []
@@ -41,7 +41,7 @@ module Hamli
       @unit = nil
       @tabs = nil
       @previous = nil
-      if text.valid_encoding?
+      if @source.text.valid_encoding?
         parse_line until @scanner.eos?
       else
         report_invalid_encoding(text)
