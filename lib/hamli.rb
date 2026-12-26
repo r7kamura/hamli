@@ -45,7 +45,7 @@ module Hamli
   autoload :Preserver, 'hamli/preserver'
   autoload :RailsHelpers, 'hamli/rails_helpers'
   autoload :RailsSafeHtmlEscaper, 'hamli/rails_safe_html_escaper'
-  autoload :RailsTemplate, 'hamli/rails_template'
+  autoload :RailsTemplateHandler, 'hamli/rails_template_handler'
   autoload :RubyExpressionNode, 'hamli/ruby_expression_node'
   autoload :RubyScanner, 'hamli/ruby_scanner'
   autoload :Scanner, 'hamli/scanner'

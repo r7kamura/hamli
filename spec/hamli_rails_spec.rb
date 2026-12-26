@@ -291,14 +291,14 @@ RSpec.describe Hamli do
       result = probe('hamli/rails')
 
       expect(result['owners'].values.uniq).to eq(['Hamli::RailsHelpers'])
-      expect(result['handler']).to eq('Hamli::RailsTemplate')
+      expect(result['handler']).to eq('Hamli::RailsTemplateHandler')
       expect(result['direct']['capture_haml_keyword_argument']).to eq(result['direct']['capture_keyword_argument'])
     end
 
     def expect_haml_helpers_to_take_precedence(integrations)
       result = probe(*integrations)
       haml_result = probe('haml/rails_template')
-      expected_handler = integrations.last == 'hamli/rails' ? 'Hamli::RailsTemplate' : 'Haml::RailsTemplate'
+      expected_handler = integrations.last == 'hamli/rails' ? 'Hamli::RailsTemplateHandler' : 'Haml::RailsTemplate'
 
       expect(result['owners'].values.uniq).to eq(['Haml::RailsHelpers'])
       expect(result['handler']).to eq(expected_handler)
