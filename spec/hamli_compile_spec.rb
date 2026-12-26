@@ -525,6 +525,15 @@ RSpec.describe Hamli, '.compile' do
 
       expect(Hamli::Template.new(format: :xhtml) { haml }.render).to eq(html)
     end
+
+    it 'renders utf-8 in the XML declaration even when an encoding is specified' do
+      html = <<~HTML
+        <?xml version='1.0' encoding='utf-8' ?>
+      HTML
+
+      expect(Hamli::Template.new(format: :xhtml) { '!!! XML iso-8859-1' }.render).to eq(html)
+      expect(Hamli::Template.new(format: :xhtml) { '!!! XML UTF-8' }.render).to eq(html)
+    end
   end
 
   context 'with doctypes in HTML4' do
@@ -548,6 +557,12 @@ RSpec.describe Hamli, '.compile' do
       expect(Hamli::Template.new(format: :html4) { '!!! XML' }.render).to eq('')
       expect(Hamli::Template.new(format: :html5) { '!!! XML' }.render).to eq('')
       expect(render('!!! XML')).to eq('')
+    end
+
+    it 'does not render the XML declaration when an encoding is specified' do
+      expect(Hamli::Template.new(format: :html4) { '!!! XML iso-8859-1' }.render).to eq('')
+      expect(Hamli::Template.new(format: :html5) { '!!! XML iso-8859-1' }.render).to eq('')
+      expect(render('!!! XML iso-8859-1')).to eq('')
     end
   end
 
