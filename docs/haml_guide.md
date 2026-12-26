@@ -2,53 +2,12 @@
 
 Haml is a template language that turns indented text and Ruby expressions into HTML. Each example pairs a standalone Haml template with its rendered HTML.
 
-1. [1 Elements](#1-elements)
-   - [1.1 Tags and inline content](#11-tags-and-inline-content)
-   - [1.2 Nesting](#12-nesting)
-   - [1.3 Void elements](#13-void-elements)
-   - [1.4 Tag names](#14-tag-names)
-   - [1.5 Doctype](#15-doctype)
-   - [1.6 Classes and IDs](#16-classes-and-ids)
-   - [1.7 Class and ID shortcuts](#17-class-and-id-shortcuts)
-   - [1.8 Combining shortcuts](#18-combining-shortcuts)
-2. [2 Text and comments](#2-text-and-comments)
-   - [2.1 Plain text](#21-plain-text)
-   - [2.2 Escaping the first character](#22-escaping-the-first-character)
-   - [2.3 HTML comments](#23-html-comments)
-   - [2.4 Conditional comments](#24-conditional-comments)
-   - [2.5 Haml comments](#25-haml-comments)
-3. [3 Attributes](#3-attributes)
-   - [3.1 HTML-style attributes](#31-html-style-attributes)
-   - [3.2 Ruby hashes](#32-ruby-hashes)
-   - [3.3 Boolean attributes](#33-boolean-attributes)
-   - [3.4 Data and ARIA attributes](#34-data-and-aria-attributes)
-   - [3.5 Attribute merging and object references](#35-attribute-merging-and-object-references)
-   - [3.6 Combining shortcuts with attributes](#36-combining-shortcuts-with-attributes)
-   - [3.7 Arrays and conditional values](#37-arrays-and-conditional-values)
-   - [3.8 Object references](#38-object-references)
-4. [4 Ruby](#4-ruby)
-   - [4.1 Printing a Ruby expression](#41-printing-a-ruby-expression)
-   - [4.2 HTML escaping](#42-html-escaping)
-   - [4.3 Interpolating text](#43-interpolating-text)
-   - [4.4 Literal interpolation markers](#44-literal-interpolation-markers)
-   - [4.5 Escaping interpolated text](#45-escaping-interpolated-text)
-   - [4.6 Interpolation in attributes](#46-interpolation-in-attributes)
-   - [4.7 Running Ruby without output](#47-running-ruby-without-output)
-   - [4.8 Choosing a branch](#48-choosing-a-branch)
-   - [4.9 Iteration](#49-iteration)
-   - [4.10 Joining lines with a pipe](#410-joining-lines-with-a-pipe)
-5. [5 Whitespace](#5-whitespace)
-   - [5.1 Whitespace around an element](#51-whitespace-around-an-element)
-   - [5.2 Whitespace inside an element](#52-whitespace-inside-an-element)
-   - [5.3 Preserving line breaks](#53-preserving-line-breaks)
-6. [6 Filters](#6-filters)
-   - [6.1 Filter dependencies](#61-filter-dependencies)
-   - [6.2 Plain and escaped text](#62-plain-and-escaped-text)
-   - [6.3 JavaScript, CSS and CDATA](#63-javascript-css-and-cdata)
-   - [6.4 Markdown](#64-markdown)
-   - [6.5 Sass and SCSS](#65-sass-and-scss)
-   - [6.6 CoffeeScript](#66-coffeescript)
-   - [6.7 ERB and Ruby](#67-erb-and-ruby)
+- [1 Elements](#1-elements)
+- [2 Text and comments](#2-text-and-comments)
+- [3 Attributes](#3-attributes)
+- [4 Ruby](#4-ruby)
+- [5 Whitespace](#5-whitespace)
+- [6 Filters](#6-filters)
 
 For more detailed examples, see the [Haml specification](haml_specification.md).
 
@@ -128,21 +87,15 @@ HTML
 
 ---
 
-In a Rails view, a heading and a summary can share a parent. Align the two children, then return to the left margin to put the footer outside the article.
+The heading and paragraph are siblings because they share the same indentation under `%article`. Returning to the left margin ends the article and makes the footer its sibling.
 
 Haml
 
 ```haml
 %article
-  %h2= title
-  %p= summary
+  %h2 Release notes
+  %p Two new filters
 %footer Read more
-```
-
-Local variables
-
-```json
-{"title":"Release notes","summary":"Two new filters"}
 ```
 
 HTML
@@ -279,7 +232,7 @@ HTML
 
 ### 1.6 Classes and IDs
 
-A class describes a group of elements. An ID identifies one element on the page. The shortcuts follow the tag name without spaces.
+A class describes a group of elements. An ID identifies one element on the page. Write `.post` for the class and `#featured` for the ID directly after the tag name.
 
 Haml
 
@@ -293,9 +246,9 @@ HTML
 <article class="post" id="featured">Latest release</article>
 ```
 
-### 1.7 Class and ID shortcuts
+---
 
-Write `.card` to give an element the class `card`. Without a tag name, Haml supplies a `div`.
+If you omit the tag name, Haml uses `div`.
 
 Haml
 
@@ -357,7 +310,7 @@ HTML
 <div class="card" id="featured"></div>
 ```
 
-### 1.8 Combining shortcuts
+### 1.7 Combining shortcuts
 
 Append each class with its own dot. Haml joins the names with spaces.
 
@@ -930,7 +883,7 @@ HTML
 <button>Details</button>
 ```
 
-### 3.5 Attribute merging and object references
+### 3.5 Attribute merging
 
 A Rails partial can use a shortcut for a permanent class and add a state class through a hash. With arrays, false entries disappear. Class names join with spaces and ID parts join with underscores.
 
@@ -1541,30 +1494,30 @@ HTML
 
 ### 4.7 Running Ruby without output
 
-Use `-` to run code silently and `=` to print the result. Indentation defines the body of a Ruby block. Return to the previous indentation to close it. Omit the Ruby `end`. In a Rails view, keep the choice of what to display here and prepare the data in a controller or helper.
-
-Start a line with `-` to evaluate Ruby without inserting its return value into the HTML.
+Start a line with `-` to run Ruby without printing the result. The assignment stores the total without producing any HTML. Only `%p= total` prints the value.
 
 Haml
 
 ```haml
-- greeting
+- total = price * quantity
+%p= total
 ```
 
 Local variables
 
 ```json
-{"greeting":"Hello"}
+{"price":12,"quantity":3}
 ```
 
 HTML
 
 ```html
+<p>36</p>
 ```
 
 ### 4.8 Choosing a branch
 
-Indent the content of each branch. Align `elsif` and `else` with `if`. Haml closes the conditional when the indentation returns to the outer level.
+Indent the content of each branch and omit the Ruby `end`. Align `elsif` and `else` with `if`. Haml closes the conditional when the indentation returns to the outer level.
 
 Haml
 
