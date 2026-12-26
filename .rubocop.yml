@@ -41,3 +41,8 @@ RSpec/ExampleLength:
 
 RSpec/NestedGroups:
   Max: 4
+
+RSpec/IncludeExamples:
+  Exclude:
+    - spec/hamli_parse_spec.rb
+    - spec/hamli_compile_spec.rb
