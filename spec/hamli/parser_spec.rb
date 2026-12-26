@@ -166,6 +166,12 @@ RSpec.describe 'Hamli::Parser' do
       expect(tag.whitespace_control_location.slice).to eq('><')
       expect(tag.body.first.slice).to eq('name')
     end
+
+    it 'rejects interpolation in place of an id' do
+      result = Hamli.parse('%p#{x}')
+      expect(result.errors.map(&:message)).to eq(['unsupported syntax'])
+      expect(result.errors.first.location.slice).to eq('#{x}')
+    end
   end
 
   describe 'attributes' do
@@ -234,6 +240,66 @@ RSpec.describe 'Hamli::Parser' do
       result = Hamli.parse(source)
       expect(result.errors.size).to eq(1)
     end
+
+    ['[user["]"]]', '[user["["]]', '[users[keys[0]], :row]'].each do |reference|
+      context "with object reference #{reference}" do
+        let(:result) do
+          Hamli.parse("%p#{reference} hi")
+        end
+
+        it 'locates the entire reference and its content' do
+          node = result.document.body.first.attributes.first
+          expect(result).to be_success
+          expect(node).to be_a(Hamli::ObjectReferenceNode)
+          expect(node.slice).to eq(reference)
+          expect(node.content_location.slice).to eq(reference[1...-1])
+        end
+
+        it 'keeps the following text separate' do
+          expect(result.document.body.first.body.first.slice).to eq('hi')
+        end
+      end
+    end
+
+    ['[user["]', '[user["]"]', '[users[0]'].each do |reference|
+      context "with unclosed object reference #{reference}" do
+        let(:result) do
+          Hamli.parse("%p#{reference}\n%em next")
+        end
+
+        it 'reports the opening bracket' do
+          expect(result).not_to be_success
+          expect(result.errors.map(&:message)).to eq(['unclosed object reference'])
+          expect(result.errors.first.location.start_byte_offset).to eq(2)
+          expect(result.errors.first.location.slice).to eq('[')
+        end
+
+        it 'skips the incomplete reference and resumes on the next line' do
+          expect(result.document.body.first.attributes).to be_empty
+          expect(result.document.body.last.body.first.slice).to eq('next')
+        end
+      end
+    end
+
+    it 'rejects an incomplete expression inside a closed object reference' do
+      result = Hamli.parse('%p[user.fetch(] hi')
+      expect(result.errors.map(&:message)).to eq(['invalid object reference'])
+      expect(result.errors.first.location.slice).to eq('[user.fetch(]')
+      expect(result.document.body.first.attributes).to be_empty
+    end
+
+    it 'retains expressions inside HTML attributes in source order' do
+      source = '%a(href=@url title="名前 #{user["name"]} \#{literal}" disabled lang=language)'
+      group = Hamli.parse(source).document.body.first.attributes.first
+      expect(group.each_descendant(type: Hamli::RubyExpressionNode).map { |node| node.content_location.slice }).to eq(['@url', 'user["name"]', 'language'])
+    end
+
+    it 'points to the missing value after a multiline attribute name' do
+      result = Hamli.parse("%p(foo='bar'\n  baz=)")
+
+      expect(result.errors.first.location.start_line).to eq(2)
+      expect(result.errors.first.location.start_character_column).to eq(6)
+    end
   end
 
   describe 'output' do
@@ -263,6 +329,10 @@ RSpec.describe 'Hamli::Parser' do
         expect(output.operator_location.slice).to eq(marker)
         expect(output.slice).to eq('title')
       end
+    end
+
+    it 'accepts an output block with parameters' do
+      expect(Hamli.parse("= helper do |item|\n  = item")).to be_success
     end
   end
 
@@ -351,6 +421,14 @@ RSpec.describe 'Hamli::Parser' do
       expect(tree.body.map(&:slice)).to eq(['-# locals: (name:)', '-#'])
       expect(tree.body.first.children).to be_empty
     end
+
+    it 'distinguishes Ruby comments from silent Haml comments' do
+      source = "- # rubocop:disable Style/StringLiterals\n-# hidden"
+      result = Hamli.parse(source)
+      expect(result.errors).to be_empty
+      expect(result.document.body.map(&:class)).to eq([Hamli::ControlNode, Hamli::HamlCommentNode])
+      expect(result.document.body.first.ruby_source).to eq('# rubocop:disable Style/StringLiterals')
+    end
   end
 
   describe 'filters' do
@@ -372,6 +450,19 @@ RSpec.describe 'Hamli::Parser' do
       expect(tree.body.first.name).to eq('css')
       expect(tree.body.first.slice).to end_with('  }')
       expect(tree.each_descendant(type: Hamli::OutputNode).map(&:slice)).to eq(['title'])
+    end
+
+    it 'finds Ruby inside a JavaScript filter without interpreting its body as tags' do
+      source = ":javascript\n  %p=ignored\n  say(\"\#{user.name}\", \"\\\#{ignored}\")\n%p=title"
+      tree = Hamli.parse(source).document
+      expect(tree.body.first.children.map(&:slice)).to eq(['#{user.name}'])
+      expect(tree.body.first.children.first.location.start_line).to eq(3)
+      expect(tree.each_descendant(type: Hamli::OutputNode).map(&:slice)).to eq(['title'])
+    end
+
+    it 'leaves Ruby string interpolation to the Ruby parser' do
+      filter = Hamli.parse(":ruby\n  puts \"\#{user.name}\"").document.body.first
+      expect(filter.children).to be_empty
     end
   end
 
@@ -514,6 +605,14 @@ RSpec.describe 'Hamli::Parser' do
         expect(Hamli.parse(source).errors.map(&:message)).to eq([message])
       end
     end
+
+    ['%p[@user', '%p[a][b]'].each do |invalid|
+      it "reports an error for #{invalid.inspect}" do
+        source = "#{invalid}\n%p=name"
+        result = Hamli.parse(source)
+        expect(result.errors).not_to be_empty
+      end
+    end
   end
 
   describe 'indentation and nesting' do
@@ -595,6 +694,27 @@ RSpec.describe 'Hamli::Parser' do
         expect(result.document.body.first.body.map(&:name)).to eq(%w[header aside])
       end
     end
+
+    it 'reports invalid nesting once and keeps parsing siblings' do
+      source = "%p= 1\n  %b hi\n  %i bye\n%hr"
+      result = Hamli.parse(source)
+
+      expect(result.errors.size).to eq(1)
+      expect(result.errors.first.location.slice).to eq('1')
+      expect(result.document.body.last.name).to eq('hr')
+    end
+
+    it 'rejects nesting even when a complete expression contains the word do' do
+      expect(Hamli.parse("= 'do'\n  child")).not_to be_success
+    end
+
+    ["%div\n \t%p", "%div\n\t%p\n %p"].each do |invalid|
+      it "reports an error for #{invalid.inspect}" do
+        source = "#{invalid}\n%p=name"
+        result = Hamli.parse(source)
+        expect(result.errors).not_to be_empty
+      end
+    end
   end
 
   describe 'line continuations' do
@@ -668,6 +788,30 @@ RSpec.describe 'Hamli::Parser' do
           expect(sibling.location).to have_attributes(start_line: 7, start_byte_column: 0)
         end
       end
+    end
+
+    it 'keeps the original range of pipe-continued attributes' do
+      source = "%input{ |\n  type: \"checkbox\" |\n} |"
+      attributes = Hamli.parse(source).document.body.first.attributes.first
+
+      expect(attributes.slice).to eq("{ |\n  type: \"checkbox\" |\n}")
+      expect(attributes.location).to have_attributes(start_byte_column: 6, end_line: 3, end_byte_column: 1)
+    end
+
+    it 'keeps the original range of a pipe-continued interpolation' do
+      source = "x = \#{ \"a\". |\n  upcase } |"
+      expression = Hamli.parse(source).document.body.first.body.first
+
+      expect(expression.content_location.slice).to eq(" \"a\". |\n  upcase ")
+      expect(expression.location).to have_attributes(start_byte_column: 4, end_line: 2, end_byte_column: 10)
+    end
+
+    it 'keeps pipe-continued text together without treating it as another script' do
+      source = "%p Hello |\n  =name \#{name} |\n%p=title"
+      result = Hamli.parse(source)
+      expect(result.errors).to be_empty
+      expect(result.document.each_descendant(type: Hamli::InterpolationNode).first.location.start_line).to eq(2)
+      expect(result.document.each_descendant(type: Hamli::OutputNode).map(&:slice)).to eq(['title'])
     end
   end
 

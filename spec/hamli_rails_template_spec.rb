@@ -160,4 +160,13 @@ RSpec.describe Hamli do
     expect(error.cause).to be_a(Hamli::TemplateError)
     expect(error.cause).to have_attributes(filename: path, line: 3, location: have_attributes(start_line: 3))
   end
+
+  it 'evaluates attributes and interpolations once in order in Rails' do
+    calls = []
+    tick = ->(value) { (calls << value).last }
+    source = '%p{a: tick.call(1), b: tick.call(2)}= "#{tick.call(3)}<#{tick.call(4)}"'
+
+    expect(ActionView::Base.with_empty_template_cache.empty.render(inline: source, type: :hamli, locals: { tick: })).to eq(%(<p a="1" b="2">3&lt;4</p>\n))
+    expect(calls).to eq([1, 2, 3, 4])
+  end
 end

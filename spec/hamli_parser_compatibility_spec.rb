@@ -109,4 +109,51 @@ RSpec.describe Hamli do
       end
     end
   end
+
+  describe 'mixed attribute groups' do
+    ['(disabled)', '[@users[index], :row]', '{ title: title }'].permutation.each do |groups|
+      context "with #{groups.join}" do
+        let(:source) do
+          "%p#{groups.join}=name"
+        end
+
+        let(:tag) do
+          described_class.parse(source).document.body.first
+        end
+
+        it 'keeps attribute groups in source order' do
+          expect(tag.attributes.map(&:slice)).to eq(groups)
+        end
+
+        it 'matches the Haml object reference' do
+          expected = Haml::Parser.new({}).call(source).children.first
+          reference = tag.each_child(type: Hamli::ObjectReferenceNode).first
+          expect(reference.slice).to eq(expected.value[:object_ref])
+          expect(reference.content_location.slice).to eq('@users[index], :row')
+        end
+
+        it 'locates the script after the groups' do
+          expect(tag.body.first.slice).to eq('name')
+        end
+      end
+    end
+  end
+
+  describe 'indentation and output markers' do
+    it 'keeps tab indentation across a filter and its sibling' do
+      source = "%div\n\t:plain\n\t\tHello\n\t%p=name"
+      result = described_class.parse(source)
+      expect(result.errors).to be_empty
+      expect(result.document.body.first.body.map(&:class)).to eq([Hamli::FilterNode, Hamli::TagNode])
+      expect(ExpressionRanges.hamli(result.document)).to eq(ExpressionRanges.haml(Haml::Parser.new({}).call(source)))
+    end
+
+    ['== Hello #{name}', '%p!== Hello #{name}', '&== Hello #{name}', '\= #{name}', '! #{name}'].each do |source|
+      it "matches Haml for #{source}" do
+        result = described_class.parse(source)
+        expect(result.errors).to be_empty
+        expect(ExpressionRanges.hamli(result.document)).to eq(ExpressionRanges.haml(Haml::Parser.new({}).call(source)))
+      end
+    end
+  end
 end

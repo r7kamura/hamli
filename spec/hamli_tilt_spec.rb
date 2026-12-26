@@ -1,0 +1,100 @@
+# frozen_string_literal: true
+
+require 'haml'
+require 'tempfile'
+require 'active_support/core_ext/string/output_safety'
+require_relative 'support/template_rendering'
+
+RSpec.describe Hamli do
+  include TemplateRendering
+
+  describe 'template options' do
+    it 'restores a custom Tilt buffer when rendering fails' do
+      scope = Object.new
+      scope.instance_variable_set(:@buffer, 'original')
+      template = Hamli::Template.new(outvar: '@buffer') { "- raise 'failed'" }
+
+      expect { template.render(scope) }.to raise_error(RuntimeError, 'failed')
+      expect(scope.instance_variable_get(:@buffer)).to eq('original')
+    end
+
+    it 'escapes interpolated safe HTML when use_html_safe is false' do
+      template = Hamli::Template.new(use_html_safe: false) { '%p hello #{name}' }
+
+      expect(template.render(Object.new, name: '<b>'.html_safe)).to eq("<p>hello &lt;b&gt;</p>\n")
+    end
+
+    it 'supports the Tilt extension' do
+      expect(Tilt['hamli']).to eq(Hamli::Template)
+    end
+
+    it 'respects explicit interpolation escaping regardless of the default' do
+      source = "%p!== \#{name}\n%p&== \#{name}"
+      template = Hamli::Template.new(escape_html: false) { source }
+
+      expect(template.render(Object.new, name: '<&')).to eq("<p><&</p>\n<p>&lt;&amp;</p>\n")
+    end
+  end
+
+  describe 'error locations' do
+    it 'includes the filename in an unsupported attribute error' do
+      template = Hamli::Template.new(filename: 'app/views/pages/show.html.hamli') { "%br\n%p{**attrs}" }
+      expect { template.render(Object.new, attrs: { title: { foo: 1 } }) }
+        .to raise_error(Hamli::UnsupportedFeatureError, 'app/views/pages/show.html.hamli:2: Nested attributes') do |error|
+          expect(error).to have_attributes(filename: 'app/views/pages/show.html.hamli', location: have_attributes(slice: '{**attrs}'))
+        end
+    end
+
+    [
+      "%p(z=first\n  a=missing)",
+      "%p{z: first,\n  a: missing}",
+      "%p(z=first\n  a=second){b: missing}",
+      "%p(z='one'\n  a=\"prefix\#{missing}\")",
+      ".card(class=first\n  title=missing)"
+    ].each do |source|
+      it "reports the failing attribute line in #{source.inspect}" do
+        template = Hamli::Template.new('example.haml', 1) { source }
+
+        expect { template.render(Object.new, first: 1, second: 2) }.to raise_error(NameError, /missing/) do |error|
+          expect(error.backtrace_locations.first.lineno).to eq(2)
+        end
+      end
+    end
+
+    it 'includes the Tilt template filename and line in a syntax error' do
+      file = Tempfile.new(['bad', '.hamli']).tap { |tempfile| tempfile.write("%div\n  %p\n %b") && tempfile.close }
+      expect { Hamli::Template.new(file.path) }.to raise_error(Hamli::TemplateError, "#{file.path}:3: unexpected indentation") do |error|
+        expect(error).to have_attributes(filename: file.path, line: 3, location: have_attributes(start_line: 3))
+      end
+    end
+
+    it 'includes an explicit Tilt filename in a syntax error' do
+      expect { Hamli::Template.new(filename: 'app/views/pages/show.html.hamli') { '  %a' } }
+        .to raise_error(Hamli::TemplateError, 'app/views/pages/show.html.hamli:1: unexpected indentation')
+    end
+
+    it 'keeps the previous Tilt syntax error message without a filename' do
+      expect { Hamli::Template.new { '  %a' } }
+        .to raise_error(Hamli::TemplateError, 'Line 1: unexpected indentation')
+    end
+  end
+
+  describe 'scope and helpers' do
+    it 'provides the preserve helper through Tilt' do
+      source = "= preserve(text)\n!= preserve(text)"
+      text = "<b>a & b</b>\nsecond\r\nthird\n\n"
+      expected = Haml::Template.new { source.dup }.render(Object.new, text:)
+
+      expect(render(source, text:)).to eq(expected)
+    end
+
+    it 'does not override a preserve helper defined by the scope' do
+      scope = Class.new { def preserve(_input) = 'user-defined' }.new
+      expect(Hamli::Template.new { '= preserve("a\nb")' }.render(scope)).to eq("user-defined\n")
+    end
+
+    it 'renders a plain template in a frozen scope' do
+      expect(Hamli::Template.new { '%p hi' }.render(Object.new.freeze)).to eq("<p>hi</p>\n")
+    end
+  end
+end

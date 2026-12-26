@@ -1,11 +1,9 @@
 # frozen_string_literal: true
 
-require 'hamli/tilt'
+require_relative 'support/template_rendering'
 
 RSpec.describe Hamli do
-  def render(source, **locals)
-    Hamli::Template.new { source }.render(Object.new, locals)
-  end
+  include TemplateRendering
 
   it 'initializes the buffer without appending the static body' do
     expect(described_class.compile("%p #{'日本語' * 1000}")).not_to include('<<')
@@ -88,5 +86,23 @@ RSpec.describe Hamli do
 
   it 'preserves trailing spaces before a whitespace control marker' do
     expect(render("= 'hello '\n%br>")).to eq('hello <br>')
+  end
+
+  it 'compiles literal hash attributes into one static string' do
+    source = '%input{width: 0x10, disabled: true, checked: false, title: nil, type: :submit}'
+
+    expect(render(source)).to eq(%(<input disabled title="" type="submit" width="16">\n))
+    expect(described_class.compile(source)).not_to match(/AttributeRenderer|html_escape|\.then/)
+  end
+
+  it 'compiles literal HTML attributes with the same escaping as hash attributes' do
+    source = '%input(title="a<&b" disabled width=12)'
+
+    expect(described_class.compile(source)).to eq(described_class.compile('%input{title: "a<&b", disabled: true, width: 12}'))
+    expect(render(source)).to eq(%(<input disabled title="a&lt;&amp;b" width="12">\n))
+  end
+
+  it 'merges literal classes and ids into shorthand attributes' do
+    expect(described_class.compile(".card#top{class: ['wide', nil], id: nil}")).to include('<div class=\"card wide\" id=\"top\"></div>')
   end
 end

@@ -4,9 +4,10 @@ require 'hamli'
 require 'open3'
 
 RSpec.describe Hamli do
-  def expect_successful_run(script)
-    output, status = Open3.capture2e(RbConfig.ruby, '-I', File.expand_path('../lib', __dir__), '-e', script)
-    expect(status).to be_success, output
+  def expect_successful_run(script, *arguments)
+    output, error, status = Open3.capture3(RbConfig.ruby, '-I', File.expand_path('../lib', __dir__), '-e', script, *arguments)
+    expect(status).to be_success, error
+    output
   end
 
   def direct_reference_script
@@ -98,5 +99,47 @@ RSpec.describe Hamli do
 
   it 'supports concurrent first use from multiple threads' do
     expect_successful_run(threads_script)
+  end
+
+  def lazy_loading_script
+    <<~'RUBY'
+      before = $LOADED_FEATURES.dup
+      require 'hamli'
+      abort unless Hamli.parse('%p= x').success?
+      abort unless Hamli::TemplateError < ArgumentError
+      abort unless Hamli::UnsupportedFeatureError < StandardError
+      abort unless Hamli.autoload?(:Compiler)
+      abort if ($LOADED_FEATURES - before).grep(%r{/(erb|erb/escape|hamli/generator|tilt|action_view)\.rb$}).any?
+      abort unless Hamli.compile('%input(disabled)', format: :xhtml).include?('disabled=')
+    RUBY
+  end
+
+  def require_script
+    <<~RUBY
+      ARGV.each { |feature| require feature }
+      abort if defined?(Hamli::Engine)
+      abort unless Hamli.parse('%p').success?
+      abort unless Hamli.compile('%p').is_a?(String)
+    RUBY
+  end
+
+  it 'loads the compiler and ERB only when compiling' do
+    expect_successful_run(lazy_loading_script)
+  end
+
+  %w[hamli/compiler hamli/engine hamli/rails hamli/tilt].each do |feature|
+    [[feature], ['hamli', feature]].each do |features|
+      it "supports requiring #{features.join(' then ')}" do
+        expect_successful_run(require_script, *features)
+      end
+    end
+  end
+
+  it 'renders cached Ruby in a separate process after requiring hamli/compiler' do
+    output = expect_successful_run(<<~RUBY, described_class.compile('%p= x'))
+      require 'hamli/compiler'
+      ['hello', %q(<&>"')].each { |x| print eval(ARGV.fetch(0)) }
+    RUBY
+    expect(output).to eq("<p>hello</p>\n<p>&lt;&amp;&gt;&quot;&#39;</p>\n")
   end
 end

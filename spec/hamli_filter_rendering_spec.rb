@@ -1,9 +1,11 @@
 # frozen_string_literal: true
 
 require 'haml'
-require 'hamli/tilt'
+require_relative 'support/template_rendering'
 
 RSpec.describe Hamli do
+  include TemplateRendering
+
   it 'keeps adjacent JavaScript expressions separate across nested and quoted braces' do
     source = [':javascript', '  show(#{name}#{ { key: "}}}" }.fetch(:key) }#{__LINE__});', '  show(#{name});'].join("\n")
     expect(Hamli::Template.new { source }.render(Object.new, name: '<&')).to eq("<script>\n  show(<&}}}2);\n  show(<&);\n</script>\n")
@@ -253,6 +255,69 @@ RSpec.describe Hamli do
       allow(CoffeeScript).to receive(:compile).and_raise(ExecJS::RuntimeUnavailable)
 
       expect { described_class.compile(':coffee') }.to raise_error(LoadError, /Node.js/)
+    end
+  end
+
+  describe 'indentation and interpolation' do
+    it 'keeps extra indentation in a second JavaScript filter inside a template literal' do
+      source = ":javascript\n void 0;\n:javascript\n   const text = `a\n   b`;"
+
+      expect(render(source)).to eq("<script>\n  void 0;\n</script>\n<script>\n    const text = `a\n    b`;\n</script>\n")
+    end
+
+    it 'removes the enclosing tag and filter indentation from nested JavaScript' do
+      source = "%div\n  :javascript\n    if (ok) {\n      run();\n    }"
+
+      expect(render(source)).to eq("<div>\n<script>\n  if (ok) {\n    run();\n  }\n</script>\n</div>\n")
+    end
+
+    it 'renders a multiline JavaScript interpolation' do
+      source = ":javascript\n  x = \#{[1,\n    2].size};\n"
+
+      expect(render(source)).to eq("<script>\n  x = 2;\n</script>\n")
+    end
+
+    it 'keeps indentation and blank lines around multiline interpolations with CRLF' do
+      source = ":javascript\r\n  if (ok) {\r\n    log(\"名前\", \#{[1,\r\n      2].size}, \#{3});\r\n\r\n  }"
+
+      expect(render(source)).to eq("<script>\n  if (ok) {\n    log(\"名前\", 2, 3);\n  \n  }\n</script>\n")
+    end
+
+    it 'escapes both literals and multiline expressions in an escaped filter' do
+      source = ":escaped\n  <\#{[1,\n    2].join('&')}>"
+
+      expect(render(source)).to eq("&lt;1&amp;2&gt;\n")
+    end
+
+    it 'interpolates only the unescaped occurrence of the same expression' do
+      source = <<~'HAML'
+        :plain
+          \#{1} #{1}
+      HAML
+
+      expect(render(source)).to eq("\#{1} 1\n\n")
+    end
+  end
+
+  describe 'line breaks' do
+    it 'renders an empty plain filter as a newline' do
+      expect(render(':plain')).to eq("\n")
+    end
+
+    it 'keeps the newline before a multiline expression after an empty plain filter' do
+      expect(render(<<~HAML)).to eq("\nBar\n")
+        :plain
+        = { :a => "Bar",      |
+            :b => "Baz" }[:a] |
+      HAML
+    end
+
+    it 'keeps a blank line between preformatted lines around an empty plain filter' do
+      expect(render("%pre\n  Foo\n  :plain\n  Bar")).to eq("<pre>Foo\n\nBar</pre>\n")
+    end
+
+    it 'keeps source lines across a Ruby filter' do
+      expect(render(":ruby\n  line = __LINE__\n= line\n= __LINE__")).to eq("2\n4\n")
     end
   end
 end
