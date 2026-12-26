@@ -1,7 +1,7 @@
 # Haml
 
 Each example shows a template and its rendered HTML or the errors reported by the parser.
-Each valid example includes a collapsible syntax tree showing how Hamli parses the template.
+Each valid example includes a collapsible syntax tree showing how Hamli parses the template. The examples run as standalone templates. A local variable such as `title` represents data a Rails view might receive from a controller or partial.
 
 1. [Elements](#elements)
 2. [Text and comments](#text-and-comments)
@@ -17,6 +17,8 @@ Each valid example includes a collapsible syntax tree showing how Hamli parses t
 12. [Syntax errors](#syntax-errors)
 
 ## Elements
+
+Read indentation as a tree. Lines at the same indentation are siblings. A deeper line belongs to the element above it. Moving back out ends that element without a closing tag.
 
 ### Tags and inline content
 
@@ -128,9 +130,52 @@ HTML
 </article>
 ```
 
+In a Rails view, a heading and a summary can share a parent. Align the two children, then return to the left margin to put the footer outside the article.
+
+Haml
+
+```haml
+%article
+  %h2= title
+  %p= summary
+%footer Read more
+```
+
+Local variables
+
+```json
+{"title":"Release notes","summary":"Two new filters"}
+```
+
+<details>
+<summary>Syntax tree</summary>
+
+```text
+Document
+  Tag "article"
+    Tag "h2"
+      Output "= title"
+    Tag "p"
+      Output "= summary"
+  Tag "footer"
+    Text "Read more"
+```
+
+</details>
+
+HTML
+
+```html
+<article>
+<h2>Release notes</h2>
+<p>Two new filters</p>
+</article>
+<footer>Read more</footer>
+```
+
 ### Void elements
 
-HTML void elements such as `br` and `img` have no closing tag. Haml recognizes these names automatically.
+HTML void elements such as `br` and `img` have no closing tag. Haml recognizes these names automatically. Use a slash only when you intend the element to have no content.
 
 Haml
 
@@ -333,6 +378,8 @@ HTML
 ```
 
 ## Text and comments
+
+The first character of a line can change its meaning. Use a backslash to print a marker literally, a slash to send a comment to the browser, or `-#` to leave a note in the template only.
 
 ### Plain text
 
@@ -543,6 +590,40 @@ HTML
 <![endif]-->
 ```
 
+An HTML comment still evaluates the Haml inside it. The result is visible in the page source.
+
+Haml
+
+```haml
+/
+  = build
+```
+
+Local variables
+
+```json
+{"build":"Build 42"}
+```
+
+<details>
+<summary>Syntax tree</summary>
+
+```text
+Document
+  HtmlComment "/"
+    Output "= build"
+```
+
+</details>
+
+HTML
+
+```html
+<!--
+Build 42
+-->
+```
+
 ### Haml comments
 
 Use `-#` for a note that readers of the HTML should never see.
@@ -621,6 +702,33 @@ HTML
 ```
 
 ## Classes and IDs
+
+A class describes a group of elements. An ID identifies one element on the page. The shortcuts follow the tag name without spaces.
+
+Haml
+
+```haml
+%article.post#featured Latest release
+```
+
+<details>
+<summary>Syntax tree</summary>
+
+```text
+Document
+  Tag "article"
+    Class ".post"
+    Id "#featured"
+    Text "Latest release"
+```
+
+</details>
+
+HTML
+
+```html
+<article class="post" id="featured">Latest release</article>
+```
 
 ### Class and ID shortcuts
 
@@ -863,6 +971,8 @@ HTML
 ```
 
 ## Attributes
+
+Use parentheses for simple values and a Ruby hash for expressions. Both forms can read local variables. In Rails, those variables often come from the locals passed to a partial.
 
 ### HTML-style attributes
 
@@ -1124,6 +1234,39 @@ HTML
 <a href="/help" title="Read the guide">Help</a>
 ```
 
+A Ruby hash can compute an attribute value. This link uses the same page number for its URL and its label.
+
+Haml
+
+```haml
+%a{href: "/posts?page=#{page}"} Page #{page}
+```
+
+Local variables
+
+```json
+{"page":2}
+```
+
+<details>
+<summary>Syntax tree</summary>
+
+```text
+Document
+  Tag "a"
+    HashAttributes "{href: \"/posts?page=\#{page}\"}"
+    InterpolatedText "Page \#{page}"
+      Interpolation "\#{page}"
+```
+
+</details>
+
+HTML
+
+```html
+<a href="/posts?page=2">Page 2</a>
+```
+
 ### Punctuation in attribute names
 
 Inside parentheses, `#` can start an attribute name without setting the element ID.
@@ -1252,6 +1395,8 @@ en
 ```
 
 ## Attribute values
+
+Whether a false value removes an attribute depends on its name. Check the rendered HTML when a browser or a JavaScript controller depends on the difference between a missing attribute and the string `"false"`.
 
 ### Boolean attributes
 
@@ -1423,6 +1568,32 @@ HTML
 <div custom="false" nomodule="false"></div>
 ```
 
+Use the string `"false"` when an ARIA state must be present and explicitly false. Compare the nested boolean example below.
+
+Haml
+
+```haml
+%button{aria: {expanded: "false"}} Details
+```
+
+<details>
+<summary>Syntax tree</summary>
+
+```text
+Document
+  Tag "button"
+    HashAttributes "{aria: {expanded: \"false\"}}"
+    Text "Details"
+```
+
+</details>
+
+HTML
+
+```html
+<button aria-expanded="false">Details</button>
+```
+
 ### Data and ARIA attributes
 
 A hash under `data` expands into attributes whose names start with `data-`. Both the key and the value can come from variables.
@@ -1540,6 +1711,72 @@ HTML
 ```
 
 ## Attribute merging and object references
+
+A Rails partial can use a shortcut for a permanent class and add a state class through a hash. With arrays, false entries disappear. Class names join with spaces and ID parts join with underscores.
+
+Haml
+
+```haml
+%li.item{class: [current && "active"]}= label
+```
+
+Local variables
+
+```json
+{"current":true,"label":"Profile"}
+```
+
+<details>
+<summary>Syntax tree</summary>
+
+```text
+Document
+  Tag "li"
+    Class ".item"
+    HashAttributes "{class: [current && \"active\"]}"
+    Output "= label"
+```
+
+</details>
+
+HTML
+
+```html
+<li class="item active">Profile</li>
+```
+
+With the same template and a different state, only the permanent class remains.
+
+Haml
+
+```haml
+%li.item{class: [current && "active"]}= label
+```
+
+Local variables
+
+```json
+{"current":false,"label":"Profile"}
+```
+
+<details>
+<summary>Syntax tree</summary>
+
+```text
+Document
+  Tag "li"
+    Class ".item"
+    HashAttributes "{class: [current && \"active\"]}"
+    Output "= label"
+```
+
+</details>
+
+HTML
+
+```html
+<li class="item">Profile</li>
+```
 
 ### Combining shortcuts with attributes
 
@@ -1747,9 +1984,11 @@ HTML
 <div class="box large"></div>
 ```
 
+Class order in the HTML does not decide which CSS rule wins.
+
 ### Object references
 
-Place an object in brackets after a tag. Haml uses the object's `haml_object_ref` and `id` to build the class and ID. This small struct supplies both values.
+Write `%div[user]` to derive a class and ID from a record. By default, the class name is converted to snake case, so `BlogPost` becomes `blog_post`. An object can override the name with `haml_object_ref`. Hamli uses `to_key` when available and falls back to `id` when the method is absent. An unsaved record with a nil key gets the suffix `new`.
 
 Haml
 
@@ -1803,7 +2042,38 @@ HTML
 <div class="author_user" id="author_user_42"></div>
 ```
 
+### Record keys
+
+For a record with a composite key, Hamli joins the parts with underscores. This stand-in exposes both methods. Hamli follows the [Haml reference](https://haml.info/docs/yardoc/file.REFERENCE.html#object-reference-) here. Haml 7.5.2 uses `id` directly and renders `post_99` instead.
+
+Haml
+
+```haml
+- post = Struct.new(:haml_object_ref, :id, :to_key).new('post', 99, [3, 7])
+%article[post]
+```
+
+<details>
+<summary>Syntax tree</summary>
+
+```text
+Document
+  Control "- post = Struct.new(:haml_object_ref, :id, :to_key).new('post', 99, [3, 7])"
+  Tag "article"
+    ObjectReference "[post]"
+```
+
+</details>
+
+HTML
+
+```html
+<article class="post" id="post_3_7"></article>
+```
+
 ## Ruby output and interpolation
+
+Use `=` when the entire value comes from Ruby and `#{...}` when an expression sits inside text. These examples use ordinary strings. Rails helpers can return HTML-safe strings, which follow different escaping rules.
 
 ### Printing a Ruby expression
 
@@ -2070,6 +2340,37 @@ HTML
 
 ```html
 &#39;&gt;&quot;
+```
+
+In a view, render a visitor-supplied title with escaping enabled. The browser displays the angle brackets as text.
+
+Haml
+
+```haml
+%h1= title
+```
+
+Local variables
+
+```json
+{"title":"A <draft> & notes"}
+```
+
+<details>
+<summary>Syntax tree</summary>
+
+```text
+Document
+  Tag "h1"
+    Output "= title"
+```
+
+</details>
+
+HTML
+
+```html
+<h1>A &lt;draft&gt; &amp; notes</h1>
 ```
 
 ### Interpolating text
@@ -2390,6 +2691,8 @@ HTML
 
 ## Control flow
 
+Use `-` to run code silently and `=` to print the result. Indentation defines the body of a Ruby block. In a Rails view, keep the choice of what to display here and prepare the data in a controller or helper.
+
 ### Running Ruby without output
 
 Start a line with `-` to evaluate Ruby without inserting its return value into the HTML.
@@ -2620,6 +2923,48 @@ HTML
 </ul>
 ```
 
+A collection view can show an empty state instead of an empty list. Here the list branch never runs.
+
+Haml
+
+```haml
+- if posts.empty?
+  %p No posts yet.
+- else
+  %ul
+    - posts.each do |post|
+      %li= post
+```
+
+Local variables
+
+```json
+{"posts":[]}
+```
+
+<details>
+<summary>Syntax tree</summary>
+
+```text
+Document
+  Control "- if posts.empty?"
+    Tag "p"
+      Text "No posts yet."
+  Control "- else"
+    Tag "ul"
+      Control "- posts.each do |post|"
+        Tag "li"
+          Output "= post"
+```
+
+</details>
+
+HTML
+
+```html
+<p>No posts yet.</p>
+```
+
 ### Empty branches
 
 A line aligned with `else` is outside the branch. Here `b` follows the entire conditional.
@@ -2693,6 +3038,8 @@ HTML
 
 ## Whitespace
 
+Use `>` for whitespace outside a tag and `<` for whitespace inside it. Put the marker after the tag name, shortcuts and attributes, before the output operator. These markers affect the generated HTML, even when a browser would collapse the whitespace on screen.
+
 ### Whitespace around an element
 
 By default, these three sibling elements render on separate lines.
@@ -2757,6 +3104,38 @@ HTML
 
 ```html
 <span>Hello</span><strong>Ruby</strong><span>!</span>
+```
+
+To attach punctuation to a link, trim around it. This also removes the newline before the link, so the preceding text here ends with an opening parenthesis.
+
+Haml
+
+```haml
+Read (
+%a(href="/docs")> the guide
+).
+```
+
+<details>
+<summary>Syntax tree</summary>
+
+```text
+Document
+  Text "Read ("
+  Tag "a"
+    HtmlAttributes "(href=\"/docs\")"
+      HtmlAttribute "href"
+        String "\"/docs\""
+    Text "the guide"
+  Text ")."
+```
+
+</details>
+
+HTML
+
+```html
+Read (<a href="/docs">the guide</a>).
 ```
 
 ### Whitespace inside an element
@@ -2951,6 +3330,81 @@ HTML
 ```html
 <code>a
 b</code>
+```
+
+To see what `~` preserves, compare these two outputs with the same trusted HTML string. Escaping is off only to keep the `pre` element intact. Never use this setting for untrusted input.
+
+With `=` the newline inside the element remains a literal newline.
+
+Haml
+
+```haml
+= snippet
+```
+
+Local variables
+
+```json
+{"snippet":"<pre>first\nsecond</pre>"}
+```
+
+Options
+
+```json
+{"escape_html":false}
+```
+
+<details>
+<summary>Syntax tree</summary>
+
+```text
+Document
+  Output "= snippet"
+```
+
+</details>
+
+HTML
+
+```html
+<pre>first
+second</pre>
+```
+
+With `~` the newline inside `pre` becomes a character reference. The source now fits on one line.
+
+Haml
+
+```haml
+~ snippet
+```
+
+Local variables
+
+```json
+{"snippet":"<pre>first\nsecond</pre>"}
+```
+
+Options
+
+```json
+{"escape_html":false}
+```
+
+<details>
+<summary>Syntax tree</summary>
+
+```text
+Document
+  Output "~ snippet"
+```
+
+</details>
+
+HTML
+
+```html
+<pre>first&#x000A;second</pre>
 ```
 
 ### Whitespace at branch boundaries
@@ -3233,6 +3687,8 @@ C</pre>
 
 ## Multiline expressions
 
+A newline normally ends a Haml statement. Use a continuation marker to join lines of text or Ruby. Inside an attribute hash, a comma can already signal that another pair follows.
+
 ### Joining lines with a pipe
 
 End each line to be joined with a space and `|`, including the last one. Here the words form one paragraph.
@@ -3446,6 +3902,39 @@ HTML
 <p title="3"></p>
 ```
 
+For a long Rails link, split a hash after a comma. Keep the label after the closing brace.
+
+Haml
+
+```haml
+%a{href: path,
+   title: description} Account
+```
+
+Local variables
+
+```json
+{"path":"/account","description":"Manage your profile"}
+```
+
+<details>
+<summary>Syntax tree</summary>
+
+```text
+Document
+  Tag "a"
+    HashAttributes "{href: path,\n   title: description}"
+    Text "Account"
+```
+
+</details>
+
+HTML
+
+```html
+<a href="/account" title="Manage your profile">Account</a>
+```
+
 ### Line numbers after a continuation
 
 The next expression sees its original source line number, even when the attributes above it span multiple lines.
@@ -3480,6 +3969,8 @@ HTML
 ```
 
 ## Filters
+
+A filter takes the indented lines below its name as a single input. Return to the original indentation to resume Haml. Some filters delegate to another template engine and need the corresponding gem.
 
 ### Plain and escaped text
 
@@ -3531,6 +4022,32 @@ HTML
 
 ```html
 &lt;strong&gt;News &amp; events&lt;/strong&gt;
+```
+
+Use `:preserve` when a block of text needs to retain line breaks as character references.
+
+Haml
+
+```haml
+:preserve
+  First line
+  Second line
+```
+
+<details>
+<summary>Syntax tree</summary>
+
+```text
+Document
+  Filter "preserve"
+```
+
+</details>
+
+HTML
+
+```html
+First line&#x000A;Second line&#x000A;
 ```
 
 ### JavaScript, CSS and CDATA
@@ -4002,9 +4519,11 @@ HTML
 
 ## Syntax errors
 
+Check indentation first, then look for an opening delimiter on the preceding lines. The messages in this chapter come from Hamli. Other engines may report the same mistake at a different stage.
+
 ### Indentation
 
-Start the first line at the left margin. The errors below are the messages reported by Hamli.
+Start the first line at the left margin. Keep indentation consistent throughout a template.
 
 Haml
 
@@ -4018,7 +4537,7 @@ Parse errors
 unexpected indentation
 ```
 
-The first indentation establishes the size of a step. A child cannot skip a step.
+The first indented line establishes the size of a step. A child cannot skip a step.
 
 Haml
 
@@ -4052,7 +4571,7 @@ unexpected indentation
 
 ### Conflicting content
 
-Choose either inline content or indented children for a tag. This paragraph supplies both.
+Choose either inline content or indented children for a tag. The paragraph below supplies both.
 
 Haml
 
@@ -4065,6 +4584,38 @@ Parse errors
 
 ```text
 unexpected indentation
+```
+
+Move `Hello` onto its own line at the same indentation as `%strong` to keep both children.
+
+Haml
+
+```haml
+%p
+  Hello
+  %strong Ruby
+```
+
+<details>
+<summary>Syntax tree</summary>
+
+```text
+Document
+  Tag "p"
+    Text "Hello"
+    Tag "strong"
+      Text "Ruby"
+```
+
+</details>
+
+HTML
+
+```html
+<p>
+Hello
+<strong>Ruby</strong>
+</p>
 ```
 
 A tag explicitly closed with `/` cannot take inline content.
@@ -4223,7 +4774,7 @@ unclosed interpolation
 
 ### Unmatched control lines
 
-An `else` needs a preceding branch at the same indentation.
+Align `else` with its opening `if` or `unless`. Without an opening branch, Haml cannot attach the alternative.
 
 Haml
 
