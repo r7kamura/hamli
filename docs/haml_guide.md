@@ -14,6 +14,8 @@ Haml is a template language that turns indented text and Ruby expressions into H
 10. [Multiline expressions](#multiline-expressions)
 11. [Filters](#filters)
 
+For more detailed examples, see the [Haml specification](haml_specification.md).
+
 ## Elements
 
 Start the first line at the left margin. Use the same indentation step throughout a template. Lines at the same indentation are siblings. A deeper line belongs to the element above it. Moving back out ends that element without a closing tag.
@@ -2087,7 +2089,3 @@ HTML
 ```html
 <p>36</p>
 ```
-
----
-
-See the [Haml specification](haml_specification.md) for syntax trees, edge cases, and syntax errors.
