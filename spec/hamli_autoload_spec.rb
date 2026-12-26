@@ -20,6 +20,13 @@ RSpec.describe Hamli do
     RUBY
   end
 
+  it 'registers the .haml extension when loading the Tilt integration' do
+    expect_successful_run(<<~RUBY)
+      require 'hamli/tilt'
+      abort 'unexpected template handler' unless Tilt['haml'] == Hamli::Template
+    RUBY
+  end
+
   it 'supports concurrent first use from multiple threads' do
     expect_successful_run(<<~RUBY)
       require 'hamli'

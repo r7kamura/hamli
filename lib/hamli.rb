@@ -86,3 +86,5 @@ module Hamli
     Parser.new(text).parse
   end
 end
+
+require_relative 'hamli/railtie' if defined?(Rails::Railtie)

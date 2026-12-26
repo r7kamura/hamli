@@ -9,16 +9,16 @@ Hamli requires Ruby 3.3 or later.
 Add Hamli to your Rails application's Gemfile:
 
 ```ruby
-gem 'hamli', require: 'hamli/rails'
+gem 'hamli'
 ```
 
 Run `bundle install` and restart the Rails server.
 
 ## Usage
 
-Use the `.hamli` extension for Rails views. Existing `.haml` views keep their current template handler.
+Hamli renders `.haml` views.
 
-For example, in `app/views/posts/show.html.hamli`:
+For example, in `app/views/posts/show.html.haml`:
 
 ```haml
 %article

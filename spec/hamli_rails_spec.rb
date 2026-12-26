@@ -10,9 +10,11 @@ require 'tmpdir'
 require 'json'
 require 'open3'
 
+ActionView::Template.register_template_handler(:reference_haml, Haml::RailsTemplate.new)
+
 RSpec.describe Hamli do
   describe 'Action View' do
-    def render(source, type: :hamli)
+    def render(source, type: :haml)
       ActionView::Base.with_empty_template_cache.empty.render(inline: source, type:)
     end
 
@@ -38,11 +40,11 @@ RSpec.describe Hamli do
       end
 
       it 'keeps output, HTML safety and evaluation order like Haml' do
-        expect(render_values(:hamli)).to eq(render_values(:haml))
+        expect(render_values(:haml)).to eq(render_values(:reference_haml))
       end
 
       it 'evaluates each expression once' do
-        expect(render_values(:hamli).last.size).to eq(15)
+        expect(render_values(:haml).last.size).to eq(15)
       end
     end
 
@@ -74,14 +76,14 @@ RSpec.describe Hamli do
       end
 
       it 'keeps captured safe HTML in content_for' do
-        expect(view.render(inline: safe_source, type: :hamli)).to eq("<p>main</p>\n")
+        expect(view.render(inline: safe_source, type: :haml)).to eq("<p>main</p>\n")
         expect(view.content_for(:side)).to eq(%(<a href="/">A<b>&amp;\n</a>))
       end
 
       it 'returns to the parent buffer after a nested capture raises' do
         parent = view.output_buffer
 
-        expect(view.render(inline: raising_source, type: :hamli)).to eq("recovered\n<p>after</p>\n")
+        expect(view.render(inline: raising_source, type: :haml)).to eq("recovered\n<p>after</p>\n")
         expect(view.content_for(:side)).to be_nil
         expect(view.output_buffer).to equal(parent)
       end
@@ -91,7 +93,7 @@ RSpec.describe Hamli do
       it "renders #{operator} blocks with safe HTML like Haml" do
         source = "#{operator} content_tag :div do\n  %pre\n    A\n    B\n  %textarea\n    C\n    D\n  = '<&'"
 
-        expect(render(source)).to eq(render(source, type: :haml))
+        expect(render(source)).to eq(render(source, type: :reference_haml))
       end
     end
 
@@ -120,7 +122,7 @@ RSpec.describe Hamli do
         it "matches Haml when an attribute raises #{position} with #{ending}" do
           source = ['= content_tag :b do', prefix, '  %i{x: raise}', '- rescue', '  recovered'].compact.join(newline)
 
-          expect(render(source)).to eq(render(source, type: :haml))
+          expect(render(source)).to eq(render(source, type: :reference_haml))
         end
       end
     end
@@ -135,14 +137,14 @@ RSpec.describe Hamli do
       'nested blocks' => "%div\n  = content_tag :p do\n    = link_to '/x' do\n      %b hi\n  %i after"
     }.each do |description, source|
       it "renders #{description} like Haml" do
-        expect(render(source)).to eq(render(source, type: :haml))
+        expect(render(source)).to eq(render(source, type: :reference_haml))
       end
     end
 
     def bad_template_error
       Dir.mktmpdir do |directory|
         FileUtils.mkdir_p(File.join(directory, 'pages'))
-        path = File.join(directory, 'pages/bad.html.hamli')
+        path = File.join(directory, 'pages/bad.html.haml')
         File.write(path, "%div\n  %p\n %b")
         lookup_context = ActionView::LookupContext.new([directory])
         view = ActionView::Base.with_empty_template_cache.new(lookup_context, {}, nil)
@@ -173,7 +175,7 @@ RSpec.describe Hamli do
       tick = ->(value) { (calls << value).last }
       source = '%p{a: tick.call(1), b: tick.call(2)}= "#{tick.call(3)}<#{tick.call(4)}"'
 
-      expect(ActionView::Base.with_empty_template_cache.empty.render(inline: source, type: :hamli, locals: { tick: })).to eq(%(<p a="1" b="2">3&lt;4</p>\n))
+      expect(ActionView::Base.with_empty_template_cache.empty.render(inline: source, type: :haml, locals: { tick: })).to eq(%(<p a="1" b="2">3&lt;4</p>\n))
       expect(calls).to eq([1, 2, 3, 4])
     end
   end
@@ -264,12 +266,8 @@ RSpec.describe Hamli do
           'owners' => %i[capture_haml find_and_preserve precede preserve succeed surround].to_h do |name|
             [name.to_s, view.method(name).owner.to_s]
           end,
-          'handlers' => {
-            'haml' => ActionView::Template.handler_for_extension(:haml)&.class&.name,
-            'hamli' => ActionView::Template.handler_for_extension(:hamli)&.class&.name
-          },
-          'render_haml' => attempt { view.render(inline: source, type: :haml) },
-          'render_hamli' => attempt { view.render(inline: source, type: :hamli) },
+          'handler' => ActionView::Template.handler_for_extension(:haml).class.name,
+          'rendered' => attempt { view.render(inline: source, type: :haml) },
           'direct' => {
             'capture_haml_argument' => attempt { view.capture_haml('D') { |value| value } },
             'capture_keyword_argument' => attempt { view.capture(key: 'v') { |key:| key } },
@@ -286,27 +284,25 @@ RSpec.describe Hamli do
     end
 
     it 'renders like Haml without loading its helpers' do
-      expect(probe('hamli/rails')['render_hamli']).to eq(probe('haml/rails_template')['render_haml'])
+      expect(probe('hamli/rails')['rendered']).to eq(probe('haml/rails_template')['rendered'])
     end
 
     it 'provides its own helpers when Haml is not loaded' do
       result = probe('hamli/rails')
 
       expect(result['owners'].values.uniq).to eq(['Hamli::RailsHelpers'])
-      expect(result['handlers']['hamli']).to eq('Hamli::RailsTemplate')
-      expect(result['handlers']['haml']).not_to eq('Haml::RailsTemplate')
+      expect(result['handler']).to eq('Hamli::RailsTemplate')
       expect(result['direct']['capture_haml_keyword_argument']).to eq(result['direct']['capture_keyword_argument'])
     end
 
     def expect_haml_helpers_to_take_precedence(integrations)
       result = probe(*integrations)
       haml_result = probe('haml/rails_template')
-      hamli_result = probe('hamli/rails')
+      expected_handler = integrations.last == 'hamli/rails' ? 'Hamli::RailsTemplate' : 'Haml::RailsTemplate'
 
       expect(result['owners'].values.uniq).to eq(['Haml::RailsHelpers'])
-      expect(result['handlers']).to eq('haml' => 'Haml::RailsTemplate', 'hamli' => 'Hamli::RailsTemplate')
-      expect(result['render_haml']).to eq(haml_result['render_haml'])
-      expect(result['render_hamli']).to eq(hamli_result['render_hamli'])
+      expect(result['handler']).to eq(expected_handler)
+      expect(result['rendered']).to eq(haml_result['rendered'])
       expect(result['direct']).to eq(haml_result['direct'])
     end
 

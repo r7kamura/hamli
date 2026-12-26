@@ -17,4 +17,4 @@ module Hamli
   end
 end
 
-ActionView::Template.register_template_handler(:hamli, Hamli::RailsTemplate.new)
+ActionView::Template.register_template_handler(:haml, Hamli::RailsTemplate.new)

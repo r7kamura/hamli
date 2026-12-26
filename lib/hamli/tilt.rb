@@ -35,4 +35,4 @@ module Hamli
   end
 end
 
-Tilt.register(Hamli::Template, 'hamli')
+Tilt.register(Hamli::Template, 'haml')

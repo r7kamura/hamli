@@ -39,7 +39,7 @@ RSpec.describe Hamli, '.compile' do
       disable_capture: true,
       escape_attrs: false,
       escape_html: false,
-      filename: 'app/views/pages/show.html.hamli',
+      filename: 'app/views/pages/show.html.haml',
       format: :xhtml,
       rails: true,
       remove_whitespace: true,
@@ -2727,9 +2727,9 @@ RSpec.describe Hamli, '.compile' do
     end
 
     it 'includes the filename and line in a syntax error' do
-      expect { described_class.compile(haml, filename: 'app/views/pages/show.html.hamli') }
-        .to raise_error(Hamli::TemplateError, 'app/views/pages/show.html.hamli:3: unexpected indentation') do |error|
-          expect(error).to have_attributes(filename: 'app/views/pages/show.html.hamli', line: 3, location: have_attributes(start_line: 3))
+      expect { described_class.compile(haml, filename: 'app/views/pages/show.html.haml') }
+        .to raise_error(Hamli::TemplateError, 'app/views/pages/show.html.haml:3: unexpected indentation') do |error|
+          expect(error).to have_attributes(filename: 'app/views/pages/show.html.haml', line: 3, location: have_attributes(start_line: 3))
         end
     end
   end
@@ -2781,7 +2781,7 @@ RSpec.describe Hamli, '.compile' do
     it 'maps a syntax error in a declared Windows-31J template with CRLF back to the original bytes' do
       error = compilation_error(haml)
 
-      expect(error.message).to eq('app/views/pages/show.html.hamli:4: unexpected indentation')
+      expect(error.message).to eq('app/views/pages/show.html.haml:4: unexpected indentation')
       expect_original_location(error, haml, "%span \x94L\r\n".b, line: 4)
       expect(error.location.start_character_column).to eq(2)
     end
@@ -2795,7 +2795,7 @@ RSpec.describe Hamli, '.compile' do
     it 'maps a syntax error in a declared Windows-31J template tagged as UTF-8 back to the original bytes' do
       error = compilation_error(haml)
 
-      expect(error.message).to eq('app/views/pages/show.html.hamli:3: expected Ruby expression')
+      expect(error.message).to eq('app/views/pages/show.html.haml:3: expected Ruby expression')
       expect_original_location(error, haml, '='.b, line: 3)
     end
   end
@@ -2821,7 +2821,7 @@ RSpec.describe Hamli, '.compile' do
     it 'maps a syntax error in a declared ISO-2022-JP template back to the original bytes' do
       error = compilation_error(haml)
 
-      expect(error.message).to eq('app/views/pages/show.html.hamli:3: unexpected indentation')
+      expect(error.message).to eq('app/views/pages/show.html.haml:3: unexpected indentation')
       expect_original_location(error, haml, "\e$B8$\e(B\n".b, line: 3)
     end
   end
@@ -2931,8 +2931,8 @@ RSpec.describe Hamli, '.compile' do
     end
 
     it 'includes the filename and line in an encoding error' do
-      expect { described_class.compile(haml, filename: 'app/views/pages/show.html.hamli') }
-        .to raise_error(Hamli::TemplateError, 'app/views/pages/show.html.hamli:1: unknown encoding NoSuchEncoding')
+      expect { described_class.compile(haml, filename: 'app/views/pages/show.html.haml') }
+        .to raise_error(Hamli::TemplateError, 'app/views/pages/show.html.haml:1: unknown encoding NoSuchEncoding')
     end
   end
 
@@ -2944,7 +2944,7 @@ RSpec.describe Hamli, '.compile' do
     it 'reports an invalid byte in a declared Windows-31J template on the original input' do
       error = compilation_error(haml)
 
-      expect(error.message).to eq('app/views/pages/show.html.hamli:3: invalid Windows-31J character')
+      expect(error.message).to eq('app/views/pages/show.html.haml:3: invalid Windows-31J character')
       expect_original_location(error, haml, "\x82".b, line: 3)
       expect(error.location.start_byte_column).to eq(4)
     end
@@ -2958,7 +2958,7 @@ RSpec.describe Hamli, '.compile' do
     it 'reports an undefined Windows-31J conversion on the original input' do
       error = compilation_error(haml)
 
-      expect(error.message).to eq('app/views/pages/show.html.hamli:3: Windows-31J character cannot be converted to UTF-8')
+      expect(error.message).to eq('app/views/pages/show.html.haml:3: Windows-31J character cannot be converted to UTF-8')
       expect_original_location(error, haml, "\x82@".b, line: 3)
     end
   end
@@ -2984,7 +2984,7 @@ RSpec.describe Hamli, '.compile' do
     it 'keeps the UTF-8 BOM in the location of an unknown encoding declaration' do
       error = compilation_error(haml)
 
-      expect(error.message).to eq('app/views/pages/show.html.hamli:1: unknown encoding NoSuchEncoding')
+      expect(error.message).to eq('app/views/pages/show.html.haml:1: unknown encoding NoSuchEncoding')
       expect_original_location(error, haml, 'NoSuchEncoding', line: 1)
       expect(error.location.start_byte_offset).to eq(14)
     end
@@ -2998,7 +2998,7 @@ RSpec.describe Hamli, '.compile' do
     it 'keeps the UTF-8 BOM in the location of an unsupported Emacs-style encoding declaration' do
       error = compilation_error(haml)
 
-      expect(error.message).to eq('app/views/pages/show.html.hamli:1: unsupported encoding UTF-7')
+      expect(error.message).to eq('app/views/pages/show.html.haml:1: unsupported encoding UTF-7')
       expect_original_location(error, haml, 'UTF-7', line: 1)
     end
   end
@@ -3023,7 +3023,7 @@ RSpec.describe Hamli, '.compile' do
     it 'reports an invalid ISO-2022-JP sequence on the original input' do
       error = compilation_error(haml)
 
-      expect(error.message).to eq('app/views/pages/show.html.hamli:3: invalid ISO-2022-JP character')
+      expect(error.message).to eq('app/views/pages/show.html.haml:3: invalid ISO-2022-JP character')
       expect_original_location(error, haml, "\e".b, line: 3)
     end
   end
@@ -3036,7 +3036,7 @@ RSpec.describe Hamli, '.compile' do
     it 'reports an invalid UTF-16LE surrogate on the original input' do
       error = compilation_error(haml)
 
-      expect(error.message).to eq('app/views/pages/show.html.hamli:2: invalid UTF-16LE character')
+      expect(error.message).to eq('app/views/pages/show.html.haml:2: invalid UTF-16LE character')
       expect_original_location(error, haml, "\x00\xD8".b, line: 2)
     end
   end
@@ -3086,7 +3086,7 @@ RSpec.describe Hamli, '.compile' do
     it 'reports an invalid surrogate in a UTF-16 template with a little endian BOM on the original input' do
       error = compilation_error(haml)
 
-      expect(error.message).to eq('app/views/pages/show.html.hamli:3: invalid UTF-16 character')
+      expect(error.message).to eq('app/views/pages/show.html.haml:3: invalid UTF-16 character')
       expect_original_location(error, haml, "\x00\xD8".b, line: 3)
     end
   end
@@ -3111,7 +3111,7 @@ RSpec.describe Hamli, '.compile' do
     it 'reports a UTF-16 template without a BOM at the start of the original input' do
       error = compilation_error(haml)
 
-      expect(error.message).to eq('app/views/pages/show.html.hamli:1: invalid UTF-16 character')
+      expect(error.message).to eq('app/views/pages/show.html.haml:1: invalid UTF-16 character')
       expect_original_location(error, haml, "\x00%".b, line: 1)
     end
   end
@@ -3193,9 +3193,9 @@ RSpec.describe Hamli, '.compile' do
     end
 
     it 'includes the filename in an unsupported filter error' do
-      expect { described_class.compile(haml, filename: 'app/views/pages/show.html.hamli') }
-        .to raise_error(Hamli::UnsupportedFeatureError, 'app/views/pages/show.html.hamli:2: unsupported filter custom') do |error|
-          expect(error).to have_attributes(filename: 'app/views/pages/show.html.hamli', line: 2, location: have_attributes(start_character_column: 2))
+      expect { described_class.compile(haml, filename: 'app/views/pages/show.html.haml') }
+        .to raise_error(Hamli::UnsupportedFeatureError, 'app/views/pages/show.html.haml:2: unsupported filter custom') do |error|
+          expect(error).to have_attributes(filename: 'app/views/pages/show.html.haml', line: 2, location: have_attributes(start_character_column: 2))
         end
     end
   end
@@ -3264,7 +3264,7 @@ RSpec.describe Hamli, '.compile' do
     end
   end
 
-  def compilation_error(source, filename: 'app/views/pages/show.html.hamli')
+  def compilation_error(source, filename: 'app/views/pages/show.html.haml')
     described_class.compile(source, filename: filename)
     raise 'expected Hamli::TemplateError'
   rescue Hamli::TemplateError => e
@@ -3287,6 +3287,6 @@ RSpec.describe Hamli, '.compile' do
     end
     expect(location.start_line).to eq(line)
     expect(error.line).to eq(line)
-    expect(error.filename).to eq('app/views/pages/show.html.hamli')
+    expect(error.filename).to eq('app/views/pages/show.html.haml')
   end
 end
