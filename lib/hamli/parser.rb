@@ -28,16 +28,19 @@ module Hamli
     private
 
     def parse_document
-      @scanner.seek_nonblank_line
-      body = parse_body(expected_indentation_level: 0)
-      Document.new(@source.location, body)
+      @indentation.seek_nonblank_line
+      Document.new(@source.location, parse_body)
     end
 
-    def parse_body(expected_indentation_level:)
+    def parse_body
       nodes = []
-      @indentation.each_line(expected_indentation_level:) do
-        node = parse_line(nodes)
-        nodes << node if node
+      until @indentation.body_finished?
+        if @indentation.same_level?
+          node = parse_line(nodes)
+          nodes << node if node
+        else
+          @indentation.reject_line
+        end
       end
       nodes.freeze
     end
@@ -62,15 +65,15 @@ module Hamli
 
     # Only a header that accepts children can open a body one level deeper.
     def parse_nested_body
-      child_indentation_level = @indentation.seek_child_level
-      return [].freeze unless child_indentation_level
+      @indentation.seek_nonblank_line
+      return [].freeze unless @indentation.child_level?
 
       yield if block_given?
-      parse_body(expected_indentation_level: child_indentation_level)
+      @indentation.within_child_body { parse_body }
     end
 
     def finish_line(value)
-      @scanner.seek_nonblank_line
+      @indentation.seek_nonblank_line
       value
     end
 
@@ -292,15 +295,13 @@ module Hamli
       expressions = FilterNode.supports_interpolation?(name) ? interpolations(span.slice, span.start_byte_offset) : []
       FilterNode.new(
         span, name, expressions,
-        indentation: @scanner.indentation_width,
-        body_indentation: @scanner.child_indentation_width
+        indentation: @indentation.current_width,
+        body_indentation: @indentation.child_width
       )
     end
 
     def flat_block_location(start)
-      @scanner.skip_flat_body do |first, last|
-        @errors << Diagnostic.new(location(first, last), 'unexpected indentation')
-      end
+      @indentation.skip_flat_body
       location(start, @scanner.pos)
     end
 
