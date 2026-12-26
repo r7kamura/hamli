@@ -3,6 +3,8 @@
 module Hamli
   class Generator
     def initialize(options = {})
+      @output = options[:rails] ? RailsOutput : StringOutput
+      @capture = @output.capture?(options)
       @escape_all = options[:use_html_safe] == false
       @save_buffer = options[:save_buffer]
       @source = +''
@@ -32,13 +34,13 @@ module Hamli
     end
 
     def escape_interpolation_parts?
-      @output_mode == :rails
+      @output.escape_interpolation_parts?
     end
 
     def escape_expression(code)
       return "::ERB::Escape.html_escape(#{code}.to_s)" if @escape_all
 
-      @output_mode == :rails ? "::Hamli::SafeHtmlEscaper.call(#{code})" : "::ERB::Util.html_escape(#{code})"
+      @output.escape_expression(code)
     end
 
     def append_attributes(expression, node)
@@ -73,12 +75,12 @@ module Hamli
     end
 
     def capture(variable)
-      return yield unless @output_mode == :capture
+      return yield unless @capture
 
       buffer = "#{variable}_buffer"
       flush
       @source << buffer << " = ''.dup; "
-      @prefixes << "#{buffer} << ("
+      @prefixes << @output.append_prefix(buffer)
       begin
         yield
         flush
@@ -104,24 +106,12 @@ module Hamli
     private
 
     def initialize_buffer(options)
-      if options[:rails]
-        @output_mode = :rails
-        @buffer = options[:buffer] || '@output_buffer'
-        @prefixes = ["#{@buffer}.safe_concat("]
-      else
-        @output_mode = options[:disable_capture] ? :direct : :capture
-        @buffer = options[:buffer] || '_buf'
-        @prefixes = ["#{@buffer} << ("]
-      end
-      start_buffer_assignment
-    end
-
-    def start_buffer_assignment
+      @buffer = options[:buffer] || @output::DEFAULT_BUFFER
+      @prefixes = [@output.append_prefix(@buffer)]
       @source << "begin; _hamli_saved_buffer = #{@buffer} if defined?(#{@buffer}); " if @save_buffer
       @source << @buffer << ' = '
-      if @output_mode == :rails
-        @source << 'output_buffer || ' if @buffer == '@output_buffer'
-        @source << 'ActionView::OutputBuffer.new; '
+      if (value = @output.initial_value(@buffer))
+        @source << value << '; '
         @state = :output
       else
         @state = :assignment
@@ -129,7 +119,7 @@ module Hamli
     end
 
     def interpolate_attributes?
-      @state == :after_code || @state == :interpolation || @output_mode == :rails || @prefixes.size > 1
+      @state == :after_code || @state == :interpolation || @output.interpolate_attributes? || @prefixes.size > 1
     end
 
     def interpolate_attribute(expression, line:)
