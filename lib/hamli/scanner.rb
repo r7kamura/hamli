@@ -6,30 +6,58 @@ module Hamli
   class Scanner < ::StringScanner
     def initialize(text)
       super
+      @indentation = Indentation.new
+      @scope_level = 0
       skip_byte_order_mark
     end
 
-    def read_indentation_width
-      until eos?
-        width = skip(/\t+| */)
-        return width unless match?(/[ \t\r\n]|\z/)
-        return :mixed unless skip(/[ \t]*(?:\r?\n|\r|\z)/)
-      end
-      nil
+    def seek_nonblank_line
+      skip_line_break
+      @line_level = read_indentation_level
     end
 
-    def tab_at?(byte_offset)
-      string.getbyte(byte_offset) == "\t".ord
+    def end_of_scope?
+      @line_level.nil? || (@line_level != :invalid && @line_level < @scope_level)
     end
 
-    # Flat blocks may contain significant whitespace after the required prefix.
-    def scan_flat_line_indentation
-      while skip_line_break
-        whitespace = scan(/[ \t]*/)
-        return nil if eos?
-        return whitespace unless end_of_line?
+    def at_scope_level?
+      @line_level == @scope_level
+    end
+
+    def child_indentation?
+      @line_level == @scope_level + 1
+    end
+
+    def within_child_scope
+      @scope_level += 1
+      yield
+    ensure
+      @scope_level -= 1
+    end
+
+    def indentation_width
+      @indentation.width(@line_level)
+    end
+
+    def child_indentation_width
+      @indentation.width(@line_level + 1)
+    end
+
+    def skip_flat_lines
+      parent_width = indentation_width
+      finish = pos
+      while (whitespace = scan_flat_line_indentation)
+        break if whitespace.bytesize <= parent_width
+
+        prefix = @indentation.flat_prefix(whitespace, parent_width)
+        break if whitespace.bytesize < prefix.bytesize
+
+        first = pos - whitespace.bytesize
+        yield first, first + prefix.bytesize unless whitespace.start_with?(prefix)
+        skip_line_content
+        finish = pos
       end
-      nil
+      self.pos = finish
     end
 
     def skip_line_break
@@ -77,6 +105,37 @@ module Hamli
     end
 
     private
+
+    def read_indentation_level
+      width = read_indentation_width
+      return :invalid if width == :mixed
+      return width if width.nil? || width.zero?
+
+      @indentation.level(width, tabs: tab_at?(pos - width))
+    end
+
+    def read_indentation_width
+      until eos?
+        width = skip(/\t+| */)
+        return width unless match?(/[ \t\r\n]|\z/)
+        return :mixed unless skip(/[ \t]*(?:\r?\n|\r|\z)/)
+      end
+      nil
+    end
+
+    def tab_at?(byte_offset)
+      string.getbyte(byte_offset) == "\t".ord
+    end
+
+    # Flat blocks may contain significant whitespace after the required prefix.
+    def scan_flat_line_indentation
+      while skip_line_break
+        whitespace = scan(/[ \t]*/)
+        return nil if eos?
+        return whitespace unless end_of_line?
+      end
+      nil
+    end
 
     def skip_byte_order_mark
       byte_order_mark = "\xEF\xBB\xBF".b

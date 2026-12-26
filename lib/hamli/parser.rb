@@ -24,7 +24,6 @@ module Hamli
       @source = Source.new(text)
       @scanner = Scanner.new(@source.text)
       @errors = []
-      @indentation_cursor = IndentationCursor.new(@source, @scanner, @errors)
       @attribute_parser = AttributeParser.new(@source, @scanner)
     end
 
@@ -39,18 +38,18 @@ module Hamli
     private
 
     def parse_document
-      @indentation_cursor.seek_nonblank_line
+      @scanner.seek_nonblank_line
       Document.new(@source.location, parse_lines)
     end
 
     def parse_lines
       nodes = []
-      until @indentation_cursor.lines_finished?
-        if @indentation_cursor.same_level?
+      until @scanner.end_of_scope?
+        if @scanner.at_scope_level?
           node = parse_line(nodes)
           nodes << node if node
         else
-          @indentation_cursor.reject_line
+          reject_indentation
         end
       end
       nodes.freeze
@@ -75,15 +74,15 @@ module Hamli
     end
 
     def parse_nested_lines
-      @indentation_cursor.seek_nonblank_line
-      return [].freeze unless @indentation_cursor.child_level?
+      @scanner.seek_nonblank_line
+      return [].freeze unless @scanner.child_indentation?
 
       yield if block_given?
-      @indentation_cursor.within_child_level { parse_lines }
+      @scanner.within_child_scope { parse_lines }
     end
 
     def finish_line(value)
-      @indentation_cursor.seek_nonblank_line
+      @scanner.seek_nonblank_line
       value
     end
 
@@ -305,13 +304,15 @@ module Hamli
       expressions = FilterNode.supports_interpolation?(name) ? interpolations(span.slice, span.start_byte_offset) : []
       FilterNode.new(
         span, name, expressions,
-        indentation: @indentation_cursor.current_width,
-        body_indentation: @indentation_cursor.child_width
+        indentation: @scanner.indentation_width,
+        body_indentation: @scanner.child_indentation_width
       )
     end
 
     def flat_block_location(start)
-      @indentation_cursor.skip_flat_lines
+      @scanner.skip_flat_lines do |first, last|
+        @errors << Diagnostic.new(location(first, last), 'unexpected indentation')
+      end
       location(start, @scanner.pos)
     end
 
@@ -340,6 +341,13 @@ module Hamli
       backslashes = 0
       backslashes += 1 while opening > backslashes && text.getbyte(opening - backslashes - 1) == '\\'.ord
       backslashes.odd?
+    end
+
+    def reject_indentation
+      start = @scanner.pos
+      @scanner.skip_line_content
+      @scanner.skip_line_break
+      reject_line(location(start, @scanner.pos), 'unexpected indentation')
     end
 
     def reject_line(span, message)
