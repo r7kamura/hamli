@@ -8,7 +8,6 @@ gemspec
 gem 'actionview'
 gem 'activesupport'
 gem 'coffee-script', require: false
-gem 'erb', '>= 4.0'
 gem 'haml', '~> 7.5'
 gem 'rake', '~> 13.0'
 gem 'redcarpet'

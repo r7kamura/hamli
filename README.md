@@ -4,12 +4,11 @@ Hamli parses and renders [Haml](https://haml.info/) templates in Ruby.
 
 ## Installation
 
-Hamli requires Ruby 3.3 or later. Rendering templates also requires `erb` 4.0 or later.
+Hamli requires Ruby 3.3 or later.
 
-Add these gems to your Rails application's Gemfile:
+Add Hamli to your Rails application's Gemfile:
 
 ```ruby
-gem 'erb', '>= 4.0'
 gem 'hamli', require: 'hamli/rails'
 ```
 

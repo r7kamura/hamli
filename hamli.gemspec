@@ -23,5 +23,6 @@ Gem::Specification.new do |spec|
   spec.require_paths = ['lib']
   spec.metadata['rubygems_mfa_required'] = 'true'
 
+  spec.add_dependency 'erb', '>= 4.0'
   spec.add_dependency 'prism', '>= 1.1.0'
 end

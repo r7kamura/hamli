@@ -2,6 +2,7 @@ PATH
   remote: ..
   specs:
     hamli (0.8.0)
+      erb (>= 4.0)
       prism (>= 1.1.0)
 
 GEM
@@ -138,7 +139,6 @@ DEPENDENCIES
   actionview (< 8.1)
   activesupport (< 8.1)
   coffee-script
-  erb (>= 4.0)
   haml (~> 7.5)
   hamli!
   rake (~> 13.0)
