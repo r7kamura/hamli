@@ -43,6 +43,7 @@ module Hamli
   autoload :Parser, 'hamli/parser'
   autoload :PipeContinuations, 'hamli/pipe_continuations'
   autoload :Preserver, 'hamli/preserver'
+  autoload :RailsGenerator, 'hamli/rails_generator'
   autoload :RailsHelpers, 'hamli/rails_helpers'
   autoload :RubyExpressionNode, 'hamli/ruby_expression_node'
   autoload :RubyScanner, 'hamli/ruby_scanner'
