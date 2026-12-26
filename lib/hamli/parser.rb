@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
 module Hamli
-  # document = body
-  # body     = { line }
-  # line     = header [ indented body ] | leaf
+  # document = lines
+  # lines    = { line }
+  # line     = header [ indented lines ] | leaf
   #
-  # A body is an array of siblings at the same indentation level.
-  # A logical line can span physical lines. Filters and Haml comments
-  # consume their indented text directly, without parsing it as a body.
+  # parse_lines collects sibling nodes at one indentation level.
+  # A logical line can span several physical lines. Filters and Haml
+  # comments consume their indented text without parsing nested lines.
   class Parser
     def initialize(text)
       @source = Source.new(text)
@@ -29,12 +29,12 @@ module Hamli
 
     def parse_document
       @indentation_cursor.seek_nonblank_line
-      Document.new(@source.location, parse_body)
+      Document.new(@source.location, parse_lines)
     end
 
-    def parse_body
+    def parse_lines
       nodes = []
-      until @indentation_cursor.body_finished?
+      until @indentation_cursor.lines_finished?
         if @indentation_cursor.same_level?
           node = parse_line(nodes)
           nodes << node if node
@@ -63,13 +63,13 @@ module Hamli
       end
     end
 
-    # Only a header that accepts children can open a body one level deeper.
-    def parse_nested_body
+    # Only a header that accepts children can introduce nested lines.
+    def parse_nested_lines
       @indentation_cursor.seek_nonblank_line
       return [].freeze unless @indentation_cursor.child_level?
 
       yield if block_given?
-      @indentation_cursor.within_child_body { parse_body }
+      @indentation_cursor.within_child_level { parse_lines }
     end
 
     def finish_line(value)
@@ -98,11 +98,11 @@ module Hamli
         return finish_line([].freeze)
       end
       return finish_self_closing_tag if self_closing
-      return parse_nested_body if @scanner.end_of_line?
+      return parse_nested_lines if @scanner.end_of_line?
 
       if @scanner.skip(/[ \t]+/)
         @scanner.skip_closing_pipe
-        return parse_nested_body if @scanner.end_of_line?
+        return parse_nested_lines if @scanner.end_of_line?
 
         content = parse_explicit_text
       else
@@ -142,7 +142,7 @@ module Hamli
       body.rstrip!
       joined = join_script(body, spaced: first > start + operator_bytesize)
       span = location(first, @scanner.pos)
-      children = parse_nested_body do
+      children = parse_nested_lines do
         next unless RubyScanner.valid?(joined || body)
 
         @errors << Diagnostic.new(span, 'cannot nest content under an output expression')
@@ -162,7 +162,7 @@ module Hamli
       joined = join_script(body, spaced: first > start + 1)
       span = location(first, @scanner.pos)
       diagnose_else(siblings, span, joined || body) if body.match?(/\Aelse\b/)
-      ControlNode.new(span, parse_nested_body, start, 1, joined)
+      ControlNode.new(span, parse_nested_lines, start, 1, joined)
     end
 
     def diagnose_else(siblings, span, ruby_source)
@@ -286,7 +286,7 @@ module Hamli
       text = @source.text.byteslice(first...last)
       content = InterpolatedTextNode.new(location(first, last), interpolations(text, first).freeze, multiline:) if text.match?(Interpolations::OPENING)
       empty = HtmlCommentNode.normalize_text(text, multiline).empty?
-      body = empty ? parse_nested_body : finish_line([].freeze)
+      body = empty ? parse_nested_lines : finish_line([].freeze)
       HtmlCommentNode.new(span, body, content, condition:, text:, multiline:)
     end
 
@@ -301,7 +301,7 @@ module Hamli
     end
 
     def flat_block_location(start)
-      @indentation_cursor.skip_flat_body
+      @indentation_cursor.skip_flat_lines
       location(start, @scanner.pos)
     end
 
