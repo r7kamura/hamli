@@ -3424,6 +3424,58 @@ Haml
 
 ```haml
 %pre
+  first line
+  second line
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "pre"
+    Text "first line"
+    Text "second line"
+```
+
+HTML
+
+```html
+<pre>first line
+second line</pre>
+```
+
+---
+
+Haml
+
+```haml
+%textarea
+  first line
+  second line
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "textarea"
+    Text "first line"
+    Text "second line"
+```
+
+HTML
+
+```html
+<textarea>first line
+second line</textarea>
+```
+
+---
+
+Haml
+
+```haml
+%pre
   A
   - if true
     B
@@ -4236,6 +4288,33 @@ HTML
 First line&#x000A;Second line&#x000A;
 ```
 
+---
+
+Haml
+
+```haml
+:preserve
+  first
+
+%p next
+```
+
+Syntax tree
+
+```text
+Document
+  Filter "preserve"
+  Tag "p"
+    Text "next"
+```
+
+HTML
+
+```html
+first&#x000A;
+<p>next</p>
+```
+
 ### JavaScript, CSS and CDATA
 
 Haml
@@ -4306,6 +4385,127 @@ HTML
 <![CDATA[
     score < 10
 ]]>
+```
+
+### Markdown
+
+Haml
+
+```haml
+:markdown
+  # Notes
+  Plain paragraph text.
+```
+
+Syntax tree
+
+```text
+Document
+  Filter "markdown"
+```
+
+HTML
+
+```html
+<h1>Notes</h1>
+
+<p>Plain paragraph text.</p>
+
+```
+
+---
+
+Haml
+
+```haml
+:markdown
+  # #{title}
+  #{symbols}
+  Next line.
+```
+
+Local variables
+
+```json
+{"title":"<Guide>","symbols":"<&>"}
+```
+
+Syntax tree
+
+```text
+Document
+  Filter "markdown"
+    Interpolation "\#{title}"
+    Interpolation "\#{symbols}"
+```
+
+HTML
+
+```html
+<h1><Guide></h1>
+
+<p>&lt;&amp;&gt;
+Next line.</p>
+
+```
+
+### CoffeeScript
+
+Haml
+
+```haml
+:coffee
+  greet = ->
+    console.log('ready')
+```
+
+Syntax tree
+
+```text
+Document
+  Filter "coffee"
+```
+
+HTML
+
+```html
+<script>
+  (function() {
+    var greet;
+  
+    greet = function() {
+      return console.log('ready');
+    };
+  
+  }).call(this);
+</script>
+```
+
+---
+
+Haml
+
+```haml
+:coffeescript
+  console.log('ready')
+```
+
+Syntax tree
+
+```text
+Document
+  Filter "coffeescript"
+```
+
+HTML
+
+```html
+<script>
+  (function() {
+    console.log('ready');
+  
+  }).call(this);
+</script>
 ```
 
 ### ERB and Ruby

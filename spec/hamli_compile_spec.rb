@@ -3307,6 +3307,66 @@ RSpec.describe Hamli, '.compile' do
     end
   end
 
+  context 'with :javascript and :css formats' do
+    let(:js_haml) do
+      ":javascript\n  showMenu();\n"
+    end
+
+    let(:css_haml) do
+      ":css\n  .notice { color: green; }\n"
+    end
+
+    it 'wraps :javascript with type and CDATA in xhtml format' do
+      expect(Hamli::Template.new(format: :xhtml) { js_haml }.render)
+        .to eq("<script type='text/javascript'>\n  //<![CDATA[\n    showMenu();\n  //]]>\n</script>\n")
+    end
+
+    it 'omits type and CDATA for :javascript in html4 and html5 formats' do
+      expect(Hamli::Template.new(format: :html4) { js_haml }.render).to eq("<script>\n  showMenu();\n</script>\n")
+      expect(Hamli::Template.new(format: :html5) { js_haml }.render).to eq("<script>\n  showMenu();\n</script>\n")
+    end
+
+    it 'wraps :css with type and CDATA in xhtml format' do
+      expect(Hamli::Template.new(format: :xhtml) { css_haml }.render)
+        .to eq("<style type='text/css'>\n  /*<![CDATA[*/\n    .notice { color: green; }\n  /*]]>*/\n</style>\n")
+    end
+
+    it 'omits type and CDATA for :css in html4 and html5 formats' do
+      expect(Hamli::Template.new(format: :html4) { css_haml }.render).to eq("<style>\n  .notice { color: green; }\n</style>\n")
+      expect(Hamli::Template.new(format: :html5) { css_haml }.render).to eq("<style>\n  .notice { color: green; }\n</style>\n")
+    end
+  end
+
+  context 'with deprecated cdata and ugly options' do
+    let(:js_haml) do
+      ":javascript\n  foo()\n"
+    end
+
+    let(:css_haml) do
+      ":css\n  a { color: red; }\n"
+    end
+
+    it 'warns and keeps XHTML CDATA output when cdata: false is given' do
+      expect do
+        expect(Hamli::Template.new(format: :xhtml, cdata: false) { js_haml }.render).to include("//<![CDATA[\n")
+        expect(Hamli::Template.new(format: :xhtml, cdata: false) { css_haml }.render).to include("/*<![CDATA[*/\n")
+      end.to output(/Hamli: ignoring unknown or unsupported options: :cdata/).to_stderr
+    end
+
+    it 'warns and keeps HTML5 plain output when cdata: false is given' do
+      expect do
+        expect(Hamli::Template.new(format: :html5, cdata: false) { js_haml }.render).to eq("<script>\n  foo()\n</script>\n")
+        expect(Hamli::Template.new(format: :html5, cdata: false) { css_haml }.render).to eq("<style>\n  a { color: red; }\n</style>\n")
+      end.to output(/Hamli: ignoring unknown or unsupported options: :cdata/).to_stderr
+    end
+
+    it 'warns about the deprecated ugly option without changing output' do
+      expect do
+        expect(Hamli::Template.new(ugly: true) { "%p hi\n" }.render).to eq("<p>hi</p>\n")
+      end.to output("Hamli: ignoring unknown or unsupported options: :ugly\n").to_stderr
+    end
+  end
+
   def compilation_error(source, filename: 'app/views/pages/show.html.haml')
     described_class.compile(source, filename: filename)
     raise 'expected Hamli::TemplateError'
