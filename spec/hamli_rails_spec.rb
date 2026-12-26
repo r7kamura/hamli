@@ -467,4 +467,49 @@ RSpec.describe Hamli do
       end
     end
   end
+
+  describe 'Rails preserve' do
+    let(:view) do
+      ActionView::Base.with_empty_template_cache.empty.extend(Hamli::RailsHelpers)
+    end
+
+    def render_preserve(value)
+      view.render(inline: '= preserve(value)', type: :haml, locals: { value: })
+    end
+
+    it 'escapes plain text before replacing newlines' do
+      value = "<b>A&B</b>\nnext"
+      expected = '&lt;b&gt;A&amp;B&lt;/b&gt;&#x000A;next'
+      expect(view.preserve(value)).to eq(expected).and be_html_safe
+      expect(render_preserve(value)).to eq("#{expected}\n").and be_html_safe
+    end
+
+    it 'preserves safe markup without escaping it twice' do
+      value = "<b>A&amp;B</b>\nnext".html_safe
+      expected = '<b>A&amp;B</b>&#x000A;next'
+      expect(view.preserve(value)).to eq(expected).and be_html_safe
+      expect(render_preserve(value)).to eq("#{expected}\n").and be_html_safe
+    end
+
+    it 'keeps escaped content inside captured markup' do
+      value = "<b>A&B</b>\nnext"
+      output = view.render(inline: "= preserve do\n  %b= value", type: :haml, locals: { value: })
+      expect(output).to eq('<b>&lt;b&gt;A&amp;B&lt;/b&gt;&#x000A;next</b>').and be_html_safe
+    end
+
+    it 'keeps literal markup captured from a block' do
+      output = view.render(inline: "= preserve do\n  <b>A&amp;B</b>\n  next", type: :haml)
+      expect(output).to eq('<b>A&amp;B</b>&#x000A;next').and be_html_safe
+    end
+
+    it 'returns empty safe HTML for nil' do
+      expect(view.preserve(nil)).to eq('').and be_html_safe
+      expect(render_preserve(nil)).to eq("\n").and be_html_safe
+    end
+
+    it 'returns empty safe HTML for an empty string' do
+      expect(view.preserve('')).to eq('').and be_html_safe
+      expect(render_preserve('')).to eq("\n").and be_html_safe
+    end
+  end
 end

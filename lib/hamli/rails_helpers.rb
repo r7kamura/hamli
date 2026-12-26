@@ -19,7 +19,7 @@ module Hamli
     end
 
     def preserve(input = nil, &block)
-      Helpers.preserve(block ? capture_haml(&block) : input).html_safe
+      Helpers.preserve(RailsSafeHtmlEscaper.call(block ? capture_haml(&block) : input)).html_safe
     end
 
     def succeed(suffix, &)
