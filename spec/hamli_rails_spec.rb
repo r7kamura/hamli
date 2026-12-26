@@ -238,6 +238,90 @@ RSpec.describe Hamli do
       expect(ActionView::Base.with_empty_template_cache.empty.render(inline: source, type: :haml, locals: { tick: })).to eq(%(<p a="1" b="2">3&lt;4</p>\n))
       expect(calls).to eq([1, 2, 3, 4])
     end
+
+    def xml_feed_source
+      <<~HAML
+        !!! XML
+        %feed
+          %link{href: 'https://example.test/', rel: 'alternate'}/
+          %input{disabled: true}
+      HAML
+    end
+
+    def html_sample_source
+      <<~HAML
+        %p hi
+        %br
+        %input{disabled: true}
+      HAML
+    end
+
+    def render_template_file(filename, source, formats:, handler:)
+      previous_handler = ActionView::Template.handler_for_extension(:haml)
+      ActionView::Template.register_template_handler(:haml, handler)
+      Dir.mktmpdir do |directory|
+        path = File.join(directory, filename)
+        FileUtils.mkdir_p(File.dirname(path))
+        File.write(path, source)
+        lookup_context = ActionView::LookupContext.new([directory])
+        view = ActionView::Base.with_empty_template_cache.new(lookup_context, {}, nil)
+        view.render(template: filename.sub(/\.haml\z/, '').sub(/\.[^.]+\z/, ''), formats:)
+      end
+    ensure
+      ActionView::Template.register_template_handler(:haml, previous_handler)
+    end
+
+    def rendered_xml_feed(handler)
+      render_template_file('feeds/show.xml.haml', xml_feed_source, formats: [:xml], handler:)
+    end
+
+    def rendered_html_page(handler)
+      render_template_file('pages/show.html.haml', html_sample_source, formats: [:html], handler:)
+    end
+
+    context 'when the template type is text/xml' do
+      before do
+        allow_any_instance_of(ActionView::Template).to receive(:type) do |template|
+          'text/xml' if template.format == :xml
+        end
+      end
+
+      it 'renders XML templates like Haml' do
+        expect(rendered_xml_feed(Hamli::RailsTemplateHandler.new)).to eq(rendered_xml_feed(Haml::RailsTemplate.new))
+      end
+
+      it 'renders XML declarations, self-closing tags and boolean attributes' do
+        expect(rendered_xml_feed(Hamli::RailsTemplateHandler.new)).to include(
+          "<?xml version='1.0' encoding='utf-8' ?>",
+          '<link href="https://example.test/" rel="alternate" />',
+          '<input disabled="disabled" />'
+        )
+      end
+
+      it 'keeps HTML format for HTML templates' do
+        expect(rendered_html_page(Hamli::RailsTemplateHandler.new)).to eq(rendered_html_page(Haml::RailsTemplate.new))
+        expect(rendered_html_page(Hamli::RailsTemplateHandler.new)).to eq("<p>hi</p>\n<br>\n<input disabled>\n")
+      end
+
+      it 'renders templates without a type' do
+        body = render_template_file('pages/show.haml', html_sample_source, formats: [], handler: Hamli::RailsTemplateHandler.new)
+
+        expect(body).to eq("<p>hi</p>\n<br>\n<input disabled>\n")
+      end
+    end
+
+    it 'renders HTML templates without changing the default format' do
+      expect(render(html_sample_source)).to eq(render(html_sample_source, type: :reference_haml))
+      expect(render(html_sample_source)).to eq("<p>hi</p>\n<br>\n<input disabled>\n")
+    end
+
+    it 'renders templates that do not expose a type' do
+      template = Struct.new(:identifier, :source).new('pages/show.haml', html_sample_source)
+      compiled = Hamli::RailsTemplateHandler.new.call(template)
+
+      expect(compiled).to include('<input disabled>')
+      expect(compiled).not_to include('disabled="disabled"')
+    end
   end
 
   describe 'output buffer' do
