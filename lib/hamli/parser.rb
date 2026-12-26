@@ -45,12 +45,13 @@ module Hamli
     def parse_lines
       nodes = []
       until @scanner.lines_finished?
-        if @scanner.at_expected_indentation?
-          node = parse_line(nodes)
-          nodes << node if node
-        else
+        if @scanner.unexpected_indentation?
           recover_from_indentation_error
+          next
         end
+
+        node = parse_line(nodes)
+        nodes << node if node
       end
       nodes.freeze
     end

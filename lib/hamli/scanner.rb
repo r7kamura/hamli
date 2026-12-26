@@ -20,8 +20,8 @@ module Hamli
       @current_indentation_level.nil? || (@current_indentation_level != :invalid && @current_indentation_level < @expected_indentation_level)
     end
 
-    def at_expected_indentation?
-      @current_indentation_level == @expected_indentation_level
+    def unexpected_indentation?
+      @current_indentation_level != @expected_indentation_level
     end
 
     def at_child_indentation?
