@@ -4,7 +4,7 @@ require 'hamli'
 require 'json'
 require 'open3'
 
-RSpec.describe 'Hamli::RailsHelpers' do
+RSpec.describe Hamli do
   def probe(*integrations)
     program = <<~'RUBY'
       require 'action_view'

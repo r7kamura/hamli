@@ -4,7 +4,7 @@ require 'haml'
 require 'hamli/attribute_renderer'
 require 'hamli/tilt'
 
-RSpec.describe Hamli::AttributeRenderer do
+RSpec.describe Hamli do
   def attribute_locals(name)
     {
       first: { name.to_sym => { a: 1 } },

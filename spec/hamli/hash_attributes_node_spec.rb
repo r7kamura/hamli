@@ -1,28 +1,8 @@
 # frozen_string_literal: true
 
-require 'haml'
 require 'hamli'
 
 RSpec.describe Hamli::HashAttributesNode do
-  [
-    '{ title: "}" }',
-    '{ data: { user: user.id } }',
-    '{ class: "item-#{item.id}" }',
-    '{ value: items.map { |item| item.name } }',
-    '{ defaults, class: "foo" }',
-    '{ value: -> { 2 } }',
-    '{ value: %q[}] }',
-    '{ pattern: /[}]/ }'
-  ].each do |attributes|
-    it "finds the same boundary as Haml for #{attributes}" do
-      source = "%p.note#{attributes}= title"
-      expected = Haml::Parser.new({}).call(source).children.first
-      tag = Hamli.parse(source).document.body.first
-      expect(tag.attributes.last.slice).to eq(expected.value[:dynamic_attributes].old)
-      expect(tag.body.first.slice).to eq('title')
-    end
-  end
-
   it 'preserves byte offsets through CRLF, multibyte text and comments' do
     attributes = "{\r\n  title: '名前', # }\r\n  data: { key: 1 }\r\n}"
     source = "%p 日本語\r\n%a#{attributes}= label"

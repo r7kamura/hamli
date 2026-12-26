@@ -7,7 +7,7 @@ require 'hamli/rails'
 require 'fileutils'
 require 'tmpdir'
 
-RSpec.describe Hamli::RailsTemplate do
+RSpec.describe Hamli do
   def render(source, type: :hamli)
     ActionView::Base.with_empty_template_cache.empty.render(inline: source, type:)
   end

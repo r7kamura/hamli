@@ -3,7 +3,7 @@
 require 'haml'
 require 'hamli/tilt'
 
-RSpec.describe Hamli::FilterCompiler do
+RSpec.describe Hamli do
   it 'keeps adjacent JavaScript expressions separate across nested and quoted braces' do
     source = [':javascript', '  show(#{name}#{ { key: "}}}" }.fetch(:key) }#{__LINE__});', '  show(#{name});'].join("\n")
     expect(Hamli::Template.new { source }.render(Object.new, name: '<&')).to eq("<script>\n  show(<&}}}2);\n  show(<&);\n</script>\n")
@@ -112,8 +112,8 @@ RSpec.describe Hamli::FilterCompiler do
   end
 
   it 'escapes static text at compile time and interpolated values at render time' do
-    static = Hamli.compile(":escaped\n  <&>")
-    interpolated = Hamli.compile(":escaped\n  \#{value}")
+    static = described_class.compile(":escaped\n  <&>")
+    interpolated = described_class.compile(":escaped\n  \#{value}")
 
     expect(static).to include('&lt;&amp;&gt;')
     expect(static).not_to include('html_escape')
@@ -149,13 +149,13 @@ RSpec.describe Hamli::FilterCompiler do
   it 'names the optional gems when no ERB engine is available' do
     allow(Tilt).to receive(:[]).with('t.erb').and_raise(LoadError)
 
-    expect { Hamli.compile(':erb') }.to raise_error(LoadError, /tilt and erb/)
+    expect { described_class.compile(':erb') }.to raise_error(LoadError, /tilt and erb/)
   end
 
   it 'raises ERB errors at render time, not compile time' do
     source = ":erb\n  <%= raise 'boom' %>"
 
-    expect { Hamli.compile(source) }.not_to raise_error
+    expect { described_class.compile(source) }.not_to raise_error
     expect { Hamli::Template.new { source }.render }.to raise_error(RuntimeError, 'boom')
   end
 
@@ -169,16 +169,16 @@ RSpec.describe Hamli::FilterCompiler do
   it 'names the optional gems when no Markdown engine is available' do
     allow(Tilt).to receive(:[]).with('t.markdown').and_raise(LoadError)
 
-    expect { Hamli.compile(':markdown') }.to raise_error(LoadError, /tilt and redcarpet/)
+    expect { described_class.compile(':markdown') }.to raise_error(LoadError, /tilt and redcarpet/)
   end
 
   it 'compiles a Markdown filter without interpolation to static HTML' do
-    expect(Hamli.compile(":markdown\n  # Haml")).not_to include('render_with_tilt')
+    expect(described_class.compile(":markdown\n  # Haml")).not_to include('render_with_tilt')
   end
 
   it 'renders an interpolated Markdown filter at render time, not compile time' do
     allow(Tilt).to receive(:[]).with('t.markdown').and_raise(LoadError)
-    compiled = Hamli.compile(":markdown\n  # \#{name}")
+    compiled = described_class.compile(":markdown\n  # \#{name}")
     scope = Struct.new(:name).new('Haml')
     expect(compiled).to include('render_with_tilt')
     expect { scope.instance_eval(compiled) }.to raise_error(LoadError, /tilt and redcarpet/)
@@ -187,7 +187,7 @@ RSpec.describe Hamli::FilterCompiler do
   it 'compiles nested Sass to static CSS' do
     source = ":sass\n  .card\n    a\n      padding: 1px + 2px"
 
-    expect(Hamli.compile(source)).not_to include('render_with_tilt')
+    expect(described_class.compile(source)).not_to include('render_with_tilt')
     expect(Hamli::Template.new { source }.render).to eq("<style>\n  .card a {\n    padding: 3px; }\n</style>\n")
   end
 
@@ -214,6 +214,45 @@ RSpec.describe Hamli::FilterCompiler do
   it 'names the optional dependencies when Tilt cannot load Sass' do
     allow(Tilt).to receive(:[]).with('t.sass').and_raise(LoadError)
 
-    expect { Hamli.compile(':sass') }.to raise_error(LoadError, /tilt.*sass-embedded.*:sass/)
+    expect { described_class.compile(':sass') }.to raise_error(LoadError, /tilt.*sass-embedded.*:sass/)
+  end
+
+  describe 'CoffeeScript' do
+    %w[coffee coffeescript].each do |name|
+      context "with :#{name}" do
+        [
+          ":#{name}\n  foo = ->\n    alert('hello')",
+          ":#{name}\n  foo = ->\n    alert(\"\#{'<&>'}\")",
+          ":#{name}\n  alert \"\\\#{name}\"",
+          ":#{name}\n  jQuery ($) ->\n    console.log('\#{__LINE__}')\n    console.log('\#{__LINE__}')\n= __LINE__"
+        ].each do |source|
+          it "matches Haml for #{source.inspect}" do
+            expect(Hamli::Template.new { source }.render).to eq(Haml::Template.new { source }.render)
+          end
+        end
+
+        it 'interpolates unescaped values at render time and preserves line numbers' do
+          source = "%div\n  :#{name}\n    alert '\#{value}:\#{__LINE__}'\n= __LINE__"
+          template = Hamli::Template.new { source }
+
+          %w[<&> hello].each do |value|
+            expect(template.render(Object.new, value:)).to eq("<div>\n<script>\n  (function() {\n    alert('#{value}:3');\n  \n  }).call(this);\n</script>\n</div>\n4\n")
+          end
+        end
+
+        it 'names the optional gems when CoffeeScript is missing' do
+          allow(Tilt).to receive(:[]).with('t.coffee').and_raise(LoadError)
+
+          expect { described_class.compile(":#{name}") }.to raise_error(LoadError, /tilt and coffee-script/)
+        end
+      end
+    end
+
+    it 'suggests a JavaScript runtime when ExecJS cannot find one' do
+      require 'coffee_script'
+      allow(CoffeeScript).to receive(:compile).and_raise(ExecJS::RuntimeUnavailable)
+
+      expect { described_class.compile(':coffee') }.to raise_error(LoadError, /Node.js/)
+    end
   end
 end

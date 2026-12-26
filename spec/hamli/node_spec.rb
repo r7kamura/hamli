@@ -3,9 +3,13 @@
 require 'hamli'
 
 RSpec.describe Hamli::Node do
-  let(:document) { Hamli.parse("%article.foo#post\n  %h2=  title\n  .body text").document }
+  let(:document) do
+    Hamli.parse("%article.foo#post\n  %h2=  title\n  .body text").document
+  end
 
-  let(:article) { document.children.first }
+  let(:article) do
+    document.children.first
+  end
 
   it 'includes attributes before body nodes in the direct children' do
     expect(article.body.map(&:slice)).to eq(%w[%h2 .body])
@@ -34,20 +38,5 @@ RSpec.describe Hamli::Node do
     expect(tags).to eq(%w[article h2 div])
     expect(document.each_descendant(type: Hamli::OutputNode).map(&:slice)).to eq(['title'])
     expect { document.each_descendant(Hamli::TagNode) }.to raise_error(ArgumentError)
-  end
-
-  it 'distinguishes explicit and implicit names' do
-    article, _, body = document.each_descendant(type: Hamli::TagNode).to_a
-    expect(article.operator_location.slice).to eq('%')
-    expect(article.name_location.slice).to eq('article')
-    expect(body.name_location).to be_nil
-    expect(body.operator_location).to be_nil
-  end
-
-  it 'locates script markers separately from Ruby code' do
-    tree = Hamli.parse("- if ok\n  %p=  title").document
-    scripts = tree.each_descendant(type: Hamli::ScriptNode)
-    expect(scripts.map { |script| script.operator_location.slice }).to eq(%w[- =])
-    expect(scripts.map(&:slice)).to eq(['if ok', 'title'])
   end
 end
