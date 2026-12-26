@@ -1,6 +1,6 @@
 # Hamli
 
-Hamli parses and renders [Haml](https://haml.info/) templates in Ruby.
+Hamli is a [Haml](https://haml.info/) parser and compiler for Ruby.
 
 ## Installation
 
