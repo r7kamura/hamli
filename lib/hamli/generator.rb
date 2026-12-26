@@ -28,7 +28,7 @@ module Hamli
     end
 
     def append_expression(source, escape:, preserve: false, line: @line)
-      code = source.include?('#') ? "(#{source}\n)" : "(#{source})"
+      code = "(#{terminate_trailing_comment(source)})"
       code = "::Hamli::Preserver.call(#{code})" if preserve
       append_dynamic(escape ? escape_expression(code) : code, line:)
     end
@@ -76,7 +76,7 @@ module Hamli
     end
 
     def append_code(code, line: @line)
-      code = "#{code}\n" if code.include?('#')
+      code = terminate_trailing_comment(code)
       advance(code, line)
       @source << code << '; '
       @state = :after_code
@@ -139,6 +139,7 @@ module Hamli
         @state = :attribute_string_open
       end
       append_interpolated_text
+      expression = terminate_trailing_comment(expression)
       @source << '#{' << ("\n" * [line - @line, 0].max) << expression << '}'
       @line = [line, @line].max + expression.count("\n")
     end
@@ -146,6 +147,10 @@ module Hamli
     def local_variable(name)
       name = "_#{name}" while @template.include?(name) || @buffer.to_s.include?(name)
       name
+    end
+
+    def terminate_trailing_comment(code)
+      RubyScanner.trailing_comment?(code) ? "#{code}\n" : code
     end
 
     def advance(code, line)

@@ -14,6 +14,13 @@ module Hamli
       ::Prism.parse_success?(source)
     end
 
+    def self.trailing_comment?(source)
+      return false unless source.include?('#') || source.include?('=begin')
+
+      comment_end_offset = last_comment_end_offset(source)
+      comment_end_offset && source.byteslice(comment_end_offset..).match?(/\A\s*\z/)
+    end
+
     def self.object_reference_bytesize(fragment)
       closing_delimiter_byte_offset(fragment, BRACKET_DEPTH_CHANGES, initial_depth: 0)
     end
@@ -89,6 +96,15 @@ module Hamli
       nil
     end
 
-    private_class_method :braced_interpolation_bytesize, :closing_delimiter_byte_offset, :next_brace_limit
+    def self.last_comment_end_offset(source)
+      offset = nil
+      ::Prism.lex(source).value.each do |token,|
+        offset = token.location.end_offset if %i[COMMENT EMBDOC_END].include?(token.type)
+      end
+      offset
+    end
+
+    private_class_method :braced_interpolation_bytesize, :closing_delimiter_byte_offset, :last_comment_end_offset,
+                         :next_brace_limit
   end
 end
