@@ -95,15 +95,14 @@ RSpec.describe 'Haml' do
   end
 
   guide = HamlExamples.read(File.expand_path('../docs/haml.md', __dir__))
-  specifications = HamlExamples.read(File.join(__dir__, 'haml.md'))
+  specifications = HamlExamples.read(File.join(__dir__, 'haml_test_cases.md'))
 
   guide.each do |title, blocks|
     raise "Missing HTML in #{title}" unless blocks.key?('HTML')
   end
 
   guide.merge(specifications).each do |title, blocks|
-    raise "Missing expectation in #{title}" unless blocks.keys.intersect?(['HTML', 'Syntax tree', 'Parse errors', 'Interpolations'])
-    raise "Cannot render invalid Haml in #{title}" if blocks.key?('HTML') && blocks.key?('Parse errors')
+    raise "Expected either HTML or parse errors in #{title}" unless blocks.key?('HTML') ^ blocks.key?('Parse errors')
     raise "Empty parse errors in #{title}" if blocks['Parse errors']&.strip == ''
     raise "Missing HTML in #{title}" if !blocks.key?('HTML') && blocks.keys.intersect?(['Local variables', 'Options'])
 

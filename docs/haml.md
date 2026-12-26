@@ -5,7 +5,7 @@ The examples run as standalone templates. A local variable such as `title` repre
 
 For a first pass, start with [elements](#elements), then try [printing a Ruby expression](#printing-a-ruby-expression) and [choosing a branch](#choosing-a-branch).
 
-See the [detailed examples](../spec/haml.md) for syntax trees, edge cases, and [syntax errors](../spec/haml.md#syntax-errors).
+See the [detailed examples](../spec/haml_test_cases.md) for syntax trees, edge cases, and [syntax errors](../spec/haml_test_cases.md#syntax-errors).
 
 1. [Elements](#elements)
 2. [Text and comments](#text-and-comments)

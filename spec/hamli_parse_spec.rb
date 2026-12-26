@@ -29,6 +29,14 @@ RSpec.describe Hamli, '.parse' do
     end
   end
 
+  shared_examples 'a template with interpolation boundaries' do
+    it 'locates the full interpolations and their Ruby expressions' do
+      expect(result.errors).to be_empty
+      nodes = result.document.each_descendant(type: Hamli::InterpolationNode)
+      expect(nodes.map { |node| [node.slice, node.content_location.slice] }).to eq(expected_interpolations)
+    end
+  end
+
   def encode_template(encoding, template = "%p a\n")
     template.encode(encoding)
   rescue Encoding::ConverterNotFoundError
@@ -2445,6 +2453,569 @@ RSpec.describe Hamli, '.parse' do
       parts = described_class.parse(haml).document.each_descendant(type: Hamli::InterpolationNode)
       expect(parts.map { |part| part.content_location.slice }).to eq(['items.map { |item| item.name }', 'user["}"]'])
     end
+  end
+
+  context 'with a class variable attribute' do
+    let(:haml) do
+      <<~HAML
+        %div(a=@@b)
+      HAML
+    end
+
+    let(:tree) do
+      <<~TREE
+        Document
+          Tag "div"
+            HtmlAttributes "(a=@@b)"
+              HtmlAttribute "a"
+                RubyExpression "@@b"
+      TREE
+    end
+
+    it_behaves_like 'a parsed Haml document'
+  end
+
+  context 'with an instance variable attribute' do
+    let(:haml) do
+      <<~HAML
+        %div(a=@b)
+      HAML
+    end
+
+    let(:tree) do
+      <<~TREE
+        Document
+          Tag "div"
+            HtmlAttributes "(a=@b)"
+              HtmlAttribute "a"
+                RubyExpression "@b"
+      TREE
+    end
+
+    it_behaves_like 'a parsed Haml document'
+  end
+
+  context 'with a global variable attribute' do
+    let(:haml) do
+      <<~HAML
+        %div(a=$b)
+      HAML
+    end
+
+    let(:tree) do
+      <<~TREE
+        Document
+          Tag "div"
+            HtmlAttributes "(a=$b)"
+              HtmlAttribute "a"
+                RubyExpression "$b"
+      TREE
+    end
+
+    it_behaves_like 'a parsed Haml document'
+  end
+
+  context 'with an object reference and prefix' do
+    let(:haml) do
+      <<~HAML
+        %div[@user, :greeting]
+      HAML
+    end
+
+    let(:tree) do
+      <<~TREE
+        Document
+          Tag "div"
+            ObjectReference "[@user, :greeting]"
+      TREE
+    end
+
+    it_behaves_like 'a parsed Haml document'
+  end
+
+  context 'with an object reference and a hash' do
+    let(:haml) do
+      <<~HAML
+        %div[user]{:class => 'alpha bravo'}
+      HAML
+    end
+
+    let(:tree) do
+      <<~TREE
+        Document
+          Tag "div"
+            ObjectReference "[user]"
+            HashAttributes "{:class => 'alpha bravo'}"
+      TREE
+    end
+
+    it_behaves_like 'a parsed Haml document'
+  end
+
+  context 'with a comma continuation' do
+    let(:haml) do
+      <<~HAML
+        = a,
+            b
+      HAML
+    end
+
+    let(:tree) do
+      <<~TREE
+        Document
+          Output "= a, b"
+      TREE
+    end
+
+    it_behaves_like 'a parsed Haml document'
+  end
+
+  context 'with a blank line after a comma' do
+    let(:haml) do
+      <<~HAML
+        = a,
+
+          b
+      HAML
+    end
+
+    let(:tree) do
+      <<~TREE
+        Document
+          Output "= a, b"
+      TREE
+    end
+
+    it_behaves_like 'a parsed Haml document'
+  end
+
+  context 'with a pipe continuation' do
+    let(:haml) do
+      <<~HAML
+        - a |
+          b |
+      HAML
+    end
+
+    let(:tree) do
+      <<~TREE
+        Document
+          Control "- a b"
+      TREE
+    end
+
+    it_behaves_like 'a parsed Haml document'
+  end
+
+  context 'with a block parameter' do
+    let(:haml) do
+      <<~HAML
+        - a do |b|
+      HAML
+    end
+
+    let(:tree) do
+      <<~TREE
+        Document
+          Control "- a do |b|"
+      TREE
+    end
+
+    it_behaves_like 'a parsed Haml document'
+  end
+
+  context 'with nested siblings in a Ruby block' do
+    let(:haml) do
+      <<~HAML
+        - a do |b|
+          .row
+            .cell
+          .row
+            .cell
+      HAML
+    end
+
+    let(:tree) do
+      <<~TREE
+        Document
+          Control "- a do |b|"
+            Tag "div"
+              Class ".row"
+              Tag "div"
+                Class ".cell"
+            Tag "div"
+              Class ".row"
+              Tag "div"
+                Class ".cell"
+      TREE
+    end
+
+    it_behaves_like 'a parsed Haml document'
+  end
+
+  context 'with multiline interpolation' do
+    let(:haml) do
+      <<~'HAML'
+        :javascript
+          #{a(
+            b
+          )}
+      HAML
+    end
+
+    let(:tree) do
+      <<~'TREE'
+        Document
+          Filter "javascript"
+            Interpolation "\#{a(\n    b\n  )}"
+      TREE
+    end
+
+    it_behaves_like 'a parsed Haml document'
+  end
+
+  context 'with an instance variable at the start of a line' do
+    let(:haml) do
+      <<~'HAML'
+        #@foo
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#@foo', '@foo']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
+  end
+
+  context 'with a method name after an interpolated instance variable' do
+    let(:haml) do
+      <<~'HAML'
+        #@foo.bar
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#@foo', '@foo']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
+  end
+
+  context 'with a hash literal after an interpolated instance variable' do
+    let(:haml) do
+      <<~'HAML'
+        #@foo{a: 1}
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#@foo', '@foo']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
+  end
+
+  context 'with an instance variable in tag text' do
+    let(:haml) do
+      <<~'HAML'
+        %p #@foo
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#@foo', '@foo']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
+  end
+
+  context 'with a global variable in tag text' do
+    let(:haml) do
+      <<~'HAML'
+        %p #$PROGRAM_NAME
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#$PROGRAM_NAME', '$PROGRAM_NAME']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
+  end
+
+  context 'with numbered global variables in tag text' do
+    let(:haml) do
+      <<~'HAML'
+        %p #$0 #$1
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#$0', '$0'], ['#$1', '$1']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
+  end
+
+  context 'with multiple interpolations surrounded by Japanese text' do
+    let(:haml) do
+      <<~'HAML'
+        %p 日本#@foo語#{1 + 1}#$PROGRAM_NAME
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#@foo', '@foo'], ['#{1 + 1}', '1 + 1'], ['#$PROGRAM_NAME', '$PROGRAM_NAME']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
+  end
+
+  context 'with an instance variable after an unescaped output marker' do
+    let(:haml) do
+      <<~'HAML'
+        %p!#@foo
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#@foo', '@foo']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
+  end
+
+  context 'with an instance variable after a Ruby attribute hash' do
+    let(:haml) do
+      <<~'HAML'
+        %p{a: 1}#@foo
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#@foo', '@foo']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
+  end
+
+  context 'with an instance variable after an inner whitespace marker' do
+    let(:haml) do
+      <<~'HAML'
+        %p<#@foo
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#@foo', '@foo']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
+  end
+
+  context 'with an instance variable after a double equals sign' do
+    let(:haml) do
+      <<~'HAML'
+        == #@foo
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#@foo', '@foo']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
+  end
+
+  context 'with an instance variable after an exclamation mark and a space' do
+    let(:haml) do
+      <<~'HAML'
+        ! #@foo
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#@foo', '@foo']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
+  end
+
+  context 'with an instance variable immediately after an exclamation mark' do
+    let(:haml) do
+      <<~'HAML'
+        !#@foo
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#@foo', '@foo']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
+  end
+
+  context 'with a leading backslash before an instance variable' do
+    let(:haml) do
+      <<~'HAML'
+        \#@foo
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#@foo', '@foo']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
+  end
+
+  context 'with an instance variable in a continued line' do
+    let(:haml) do
+      <<~'HAML'
+        a #@foo |
+          b |
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#@foo', '@foo']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
+  end
+
+  context 'with an instance variable in an HTML comment' do
+    let(:haml) do
+      <<~'HAML'
+        / #@foo
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#@foo', '@foo']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
+  end
+
+  context 'with a literal hash sign before an interpolated instance variable' do
+    let(:haml) do
+      <<~'HAML'
+        %p{a: 1}##@foo
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#@foo', '@foo']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
+  end
+
+  context 'with an instance variable in a :cdata filter' do
+    let(:haml) do
+      <<~'HAML'
+        :cdata
+          #@foo
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#@foo', '@foo']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
+  end
+
+  context 'with an instance variable in a :coffee filter' do
+    let(:haml) do
+      <<~'HAML'
+        :coffee
+          a = '#@foo'
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#@foo', '@foo']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
+  end
+
+  context 'with an instance variable in a :css filter' do
+    let(:haml) do
+      <<~'HAML'
+        :css
+          #@foo
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#@foo', '@foo']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
+  end
+
+  context 'with an instance variable in a :escaped filter' do
+    let(:haml) do
+      <<~'HAML'
+        :escaped
+          #@foo
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#@foo', '@foo']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
+  end
+
+  context 'with an instance variable in a :javascript filter' do
+    let(:haml) do
+      <<~'HAML'
+        :javascript
+          #@foo
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#@foo', '@foo']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
+  end
+
+  context 'with an instance variable in a :plain filter' do
+    let(:haml) do
+      <<~'HAML'
+        :plain
+          #@foo
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#@foo', '@foo']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
+  end
+
+  context 'with an instance variable in a :preserve filter' do
+    let(:haml) do
+      <<~'HAML'
+        :preserve
+          #@foo
+      HAML
+    end
+
+    let(:expected_interpolations) do
+      [['#@foo', '@foo']]
+    end
+
+    it_behaves_like 'a template with interpolation boundaries'
   end
 
   context 'with a variable in "%p\\r\\n #@foo\\r\\n%b c"' do

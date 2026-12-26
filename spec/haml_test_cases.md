@@ -1,6 +1,6 @@
 # Haml test cases
 
-The [Haml guide](../docs/haml.md) covers the language. Here each example checks a syntax tree, rendered HTML, parser diagnostics, or a combination. A tree alone requires a successful parse without running the template. For examples shared with the guide, the guide checks the HTML.
+The [Haml guide](../docs/haml.md) introduces the language. Each example here shows either the rendered HTML or the expected parse errors. Some examples also check the syntax tree or interpolation boundaries.
 
 In syntax error examples, 👉 and 👈 surround the expected error range. Adjacent markers indicate a single position. The test removes both markers before parsing.
 
@@ -23,6 +23,12 @@ Document
   Tag "div"
 ```
 
+HTML
+
+```html
+<div></div>
+```
+
 ---
 
 Haml
@@ -37,6 +43,12 @@ Syntax tree
 Document
   Tag "div"
     Text "Hello world"
+```
+
+HTML
+
+```html
+<div>Hello world</div>
 ```
 
 ### Nesting
@@ -54,6 +66,14 @@ Syntax tree
 Document
   Tag "div"
     Tag "div"
+```
+
+HTML
+
+```html
+<div>
+<div></div>
+</div>
 ```
 
 ---
@@ -74,6 +94,14 @@ Document
       Text "Hello"
 ```
 
+HTML
+
+```html
+<article>
+<h2>Hello</h2>
+</article>
+```
+
 ---
 
 Haml
@@ -83,6 +111,12 @@ Haml
   %h2= title
   %p= summary
 %footer Read more
+```
+
+Local variables
+
+```json
+{"title":"Release notes","summary":"Two new filters"}
 ```
 
 Syntax tree
@@ -96,6 +130,16 @@ Document
       Output "= summary"
   Tag "footer"
     Text "Read more"
+```
+
+HTML
+
+```html
+<article>
+<h2>Release notes</h2>
+<p>Two new filters</p>
+</article>
+<footer>Read more</footer>
 ```
 
 ### Void elements
@@ -113,6 +157,12 @@ Document
   Tag "br"
 ```
 
+HTML
+
+```html
+<br>
+```
+
 ---
 
 Haml
@@ -126,6 +176,12 @@ Syntax tree
 ```text
 Document
   Tag "br"
+```
+
+HTML
+
+```html
+<br>
 ```
 
 ---
@@ -148,6 +204,12 @@ Document
         String "\"Logo\""
 ```
 
+HTML
+
+```html
+<img alt="Logo" src="/logo.png">
+```
+
 ### Tag names
 
 Haml
@@ -162,6 +224,12 @@ Syntax tree
 Document
   Tag "turbo-frame"
     Id "#notifications"
+```
+
+HTML
+
+```html
+<turbo-frame id="notifications"></turbo-frame>
 ```
 
 ---
@@ -221,6 +289,12 @@ Document
   Doctype "!!!"
 ```
 
+HTML
+
+```html
+<!DOCTYPE html>
+```
+
 ---
 
 Haml
@@ -259,6 +333,12 @@ Document
   Text "Hello"
 ```
 
+HTML
+
+```html
+Hello
+```
+
 ---
 
 Haml
@@ -273,6 +353,12 @@ Syntax tree
 Document
   Tag "p"
     Text "/docs"
+```
+
+HTML
+
+```html
+<p>/docs</p>
 ```
 
 ### Escaping the first character
@@ -290,6 +376,12 @@ Document
   Text "%article"
 ```
 
+HTML
+
+```html
+%article
+```
+
 ---
 
 Haml
@@ -303,6 +395,12 @@ Syntax tree
 ```text
 Document
   Text "= total"
+```
+
+HTML
+
+```html
+= total
 ```
 
 ---
@@ -320,6 +418,12 @@ Document
   Text "- Draft"
 ```
 
+HTML
+
+```html
+- Draft
+```
+
 ### HTML comments
 
 Haml
@@ -333,6 +437,12 @@ Syntax tree
 ```text
 Document
   HtmlComment "/ Main navigation"
+```
+
+HTML
+
+```html
+<!-- Main navigation -->
 ```
 
 ---
@@ -351,6 +461,14 @@ Document
   HtmlComment "/"
     Tag "div"
       Text "Preview"
+```
+
+HTML
+
+```html
+<!--
+<div>Preview</div>
+-->
 ```
 
 ---
@@ -388,12 +506,26 @@ Haml
   = build
 ```
 
+Local variables
+
+```json
+{"build":"Build 42"}
+```
+
 Syntax tree
 
 ```text
 Document
   HtmlComment "/"
     Output "= build"
+```
+
+HTML
+
+```html
+<!--
+Build 42
+-->
 ```
 
 ### Haml comments
@@ -409,6 +541,11 @@ Syntax tree
 ```text
 Document
   HamlComment "-# Internal note"
+```
+
+HTML
+
+```html
 ```
 
 ---
@@ -428,6 +565,13 @@ Document
     HamlComment "-# Hidden note"
 ```
 
+HTML
+
+```html
+<div>
+</div>
+```
+
 ---
 
 Haml
@@ -443,6 +587,11 @@ Syntax tree
 ```text
 Document
   HamlComment "-#\n  Draft\n    Not published"
+```
+
+HTML
+
+```html
 ```
 
 ## Classes and IDs
@@ -463,6 +612,12 @@ Document
     Text "Latest release"
 ```
 
+HTML
+
+```html
+<article class="post" id="featured">Latest release</article>
+```
+
 ### Class and ID shortcuts
 
 Haml
@@ -479,6 +634,12 @@ Document
     Class ".card"
 ```
 
+HTML
+
+```html
+<div class="card"></div>
+```
+
 ---
 
 Haml
@@ -493,6 +654,12 @@ Syntax tree
 Document
   Tag "div"
     Id "#navigation"
+```
+
+HTML
+
+```html
+<div id="navigation"></div>
 ```
 
 ---
@@ -512,6 +679,12 @@ Document
     Text "Hello"
 ```
 
+HTML
+
+```html
+<div class="notice">Hello</div>
+```
+
 ---
 
 Haml
@@ -527,6 +700,12 @@ Document
   Tag "div"
     Class ".card"
     Id "#featured"
+```
+
+HTML
+
+```html
+<div class="card" id="featured"></div>
 ```
 
 ### Combining shortcuts
@@ -546,6 +725,12 @@ Document
     Class ".featured"
 ```
 
+HTML
+
+```html
+<article class="card featured"></article>
+```
+
 ---
 
 Haml
@@ -562,6 +747,12 @@ Document
     Id "#main"
     Class ".card"
     Class ".featured"
+```
+
+HTML
+
+```html
+<article class="card featured" id="main"></article>
 ```
 
 ---
@@ -654,6 +845,12 @@ Document
         String "\"/docs\""
 ```
 
+HTML
+
+```html
+<a href="/docs"></a>
+```
+
 ---
 
 Haml
@@ -692,6 +889,12 @@ Haml
 %a(href=url)
 ```
 
+Local variables
+
+```json
+{"url":"/docs"}
+```
+
 Syntax tree
 
 ```text
@@ -702,12 +905,24 @@ Document
         RubyExpression "url"
 ```
 
+HTML
+
+```html
+<a href="/docs"></a>
+```
+
 ---
 
 Haml
 
 ```haml
 %a(href=url title=label)
+```
+
+Local variables
+
+```json
+{"url":"/docs","label":"Documentation"}
 ```
 
 Syntax tree
@@ -722,6 +937,12 @@ Document
         RubyExpression "label"
 ```
 
+HTML
+
+```html
+<a href="/docs" title="Documentation"></a>
+```
+
 ---
 
 Haml
@@ -729,6 +950,12 @@ Haml
 ```haml
 %a(href=url
    title=label)
+```
+
+Local variables
+
+```json
+{"url":"/docs","label":"Documentation"}
 ```
 
 Syntax tree
@@ -743,6 +970,12 @@ Document
         RubyExpression "label"
 ```
 
+HTML
+
+```html
+<a href="/docs" title="Documentation"></a>
+```
+
 ### Ruby hashes
 
 Haml
@@ -751,12 +984,24 @@ Haml
 %a{ :href => url }
 ```
 
+Local variables
+
+```json
+{"url":"/docs"}
+```
+
 Syntax tree
 
 ```text
 Document
   Tag "a"
     HashAttributes "{ :href => url }"
+```
+
+HTML
+
+```html
+<a href="/docs"></a>
 ```
 
 ---
@@ -768,12 +1013,24 @@ Haml
     :title => label }
 ```
 
+Local variables
+
+```json
+{"url":"/docs","label":"Documentation"}
+```
+
 Syntax tree
 
 ```text
 Document
   Tag "a"
     HashAttributes "{ :href => url,\n    :title => label }"
+```
+
+HTML
+
+```html
+<a href="/docs" title="Documentation"></a>
 ```
 
 ---
@@ -796,12 +1053,24 @@ Document
     Text "Help"
 ```
 
+HTML
+
+```html
+<a href="/help" title="Read the guide">Help</a>
+```
+
 ---
 
 Haml
 
 ```haml
 %a{href: "/posts?page=#{page}"} Page #{page}
+```
+
+Local variables
+
+```json
+{"page":2}
 ```
 
 Syntax tree
@@ -812,6 +1081,12 @@ Document
     HashAttributes "{href: \"/posts?page=\#{page}\"}"
     InterpolatedText "Page \#{page}"
       Interpolation "\#{page}"
+```
+
+HTML
+
+```html
+<a href="/posts?page=2">Page 2</a>
 ```
 
 ### Punctuation in attribute names
@@ -942,6 +1217,12 @@ Document
       HtmlAttribute "custom"
 ```
 
+HTML
+
+```html
+<div custom="true"></div>
+```
+
 ---
 
 Haml
@@ -959,12 +1240,24 @@ Document
       HtmlAttribute "disabled"
 ```
 
+HTML
+
+```html
+<button disabled></button>
+```
+
 ---
 
 Haml
 
 ```haml
 %input(checked=selected)
+```
+
+Local variables
+
+```json
+{"selected":true}
 ```
 
 Syntax tree
@@ -975,6 +1268,12 @@ Document
     HtmlAttributes "(checked=selected)"
       HtmlAttribute "checked"
         RubyExpression "selected"
+```
+
+HTML
+
+```html
+<input checked>
 ```
 
 ---
@@ -997,6 +1296,12 @@ Document
         RubyExpression "true"
 ```
 
+HTML
+
+```html
+<input checked type="checkbox">
+```
+
 ---
 
 Haml
@@ -1015,6 +1320,12 @@ Document
         String "\"checkbox\""
       HtmlAttribute "checked"
         RubyExpression "false"
+```
+
+HTML
+
+```html
+<input type="checkbox">
 ```
 
 ---
@@ -1056,6 +1367,12 @@ Document
     Text "Details"
 ```
 
+HTML
+
+```html
+<button aria-expanded="false">Details</button>
+```
+
 ### Data and ARIA attributes
 
 Haml
@@ -1064,12 +1381,24 @@ Haml
 %div{ :data => { key => value } }
 ```
 
+Local variables
+
+```json
+{"key":"theme","value":"dark"}
+```
+
 Syntax tree
 
 ```text
 Document
   Tag "div"
     HashAttributes "{ :data => { key => value } }"
+```
+
+HTML
+
+```html
+<div data-theme="dark"></div>
 ```
 
 ---
@@ -1089,6 +1418,12 @@ Document
     Text "Help"
 ```
 
+HTML
+
+```html
+<button data-dialog-target="help">Help</button>
+```
+
 ---
 
 Haml
@@ -1104,6 +1439,12 @@ Document
   Tag "button"
     HashAttributes "{aria: {expanded: false}, data: {loading: false}}"
     Text "Details"
+```
+
+HTML
+
+```html
+<button>Details</button>
 ```
 
 ---
@@ -1142,6 +1483,12 @@ Haml
 %li.item{class: [current && "active"]}= label
 ```
 
+Local variables
+
+```json
+{"current":true,"label":"Profile"}
+```
+
 Syntax tree
 
 ```text
@@ -1150,6 +1497,12 @@ Document
     Class ".item"
     HashAttributes "{class: [current && \"active\"]}"
     Output "= label"
+```
+
+HTML
+
+```html
+<li class="item active">Profile</li>
 ```
 
 ---
@@ -1160,6 +1513,12 @@ Haml
 %li.item{class: [current && "active"]}= label
 ```
 
+Local variables
+
+```json
+{"current":false,"label":"Profile"}
+```
+
 Syntax tree
 
 ```text
@@ -1168,6 +1527,12 @@ Document
     Class ".item"
     HashAttributes "{class: [current && \"active\"]}"
     Output "= label"
+```
+
+HTML
+
+```html
+<li class="item">Profile</li>
 ```
 
 ### Combining shortcuts with attributes
@@ -1189,6 +1554,12 @@ Document
         String "\"featured\""
 ```
 
+HTML
+
+```html
+<article class="card featured"></article>
+```
+
 ---
 
 Haml
@@ -1204,6 +1575,12 @@ Document
   Tag "article"
     Id "#post"
     HashAttributes "{id: 42}"
+```
+
+HTML
+
+```html
+<article id="post_42"></article>
 ```
 
 ---
@@ -1226,12 +1603,24 @@ Document
         String "\"pinned\""
 ```
 
+HTML
+
+```html
+<div class="card pinned featured new"></div>
+```
+
 ### Arrays and conditional values
 
 Haml
 
 ```haml
 %article{class: ["card", featured && "featured"]}
+```
+
+Local variables
+
+```json
+{"featured":false}
 ```
 
 Syntax tree
@@ -1242,6 +1631,12 @@ Document
     HashAttributes "{class: [\"card\", featured && \"featured\"]}"
 ```
 
+HTML
+
+```html
+<article class="card"></article>
+```
+
 ---
 
 Haml
@@ -1250,12 +1645,24 @@ Haml
 %article{id: ["post", number]}
 ```
 
+Local variables
+
+```json
+{"number":42}
+```
+
 Syntax tree
 
 ```text
 Document
   Tag "article"
     HashAttributes "{id: [\"post\", number]}"
+```
+
+HTML
+
+```html
+<article id="post_42"></article>
 ```
 
 ---
@@ -1327,6 +1734,12 @@ Document
     ObjectReference "[user]"
 ```
 
+HTML
+
+```html
+<div class="user" id="user_42"></div>
+```
+
 ---
 
 Haml
@@ -1343,6 +1756,12 @@ Document
   Control "- user = Struct.new(:haml_object_ref, :id).new('user', 42)"
   Tag "div"
     ObjectReference "[user, :author]"
+```
+
+HTML
+
+```html
+<div class="author_user" id="author_user_42"></div>
 ```
 
 ### Record keys
@@ -1381,11 +1800,23 @@ Haml
 = greeting
 ```
 
+Local variables
+
+```json
+{"greeting":"Hello"}
+```
+
 Syntax tree
 
 ```text
 Document
   Output "= greeting"
+```
+
+HTML
+
+```html
+Hello
 ```
 
 ---
@@ -1396,12 +1827,24 @@ Haml
 %div= title
 ```
 
+Local variables
+
+```json
+{"title":"News & events"}
+```
+
 Syntax tree
 
 ```text
 Document
   Tag "div"
     Output "= title"
+```
+
+HTML
+
+```html
+<div>News &amp; events</div>
 ```
 
 ---
@@ -1420,12 +1863,24 @@ Document
     Text "= total"
 ```
 
+HTML
+
+```html
+<p>= total</p>
+```
+
 ### HTML escaping
 
 Haml
 
 ```haml
 %p= greeting
+```
+
+Local variables
+
+```json
+{"greeting":"A & B"}
 ```
 
 Syntax tree
@@ -1436,6 +1891,12 @@ Document
     Output "= greeting"
 ```
 
+HTML
+
+```html
+<p>A &amp; B</p>
+```
+
 ---
 
 Haml
@@ -1444,11 +1905,23 @@ Haml
 &= title
 ```
 
+Local variables
+
+```json
+{"title":"Books & games"}
+```
+
 Syntax tree
 
 ```text
 Document
   Output "&= title"
+```
+
+HTML
+
+```html
+Books &amp; games
 ```
 
 ---
@@ -1459,11 +1932,23 @@ Haml
 != title
 ```
 
+Local variables
+
+```json
+{"title":"Books & games"}
+```
+
 Syntax tree
 
 ```text
 Document
   Output "!= title"
+```
+
+HTML
+
+```html
+Books & games
 ```
 
 ---
@@ -1474,12 +1959,24 @@ Haml
 %p&= title
 ```
 
+Local variables
+
+```json
+{"title":"News & events"}
+```
+
 Syntax tree
 
 ```text
 Document
   Tag "p"
     Output "&= title"
+```
+
+HTML
+
+```html
+<p>News &amp; events</p>
 ```
 
 ---
@@ -1490,12 +1987,24 @@ Haml
 %p!= title
 ```
 
+Local variables
+
+```json
+{"title":"News & events"}
+```
+
 Syntax tree
 
 ```text
 Document
   Tag "p"
     Output "!= title"
+```
+
+HTML
+
+```html
+<p>News & events</p>
 ```
 
 ---
@@ -1527,12 +2036,24 @@ Haml
 %h1= title
 ```
 
+Local variables
+
+```json
+{"title":"A <draft> & notes"}
+```
+
 Syntax tree
 
 ```text
 Document
   Tag "h1"
     Output "= title"
+```
+
+HTML
+
+```html
+<h1>A &lt;draft&gt; &amp; notes</h1>
 ```
 
 ### Interpolating text
@@ -1548,6 +2069,12 @@ Syntax tree
 ```text
 Document
   Text "Hello"
+```
+
+HTML
+
+```html
+Hello
 ```
 
 ---
@@ -1580,6 +2107,12 @@ Haml
 %p Hello #{name}
 ```
 
+Local variables
+
+```json
+{"name":"<Ruby>"}
+```
+
 Syntax tree
 
 ```text
@@ -1587,6 +2120,12 @@ Document
   Tag "p"
     InterpolatedText "Hello \#{name}"
       Interpolation "\#{name}"
+```
+
+HTML
+
+```html
+<p>Hello &lt;Ruby&gt;</p>
 ```
 
 ---
@@ -1597,6 +2136,12 @@ Haml
 #{greeting} Ruby
 ```
 
+Local variables
+
+```json
+{"greeting":"Hello"}
+```
+
 Syntax tree
 
 ```text
@@ -1605,12 +2150,24 @@ Document
     Interpolation "\#{greeting}"
 ```
 
+HTML
+
+```html
+Hello Ruby
+```
+
 ---
 
 Haml
 
 ```haml
 %p #{name} has #{count} messages.
+```
+
+Local variables
+
+```json
+{"name":"Ada","count":3}
 ```
 
 Syntax tree
@@ -1623,6 +2180,12 @@ Document
       Interpolation "\#{count}"
 ```
 
+HTML
+
+```html
+<p>Ada has 3 messages.</p>
+```
+
 ### Literal interpolation markers
 
 Haml
@@ -1631,12 +2194,24 @@ Haml
 %p Hello \#{name}
 ```
 
+Local variables
+
+```json
+{"name":"Ada"}
+```
+
 Syntax tree
 
 ```text
 Document
   Tag "p"
     InterpolatedText "Hello \\\#{name}"
+```
+
+HTML
+
+```html
+<p>Hello #{name}</p>
 ```
 
 ---
@@ -1675,6 +2250,12 @@ Haml
 %p(title="Hi #{name}")
 ```
 
+Local variables
+
+```json
+{"name":"<&"}
+```
+
 Syntax tree
 
 ```text
@@ -1686,12 +2267,24 @@ Document
           Interpolation "\#{name}"
 ```
 
+HTML
+
+```html
+<p title="Hi &lt;&amp;"></p>
+```
+
 ---
 
 Haml
 
 ```haml
 %a(title='Hi #{name}'){alt: 'Hi #{name}'}
+```
+
+Local variables
+
+```json
+{"name":"Alice"}
 ```
 
 Syntax tree
@@ -1704,6 +2297,12 @@ Document
         InterpolatedString "'Hi \#{name}'"
           Interpolation "\#{name}"
     HashAttributes "{alt: 'Hi \#{name}'}"
+```
+
+HTML
+
+```html
+<a alt="Hi #{name}" title="Hi Alice"></a>
 ```
 
 ---
@@ -1747,11 +2346,22 @@ Haml
 - greeting
 ```
 
+Local variables
+
+```json
+{"greeting":"Hello"}
+```
+
 Syntax tree
 
 ```text
 Document
   Control "- greeting"
+```
+
+HTML
+
+```html
 ```
 
 ### Choosing a branch
@@ -1767,6 +2377,12 @@ Haml
   Try again
 ```
 
+Local variables
+
+```json
+{"score":75}
+```
+
 Syntax tree
 
 ```text
@@ -1779,6 +2395,12 @@ Document
     Text "Try again"
 ```
 
+HTML
+
+```html
+Pass
+```
+
 ---
 
 Haml
@@ -1786,6 +2408,12 @@ Haml
 ```haml
 - unless signed_in
   %a(href="/login") Sign in
+```
+
+Local variables
+
+```json
+{"signed_in":false}
 ```
 
 Syntax tree
@@ -1798,6 +2426,12 @@ Document
         HtmlAttribute "href"
           String "\"/login\""
       Text "Sign in"
+```
+
+HTML
+
+```html
+<a href="/login">Sign in</a>
 ```
 
 ---
@@ -1814,6 +2448,12 @@ Haml
   Unknown
 ```
 
+Local variables
+
+```json
+{"status":"published"}
+```
+
 Syntax tree
 
 ```text
@@ -1827,6 +2467,12 @@ Document
     Text "Unknown"
 ```
 
+HTML
+
+```html
+Live
+```
+
 ### Iteration
 
 Haml
@@ -1835,6 +2481,12 @@ Haml
 %ul
   - fruits.each do |fruit|
     %li= fruit
+```
+
+Local variables
+
+```json
+{"fruits":["Apple","Pear"]}
 ```
 
 Syntax tree
@@ -1847,6 +2499,15 @@ Document
         Output "= fruit"
 ```
 
+HTML
+
+```html
+<ul>
+<li>Apple</li>
+<li>Pear</li>
+</ul>
+```
+
 ---
 
 Haml
@@ -1855,6 +2516,12 @@ Haml
 %ul
   - items.each do |item|
     %li.row{title: item}= item
+```
+
+Local variables
+
+```json
+{"items":["<&"]}
 ```
 
 Syntax tree
@@ -1867,6 +2534,14 @@ Document
         Class ".row"
         HashAttributes "{title: item}"
         Output "= item"
+```
+
+HTML
+
+```html
+<ul>
+<li class="row" title="&lt;&amp;">&lt;&amp;</li>
+</ul>
 ```
 
 ---
@@ -1882,6 +2557,12 @@ Haml
       %li= post
 ```
 
+Local variables
+
+```json
+{"posts":[]}
+```
+
 Syntax tree
 
 ```text
@@ -1894,6 +2575,12 @@ Document
       Control "- posts.each do |post|"
         Tag "li"
           Output "= post"
+```
+
+HTML
+
+```html
+<p>No posts yet.</p>
 ```
 
 ### Empty branches
@@ -1981,6 +2668,14 @@ Document
     Text "!"
 ```
 
+HTML
+
+```html
+<span>Hello</span>
+<strong>Ruby</strong>
+<span>!</span>
+```
+
 ---
 
 Haml
@@ -2001,6 +2696,12 @@ Document
     Text "Ruby"
   Tag "span"
     Text "!"
+```
+
+HTML
+
+```html
+<span>Hello</span><strong>Ruby</strong><span>!</span>
 ```
 
 ---
@@ -2026,6 +2727,12 @@ Document
   Text ")."
 ```
 
+HTML
+
+```html
+Read (<a href="/docs">the guide</a>).
+```
+
 ### Whitespace inside an element
 
 Haml
@@ -2043,6 +2750,15 @@ Document
   Tag "p"
     Text "Hello"
     Text "Ruby"
+```
+
+HTML
+
+```html
+<p>
+Hello
+Ruby
+</p>
 ```
 
 ---
@@ -2064,6 +2780,13 @@ Document
     Text "Ruby"
 ```
 
+HTML
+
+```html
+<p>Hello
+Ruby</p>
+```
+
 ---
 
 Haml
@@ -2073,12 +2796,24 @@ Haml
   = greeting
 ```
 
+Local variables
+
+```json
+{"greeting":"Hello"}
+```
+
 Syntax tree
 
 ```text
 Document
   Tag "p"
     Output "= greeting"
+```
+
+HTML
+
+```html
+<p>Hello</p>
 ```
 
 ---
@@ -2178,11 +2913,30 @@ Haml
 = snippet
 ```
 
+Local variables
+
+```json
+{"snippet":"<pre>first\nsecond</pre>"}
+```
+
+Options
+
+```json
+{"escape_html":false}
+```
+
 Syntax tree
 
 ```text
 Document
   Output "= snippet"
+```
+
+HTML
+
+```html
+<pre>first
+second</pre>
 ```
 
 ---
@@ -2193,11 +2947,29 @@ Haml
 ~ snippet
 ```
 
+Local variables
+
+```json
+{"snippet":"<pre>first\nsecond</pre>"}
+```
+
+Options
+
+```json
+{"escape_html":false}
+```
+
 Syntax tree
 
 ```text
 Document
   Output "~ snippet"
+```
+
+HTML
+
+```html
+<pre>first&#x000A;second</pre>
 ```
 
 ### Whitespace at branch boundaries
@@ -2467,6 +3239,12 @@ Document
     Text "a |\n  b |"
 ```
 
+HTML
+
+```html
+<p>a b</p>
+```
+
 ---
 
 Haml
@@ -2477,12 +3255,24 @@ Haml
 = total
 ```
 
+Local variables
+
+```json
+{"subtotal":10,"tax":2}
+```
+
 Syntax tree
 
 ```text
 Document
   Control "- total = subtotal + tax"
   Output "= total"
+```
+
+HTML
+
+```html
+12
 ```
 
 ---
@@ -2502,6 +3292,13 @@ Syntax tree
 Document
   Output "= 'a' +  'b' + 'c'"
   Text "'d'"
+```
+
+HTML
+
+```html
+abc
+'d'
 ```
 
 ---
@@ -2580,6 +3377,13 @@ Document
   Tag "hr"
 ```
 
+HTML
+
+```html
+<input type="checkbox">
+<hr>
+```
+
 ---
 
 Hamli accepts this block parameter list. Haml 7.5.2 raises a Ruby syntax error.
@@ -2615,6 +3419,12 @@ Haml
    title: description} Account
 ```
 
+Local variables
+
+```json
+{"path":"/account","description":"Manage your profile"}
+```
+
 Syntax tree
 
 ```text
@@ -2622,6 +3432,12 @@ Document
   Tag "a"
     HashAttributes "{href: path,\n   title: description}"
     Text "Account"
+```
+
+HTML
+
+```html
+<a href="/account" title="Manage your profile">Account</a>
 ```
 
 ### Line numbers after a continuation
@@ -2670,6 +3486,12 @@ Document
   Filter "plain"
 ```
 
+HTML
+
+```html
+%p This is text
+```
+
 ---
 
 Haml
@@ -2684,6 +3506,12 @@ Syntax tree
 ```text
 Document
   Filter "escaped"
+```
+
+HTML
+
+```html
+&lt;strong&gt;News &amp; events&lt;/strong&gt;
 ```
 
 ---
@@ -2703,6 +3531,12 @@ Document
   Filter "preserve"
 ```
 
+HTML
+
+```html
+First line&#x000A;Second line&#x000A;
+```
+
 ### JavaScript, CSS and CDATA
 
 Haml
@@ -2717,6 +3551,14 @@ Syntax tree
 ```text
 Document
   Filter "javascript"
+```
+
+HTML
+
+```html
+<script>
+  showMenu();
+</script>
 ```
 
 ---
@@ -2735,6 +3577,14 @@ Document
   Filter "css"
 ```
 
+HTML
+
+```html
+<style>
+  .notice { color: green; }
+</style>
+```
+
 ---
 
 Haml
@@ -2751,6 +3601,14 @@ Document
   Filter "cdata"
 ```
 
+HTML
+
+```html
+<![CDATA[
+    score < 10
+]]>
+```
+
 ### ERB and Ruby
 
 Haml
@@ -2765,6 +3623,13 @@ Syntax tree
 ```text
 Document
   Filter "erb"
+```
+
+HTML
+
+```html
+<p>5</p>
+
 ```
 
 ---
@@ -3169,6 +4034,15 @@ Document
       Text "Ruby"
 ```
 
+HTML
+
+```html
+<p>
+Hello
+<strong>Ruby</strong>
+</p>
+```
+
 ---
 
 Haml
@@ -3443,203 +4317,6 @@ Parse errors
 unclosed interpolation
 ```
 
-### A class variable attribute
-
-Haml
-
-```haml
-%div(a=@@b)
-```
-
-Syntax tree
-
-```text
-Document
-  Tag "div"
-    HtmlAttributes "(a=@@b)"
-      HtmlAttribute "a"
-        RubyExpression "@@b"
-```
-
-### An instance variable attribute
-
-Haml
-
-```haml
-%div(a=@b)
-```
-
-Syntax tree
-
-```text
-Document
-  Tag "div"
-    HtmlAttributes "(a=@b)"
-      HtmlAttribute "a"
-        RubyExpression "@b"
-```
-
-### A global variable attribute
-
-Haml
-
-```haml
-%div(a=$b)
-```
-
-Syntax tree
-
-```text
-Document
-  Tag "div"
-    HtmlAttributes "(a=$b)"
-      HtmlAttribute "a"
-        RubyExpression "$b"
-```
-
-### An object reference and prefix
-
-Haml
-
-```haml
-%div[@user, :greeting]
-```
-
-Syntax tree
-
-```text
-Document
-  Tag "div"
-    ObjectReference "[@user, :greeting]"
-```
-
-### An object reference and a hash
-
-Haml
-
-```haml
-%div[user]{:class => 'alpha bravo'}
-```
-
-Syntax tree
-
-```text
-Document
-  Tag "div"
-    ObjectReference "[user]"
-    HashAttributes "{:class => 'alpha bravo'}"
-```
-
-### A comma continuation
-
-Haml
-
-```haml
-= a,
-    b
-```
-
-Syntax tree
-
-```text
-Document
-  Output "= a, b"
-```
-
-### A blank line after a comma
-
-Haml
-
-```haml
-= a,
-
-  b
-```
-
-Syntax tree
-
-```text
-Document
-  Output "= a, b"
-```
-
-### A pipe continuation
-
-Haml
-
-```haml
-- a |
-  b |
-```
-
-Syntax tree
-
-```text
-Document
-  Control "- a b"
-```
-
-### A block parameter
-
-Haml
-
-```haml
-- a do |b|
-```
-
-Syntax tree
-
-```text
-Document
-  Control "- a do |b|"
-```
-
-### Nested siblings in a Ruby block
-
-Haml
-
-```haml
-- a do |b|
-  .row
-    .cell
-  .row
-    .cell
-```
-
-Syntax tree
-
-```text
-Document
-  Control "- a do |b|"
-    Tag "div"
-      Class ".row"
-      Tag "div"
-        Class ".cell"
-    Tag "div"
-      Class ".row"
-      Tag "div"
-        Class ".cell"
-```
-
-### Multiline interpolation
-
-Haml
-
-```haml
-:javascript
-  #{a(
-    b
-  )}
-```
-
-Syntax tree
-
-```text
-Document
-  Filter "javascript"
-    Interpolation "\#{a(\n    b\n  )}"
-```
-
 ## Rendering edge cases
 
 ### The first attribute raises after begin
@@ -3856,246 +4533,7 @@ A
 
 Each pair shows the full interpolation and the Ruby expression inside it, in source order. An empty list means the parser found no interpolation nodes.
 
-### Text and tags
-
-Haml
-
-```haml
-#@foo
-```
-
-Interpolations
-
-```json
-[["#@foo","@foo"]]
-```
-
----
-
-Haml
-
-```haml
-#@foo.bar
-```
-
-Interpolations
-
-```json
-[["#@foo","@foo"]]
-```
-
----
-
-Haml
-
-```haml
-#@foo{a: 1}
-```
-
-Interpolations
-
-```json
-[["#@foo","@foo"]]
-```
-
----
-
-Haml
-
-```haml
-%p #@foo
-```
-
-Interpolations
-
-```json
-[["#@foo","@foo"]]
-```
-
----
-
-Haml
-
-```haml
-%p #$PROGRAM_NAME
-```
-
-Interpolations
-
-```json
-[["#$PROGRAM_NAME","$PROGRAM_NAME"]]
-```
-
----
-
-Haml
-
-```haml
-%p #$0 #$1
-```
-
-Interpolations
-
-```json
-[["#$0","$0"],["#$1","$1"]]
-```
-
----
-
-Haml
-
-```haml
-%p 日本#@foo語#{1 + 1}#$PROGRAM_NAME
-```
-
-Interpolations
-
-```json
-[["#@foo","@foo"],["#{1 + 1}","1 + 1"],["#$PROGRAM_NAME","$PROGRAM_NAME"]]
-```
-
----
-
-Haml
-
-```haml
-%p!#@foo
-```
-
-Interpolations
-
-```json
-[["#@foo","@foo"]]
-```
-
----
-
-Haml
-
-```haml
-%p{a: 1}#@foo
-```
-
-Interpolations
-
-```json
-[["#@foo","@foo"]]
-```
-
----
-
-Haml
-
-```haml
-%p<#@foo
-```
-
-Interpolations
-
-```json
-[["#@foo","@foo"]]
-```
-
----
-
-Haml
-
-```haml
-== #@foo
-```
-
-Interpolations
-
-```json
-[["#@foo","@foo"]]
-```
-
----
-
-Haml
-
-```haml
-! #@foo
-```
-
-Interpolations
-
-```json
-[["#@foo","@foo"]]
-```
-
----
-
-Haml
-
-```haml
-!#@foo
-```
-
-Interpolations
-
-```json
-[["#@foo","@foo"]]
-```
-
----
-
-Haml
-
-```haml
-\#@foo
-```
-
-Interpolations
-
-```json
-[["#@foo","@foo"]]
-```
-
----
-
-Haml
-
-```haml
-a #@foo |
-  b |
-```
-
-Interpolations
-
-```json
-[["#@foo","@foo"]]
-```
-
----
-
-Haml
-
-```haml
-/ #@foo
-```
-
-Interpolations
-
-```json
-[["#@foo","@foo"]]
-```
-
----
-
-Haml
-
-```haml
-%p{a: 1}##@foo
-```
-
-Interpolations
-
-```json
-[["#@foo","@foo"]]
-```
-
----
+### Expressions after tag attributes and whitespace markers
 
 Haml
 
@@ -4107,6 +4545,12 @@ Interpolations
 
 ```json
 [["#{1 + 1}","1 + 1"]]
+```
+
+HTML
+
+```html
+<p a="1">2</p>
 ```
 
 ---
@@ -4123,6 +4567,12 @@ Interpolations
 [["#{1 + 1}","1 + 1"]]
 ```
 
+HTML
+
+```html
+<p a="true">2</p>
+```
+
 ---
 
 Haml
@@ -4135,6 +4585,12 @@ Interpolations
 
 ```json
 [["#{1 + 1}","1 + 1"]]
+```
+
+HTML
+
+```html
+<p>2</p>
 ```
 
 ---
@@ -4151,112 +4607,13 @@ Interpolations
 [["#{1 + 1}","1 + 1"]]
 ```
 
-### Filters
+HTML
 
-Haml
-
-```haml
-:cdata
-  #@foo
+```html
+<div class="a">2</div>
 ```
 
-Interpolations
-
-```json
-[["#@foo","@foo"]]
-```
-
----
-
-Haml
-
-```haml
-:coffee
-  a = '#@foo'
-```
-
-Interpolations
-
-```json
-[["#@foo","@foo"]]
-```
-
----
-
-Haml
-
-```haml
-:css
-  #@foo
-```
-
-Interpolations
-
-```json
-[["#@foo","@foo"]]
-```
-
----
-
-Haml
-
-```haml
-:escaped
-  #@foo
-```
-
-Interpolations
-
-```json
-[["#@foo","@foo"]]
-```
-
----
-
-Haml
-
-```haml
-:javascript
-  #@foo
-```
-
-Interpolations
-
-```json
-[["#@foo","@foo"]]
-```
-
----
-
-Haml
-
-```haml
-:plain
-  #@foo
-```
-
-Interpolations
-
-```json
-[["#@foo","@foo"]]
-```
-
----
-
-Haml
-
-```haml
-:preserve
-  #@foo
-```
-
-Interpolations
-
-```json
-[["#@foo","@foo"]]
-```
-
-### Literal text and attributes
+### Literal text, attributes, and filters
 
 Haml
 
@@ -4268,6 +4625,12 @@ Interpolations
 
 ```json
 []
+```
+
+HTML
+
+```html
+a #@foo
 ```
 
 ---
@@ -4284,6 +4647,12 @@ Interpolations
 []
 ```
 
+HTML
+
+```html
+a #$PROGRAM_NAME
+```
+
 ---
 
 Haml
@@ -4296,6 +4665,12 @@ Interpolations
 
 ```json
 []
+```
+
+HTML
+
+```html
+a #@@foo
 ```
 
 ---
@@ -4312,6 +4687,12 @@ Interpolations
 []
 ```
 
+HTML
+
+```html
+<div id="@foo"></div>
+```
+
 ---
 
 Haml
@@ -4324,6 +4705,12 @@ Interpolations
 
 ```json
 []
+```
+
+HTML
+
+```html
+<div class="bar" id="@foo">text</div>
 ```
 
 ---
@@ -4340,6 +4727,12 @@ Interpolations
 []
 ```
 
+HTML
+
+```html
+<div class="a" id="@foo"></div>
+```
+
 ---
 
 Haml
@@ -4352,6 +4745,12 @@ Interpolations
 
 ```json
 []
+```
+
+HTML
+
+```html
+<p title="#@foo"></p>
 ```
 
 ---
@@ -4368,6 +4767,12 @@ Interpolations
 []
 ```
 
+HTML
+
+```html
+<p title="#$PROGRAM_NAME"></p>
+```
+
 ---
 
 Haml
@@ -4380,6 +4785,12 @@ Interpolations
 
 ```json
 []
+```
+
+HTML
+
+```html
+<p title="#@foo"></p>
 ```
 
 ---
@@ -4396,6 +4807,12 @@ Interpolations
 []
 ```
 
+HTML
+
+```html
+<p title="#@foo"></p>
+```
+
 ---
 
 Haml
@@ -4410,6 +4827,12 @@ Interpolations
 []
 ```
 
+HTML
+
+```html
+<p title="#@foo"></p>
+```
+
 ---
 
 Haml
@@ -4422,6 +4845,12 @@ Interpolations
 
 ```json
 []
+```
+
+HTML
+
+```html
+<!-- #@foo -->
 ```
 
 ---
@@ -4439,6 +4868,13 @@ Interpolations
 []
 ```
 
+HTML
+
+```html
+#@foo
+
+```
+
 ---
 
 Haml
@@ -4454,6 +4890,12 @@ Interpolations
 []
 ```
 
+HTML
+
+```html
+#@foo
+```
+
 ---
 
 Haml
@@ -4467,4 +4909,12 @@ Interpolations
 
 ```json
 []
+```
+
+HTML
+
+```html
+<script>
+  #@foo
+</script>
 ```
