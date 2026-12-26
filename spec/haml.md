@@ -2,7 +2,9 @@
 
 The [Haml guide](../docs/haml.md) covers the language. Here each example checks a syntax tree, rendered HTML, parser diagnostics, or a combination. A tree alone requires a successful parse without running the template. For examples shared with the guide, the guide checks the HTML.
 
-In syntax error examples, 👉 and 👈 surround the expected error range. Adjacent markers indicate a single position. The test removes both markers before parsing. A code block includes its final newline unless marked otherwise.
+In syntax error examples, 👉 and 👈 surround the expected error range. Adjacent markers indicate a single position. The test removes both markers before parsing.
+
+Haml and HTML blocks include their final newline by default. A trailing ⛔ marks the end of the text. The test removes the marker and the newline that follows it.
 
 ## Elements
 
@@ -3084,11 +3086,11 @@ HTML
 
 ### Indentation
 
-Haml (no trailing newline)
+Haml
 
 ```haml
   👉%p Hello
-👈
+👈⛔
 ```
 
 Parse errors
@@ -3099,13 +3101,13 @@ unexpected indentation
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 %main
   %article
       👉%p Hello
-👈
+👈⛔
 ```
 
 Parse errors
@@ -3116,13 +3118,13 @@ unexpected indentation
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 %main
     %article
   👉%footer
-👈
+👈⛔
 ```
 
 Parse errors
@@ -3133,12 +3135,12 @@ unexpected indentation
 
 ### Conflicting content
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 %p Hello
   👉%strong Ruby
-👈
+👈⛔
 ```
 
 Parse errors
@@ -3183,12 +3185,12 @@ self-closing tag cannot have content
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 %br/
   👉Hello
-👈
+👈⛔
 ```
 
 Parse errors
@@ -3401,10 +3403,10 @@ expected Ruby continuation
 
 ### Unclosed reference after indexing
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-%p👉[👈items[0]
+%p👉[👈items[0]⛔
 ```
 
 Parse errors
@@ -3415,10 +3417,10 @@ unclosed object reference
 
 ### Unclosed outer attribute hash
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-%p👉{👈data: {a: 1}
+%p👉{👈data: {a: 1}⛔
 ```
 
 Parse errors
@@ -3429,10 +3431,10 @@ unclosed attribute hash
 
 ### Unclosed interpolation after Japanese text
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-日本語👉#{items.map { |x| x }👈
+日本語👉#{items.map { |x| x }👈⛔
 ```
 
 Parse errors
@@ -3642,13 +3644,13 @@ Document
 
 ### The first attribute raises after begin
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 - begin
   %i{title: raise}
 - rescue
-  ok
+  ok⛔
 ```
 
 HTML
@@ -3659,42 +3661,42 @@ ok
 
 ### A yielding helper returns a number
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 = 2.times do
-  inside
+  inside⛔
 ```
 
-HTML (no trailing newline)
+HTML
 
 ```html
-2
+2⛔
 ```
 
 ### A trimmed tag at the start of a branch
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 a
 - if true
-  %b> c
+  %b> c⛔
 ```
 
-HTML (no trailing newline)
+HTML
 
 ```html
-a<b>c</b>
+a<b>c</b>⛔
 ```
 
 ### Plain text and LF line endings
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 :plain
-  hello
+  hello⛔
 ```
 
 HTML
@@ -3705,13 +3707,13 @@ hello
 
 ### Multiline Markdown and LF line endings
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 :markdown
   hello
   line #{1 +
-    __LINE__}
+    __LINE__}⛔
 ```
 
 HTML
@@ -3724,10 +3726,10 @@ line 5</p>
 
 ### An empty plain filter
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-:plain
+:plain⛔
 ```
 
 HTML
@@ -3738,12 +3740,12 @@ HTML
 
 ### A trimmed sibling after a loop and LF line endings
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 - xs.each do |i|
   %i= i
-%b> B
+%b> B⛔
 ```
 
 Local variables
@@ -3752,72 +3754,72 @@ Local variables
 {"xs":[1,2]}
 ```
 
-HTML (no trailing newline)
+HTML
 
 ```html
 <i>1</i>
 <i>2</i>
-<b>B</b>
+<b>B</b>⛔
 ```
 
 ### A trimmed sibling after unless and LF line endings
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 - unless false
   A
-%b> B
+%b> B⛔
 ```
 
-HTML (no trailing newline)
+HTML
 
 ```html
 A
-<b>B</b>
+<b>B</b>⛔
 ```
 
 ### Nested conditions before a trimmed tag and LF line endings
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 - if true
   - if true
     A
-%b> B
+%b> B⛔
 ```
 
-HTML (no trailing newline)
+HTML
 
 ```html
-A<b>B</b>
+A<b>B</b>⛔
 ```
 
 ### A space before a continuation marker and LF line endings
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 one |
   two |
-%b> B
+%b> B⛔
 ```
 
-HTML (no trailing newline)
+HTML
 
 ```html
-one two <b>B</b>
+one two <b>B</b>⛔
 ```
 
 ### An interpolated plain filter and LF line endings
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 :plain
   t #{x}
-%b> B
+%b> B⛔
 ```
 
 Local variables
@@ -3826,28 +3828,28 @@ Local variables
 {"x":"X"}
 ```
 
-HTML (no trailing newline)
+HTML
 
 ```html
 t X
-<b>B</b>
+<b>B</b>⛔
 ```
 
 ### A Haml comment before a trimmed tag and LF line endings
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 A
 -# hidden
-%b> B
+%b> B⛔
 ```
 
-HTML (no trailing newline)
+HTML
 
 ```html
 A
-<b>B</b>
+<b>B</b>⛔
 ```
 
 ## Interpolation boundaries
@@ -3856,10 +3858,10 @@ Each pair shows the full interpolation and the Ruby expression inside it, in sou
 
 ### Text and tags
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-#@foo
+#@foo⛔
 ```
 
 Interpolations
@@ -3870,10 +3872,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-#@foo.bar
+#@foo.bar⛔
 ```
 
 Interpolations
@@ -3884,10 +3886,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-#@foo{a: 1}
+#@foo{a: 1}⛔
 ```
 
 Interpolations
@@ -3898,10 +3900,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-%p #@foo
+%p #@foo⛔
 ```
 
 Interpolations
@@ -3912,10 +3914,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-%p #$PROGRAM_NAME
+%p #$PROGRAM_NAME⛔
 ```
 
 Interpolations
@@ -3926,10 +3928,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-%p #$0 #$1
+%p #$0 #$1⛔
 ```
 
 Interpolations
@@ -3940,10 +3942,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-%p 日本#@foo語#{1 + 1}#$PROGRAM_NAME
+%p 日本#@foo語#{1 + 1}#$PROGRAM_NAME⛔
 ```
 
 Interpolations
@@ -3954,10 +3956,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-%p!#@foo
+%p!#@foo⛔
 ```
 
 Interpolations
@@ -3968,10 +3970,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-%p{a: 1}#@foo
+%p{a: 1}#@foo⛔
 ```
 
 Interpolations
@@ -3982,10 +3984,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-%p<#@foo
+%p<#@foo⛔
 ```
 
 Interpolations
@@ -3996,10 +3998,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-== #@foo
+== #@foo⛔
 ```
 
 Interpolations
@@ -4010,10 +4012,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-! #@foo
+! #@foo⛔
 ```
 
 Interpolations
@@ -4024,10 +4026,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-!#@foo
+!#@foo⛔
 ```
 
 Interpolations
@@ -4038,10 +4040,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-\#@foo
+\#@foo⛔
 ```
 
 Interpolations
@@ -4052,11 +4054,11 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 a #@foo |
-  b |
+  b |⛔
 ```
 
 Interpolations
@@ -4067,10 +4069,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-/ #@foo
+/ #@foo⛔
 ```
 
 Interpolations
@@ -4081,10 +4083,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-%p{a: 1}##@foo
+%p{a: 1}##@foo⛔
 ```
 
 Interpolations
@@ -4095,10 +4097,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-%p{a: 1}#{1 + 1}
+%p{a: 1}#{1 + 1}⛔
 ```
 
 Interpolations
@@ -4109,10 +4111,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-%p(a)#{1 + 1}
+%p(a)#{1 + 1}⛔
 ```
 
 Interpolations
@@ -4123,10 +4125,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-%p<#{1 + 1}
+%p<#{1 + 1}⛔
 ```
 
 Interpolations
@@ -4137,10 +4139,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-.a>#{1 + 1}
+.a>#{1 + 1}⛔
 ```
 
 Interpolations
@@ -4151,11 +4153,11 @@ Interpolations
 
 ### Filters
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 :cdata
-  #@foo
+  #@foo⛔
 ```
 
 Interpolations
@@ -4166,11 +4168,11 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 :coffee
-  a = '#@foo'
+  a = '#@foo'⛔
 ```
 
 Interpolations
@@ -4181,11 +4183,11 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 :css
-  #@foo
+  #@foo⛔
 ```
 
 Interpolations
@@ -4196,11 +4198,11 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 :escaped
-  #@foo
+  #@foo⛔
 ```
 
 Interpolations
@@ -4211,11 +4213,11 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 :javascript
-  #@foo
+  #@foo⛔
 ```
 
 Interpolations
@@ -4226,11 +4228,11 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 :plain
-  #@foo
+  #@foo⛔
 ```
 
 Interpolations
@@ -4241,11 +4243,11 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 :preserve
-  #@foo
+  #@foo⛔
 ```
 
 Interpolations
@@ -4256,10 +4258,10 @@ Interpolations
 
 ### Literal text and attributes
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-a \#@foo
+a \#@foo⛔
 ```
 
 Interpolations
@@ -4270,10 +4272,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-a \#$PROGRAM_NAME
+a \#$PROGRAM_NAME⛔
 ```
 
 Interpolations
@@ -4284,10 +4286,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-a \#@@foo
+a \#@@foo⛔
 ```
 
 Interpolations
@@ -4298,10 +4300,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-%div#@foo
+%div#@foo⛔
 ```
 
 Interpolations
@@ -4312,10 +4314,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-%div#@foo.bar text
+%div#@foo.bar text⛔
 ```
 
 Interpolations
@@ -4326,10 +4328,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-.a#@foo
+.a#@foo⛔
 ```
 
 Interpolations
@@ -4340,10 +4342,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-%p(title="#@foo")
+%p(title="#@foo")⛔
 ```
 
 Interpolations
@@ -4354,10 +4356,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-%p(title="#$PROGRAM_NAME")
+%p(title="#$PROGRAM_NAME")⛔
 ```
 
 Interpolations
@@ -4368,10 +4370,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-%p(title="\#@foo")
+%p(title="\#@foo")⛔
 ```
 
 Interpolations
@@ -4382,10 +4384,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-%p(title='#@foo')
+%p(title='#@foo')⛔
 ```
 
 Interpolations
@@ -4396,10 +4398,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-%p(title='\#@foo')
+%p(title='\#@foo')⛔
 ```
 
 Interpolations
@@ -4410,10 +4412,10 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
-/ \#@foo
+/ \#@foo⛔
 ```
 
 Interpolations
@@ -4424,11 +4426,11 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 :erb
-  #@foo
+  #@foo⛔
 ```
 
 Interpolations
@@ -4439,11 +4441,11 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 :escaped
-  \#@foo
+  \#@foo⛔
 ```
 
 Interpolations
@@ -4454,11 +4456,11 @@ Interpolations
 
 ---
 
-Haml (no trailing newline)
+Haml
 
 ```haml
 :javascript
-  \#@foo
+  \#@foo⛔
 ```
 
 Interpolations

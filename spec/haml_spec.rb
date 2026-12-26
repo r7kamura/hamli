@@ -15,7 +15,7 @@ module HamlExamples
     'Syntax tree' => 'text'
   }.freeze
 
-  def self.read(path)
+  def self.read(path, markers: false)
     examples = {}
     relative_path = File.join(File.basename(File.dirname(path)), File.basename(path))
     blocks = nil
@@ -45,7 +45,11 @@ module HamlExamples
     end
     raise "No examples in #{path}" if examples.empty?
 
+    return examples unless markers
+
     examples.each_value do |blocks|
+      blocks['Haml'].delete_suffix!("⛔\n")
+      blocks['HTML']&.delete_suffix!("⛔\n")
       extract_error_range(blocks) if blocks.key?('Parse errors')
     end
     examples
@@ -96,7 +100,7 @@ RSpec.describe 'Haml' do
   end
 
   guide = HamlExamples.read(File.expand_path('../docs/haml.md', __dir__))
-  specifications = HamlExamples.read(File.join(__dir__, 'haml.md'))
+  specifications = HamlExamples.read(File.join(__dir__, 'haml.md'), markers: true)
 
   guide.each do |title, blocks|
     raise "Missing HTML in #{title}" unless blocks.key?('HTML')
