@@ -34,6 +34,12 @@ RSpec.describe 'Hamli::Parser' do
     expect(error.location).to have_attributes(slice: 'else', start_line: 3, start_character_column: 4)
   end
 
+  it 'reports an orphan else before errors in its children' do
+    errors = Hamli.parse("- else\n  - end").errors
+
+    expect(errors.map(&:message)).to eq(['unexpected else', 'explicit end'])
+  end
+
   it 'accepts an else across silent comments' do
     expect(Hamli.parse("- if ok\r\n  日本語\r\n-# note\r\n- else\r\n  no").errors).to be_empty
   end

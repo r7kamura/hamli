@@ -50,18 +50,21 @@ module Hamli
           next
         end
 
-        node = parse_line(nodes)
-        nodes << node if node
+        node = parse_line
+        next unless node
+
+        diagnose_else(node, nodes) if node.is_a?(ControlNode)
+        nodes << node
       end
       nodes.freeze
     end
 
-    def parse_line(siblings)
+    def parse_line
       start = @scanner.pos
       if @scanner.skip(/-#[^\r\n]*/)
         finish_line(HamlCommentNode.new(flat_block_location(start)))
       elsif @scanner.skip(/-/)
-        parse_control(start, siblings)
+        parse_control(start)
       elsif @scanner.skip(/:(\w+)[ \t]*(?=\r|\n|\z)/)
         name = @scanner[1]
         finish_line(parse_filter(flat_block_location(start), name))
@@ -160,7 +163,7 @@ module Hamli
       OutputNode.new(span, children, start, operator_bytesize, joined)
     end
 
-    def parse_control(start, siblings)
+    def parse_control(start)
       @scanner.skip(/[ \t]+/)
       first = @scanner.pos
       body = @scanner.scan_line_content
@@ -171,16 +174,17 @@ module Hamli
 
       joined = join_script(body, spaced: first > start + 1)
       span = location(first, @scanner.pos)
-      diagnose_else(siblings, span, joined || body) if body.match?(/\Aelse\b/)
       ControlNode.new(span, parse_nested_lines, start, 1, joined)
     end
 
-    def diagnose_else(siblings, span, ruby_source)
-      return unless ControlNode.continuation?(ruby_source)
+    def diagnose_else(node, siblings)
+      return unless node.slice.match?(/\Aelse\b/) && node.continuation?
       return if siblings.reverse_each.any?(ScriptNode)
 
-      first = span.start_byte_offset
-      @errors << Diagnostic.new(location(first, first + 'else'.bytesize), 'unexpected else')
+      first = node.location.start_byte_offset
+      error = Diagnostic.new(location(first, first + 'else'.bytesize), 'unexpected else')
+      first_child_error = @errors.index { |item| item.location.start_byte_offset > node.location.end_byte_offset }
+      @errors.insert(first_child_error || @errors.size, error)
     end
 
     def join_script(body, spaced:)
