@@ -10,8 +10,6 @@ Add Hamli to your Gemfile:
 gem 'hamli'
 ```
 
-Run `bundle install`.
-
 ## Usage
 
 In Rails, Hamli automatically renders `.haml` views.
