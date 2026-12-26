@@ -160,6 +160,12 @@ RSpec.describe 'Hamli::Parser' do
         end
       end
     end
+
+    it 'retains whitespace control between attributes and the output marker' do
+      tag = Hamli.parse('%span{ title: title }><= name').document.body.first
+      expect(tag.whitespace_control_location.slice).to eq('><')
+      expect(tag.body.first.slice).to eq('name')
+    end
   end
 
   describe 'attributes' do
@@ -199,6 +205,35 @@ RSpec.describe 'Hamli::Parser' do
       expect(tags.map(&:name)).to eq(%w[h2 p footer])
       expect(tags.last.body.first.slice).to eq('post.author')
     end
+
+    it 'retains the full HTML attribute group without losing Ruby after it' do
+      source = '%p(title="a) #{fn("x")}" disabled)= value'
+      tag = Hamli.parse(source).document.body.first
+      expect(tag.attributes.first).to be_a(Hamli::HtmlAttributesNode)
+      expect(tag.attributes.first.content_location.slice).to eq('title="a) #{fn("x")}" disabled')
+      expect(tag.body.first.slice).to eq('value')
+    end
+
+    [['(disabled)', '{ title: title }'], ['{ title: title }', '(disabled)']].each do |groups|
+      it "keeps mixed attributes in source order for #{groups.join}" do
+        source = "%p.notice#{groups.join}>=title"
+        result = Hamli.parse(source)
+        tag = result.document.body.first
+        expect(tag.attributes.map(&:slice)).to eq(['.notice', *groups])
+        expect(tag.whitespace_control_location.slice).to eq('>')
+      end
+    end
+
+    it 'reports an error when the second attribute group is incomplete' do
+      source = "%p(disabled){ title: title\n%h2=title"
+      expect(Hamli.parse(source).errors).not_to be_empty
+    end
+
+    it 'reports an error for incomplete HTML attributes' do
+      source = "%p(title=\"broken)\n%h2=title"
+      result = Hamli.parse(source)
+      expect(result.errors.size).to eq(1)
+    end
   end
 
   describe 'output' do
@@ -214,6 +249,20 @@ RSpec.describe 'Hamli::Parser' do
       result = Hamli.parse("%p=  \r\n= title\r\n~")
       expect(result.errors.map { |error| error.location.slice }).to eq(%w[= ~])
       expect(result.document.each_descendant(type: Hamli::ScriptNode).map(&:slice)).to eq(['title'])
+    end
+
+    it 'allows Ruby percent literals and symbols after script markers' do
+      tree = Hamli.parse("- %i(one two).each do |item|\n  = :symbol").document
+      expect(tree.each_descendant(type: Hamli::ScriptNode).map(&:slice)).to eq(['%i(one two).each do |item|', ':symbol'])
+    end
+
+    %w[!= &= ~ !~ &~].each do |marker|
+      it "retains #{marker} as the output marker" do
+        source = "%p#{marker}title"
+        output = Hamli.parse(source).document.body.first.body.first
+        expect(output.operator_location.slice).to eq(marker)
+        expect(output.slice).to eq('title')
+      end
     end
   end
 
@@ -255,6 +304,36 @@ RSpec.describe 'Hamli::Parser' do
       expect(result.errors.map(&:message)).to eq(['unexpected indentation'])
       expect(footer.name).to eq('footer')
     end
+
+    it 'retains the original ranges of a continued comment and its interpolation' do
+      source = "/ \u65e5 |\r\n  \#{name} |"
+      comment, sibling = Hamli.parse("%p before\r\n#{source}\r\n%p after").document.body.drop(1)
+      expect(comment.slice).to eq(source)
+      expect(comment.content.body.first.slice).to eq('#{name}')
+      expect([comment, comment.content.body.first, sibling].map { |node| node.location.start_line }).to eq([2, 3, 4])
+    end
+
+    it 'retains the original ranges of a nested conditional comment and its interpolation' do
+      source = "/[[日本 IE]] |\r\n  \#{name} |"
+      comment, sibling = Hamli.parse("%p before\r\n#{source}\r\n%p after").document.body.drop(1)
+      expect([comment.slice, comment.condition, comment.content.body.first.slice]).to eq([source, '[[日本 IE]]', '#{name}'])
+      expect([comment, comment.content.body.first, sibling].map { |node| node.location.start_line }).to eq([2, 3, 4])
+      expect(comment.content.body.first.location.start_character_column).to eq(2)
+    end
+
+    it 'keeps the children of a nested conditional comment inside it' do
+      comment, sibling = Hamli.parse("/[[if IE]]\n  %span hello\n  world\n%p after").document.body
+      expect(comment.body.map { |node| node.location.start_line }).to eq([2, 3])
+      expect(comment.body.first).to be_a(Hamli::TagNode)
+      expect(comment.condition).to eq('[[if IE]]')
+      expect(sibling.location.start_line).to eq(4)
+    end
+
+    it 'distinguishes HTML comments from silent comments' do
+      tree = Hamli.parse("/[if IE]\n  %p= title\n-# hidden\n  %p= ignored").document
+      expect(tree.body.map(&:class)).to eq([Hamli::HtmlCommentNode, Hamli::HamlCommentNode])
+      expect(tree.each_descendant(type: Hamli::OutputNode).map(&:slice)).to eq(['title'])
+    end
   end
 
   describe 'Haml comments' do
@@ -285,6 +364,14 @@ RSpec.describe 'Hamli::Parser' do
 
     it 'allows mixed whitespace after the filter indentation' do
       expect(Hamli.parse("%p\n  :plain\n    text\n    \tmore")).to be_success
+    end
+
+    it 'does not inspect the body of a filter' do
+      source = ":css\r\n  .class {\r\n    =ignored\r\n  }\r\n%p=title"
+      tree = Hamli.parse(source).document
+      expect(tree.body.first.name).to eq('css')
+      expect(tree.body.first.slice).to end_with('  }')
+      expect(tree.each_descendant(type: Hamli::OutputNode).map(&:slice)).to eq(['title'])
     end
   end
 
@@ -374,6 +461,13 @@ RSpec.describe 'Hamli::Parser' do
       expect(nodes.map(&:operator)).to all(be_nil)
       expect(nodes.map(&:operator_location)).to all(be_nil)
     end
+
+    it 'keeps entities, escaped text and trailing spaces out of scripts' do
+      result = Hamli.parse("&nbsp;\n\\- literal\n%ul  \n  %li Item")
+      expect(result.errors).to be_empty
+      expect(result.document.each_descendant(type: Hamli::ScriptNode).to_a).to be_empty
+      expect(result.document.body.last.body.first.name).to eq('li')
+    end
   end
 
   describe 'interpolation' do
@@ -401,6 +495,12 @@ RSpec.describe 'Hamli::Parser' do
         result = Hamli.parse("#{marker} foo do\n  \#{a}")
         expect(result.document.each_descendant(type: Hamli::InterpolationNode).map(&:slice)).to eq(['#{a}'])
       end
+    end
+
+    it 'finds nested Ruby and skips escaped delimiters in multibyte text' do
+      source = '%p 名 #{items.map { |item| item.name }} \#{ignored} #{user["}"]}'
+      parts = Hamli.parse(source).document.each_descendant(type: Hamli::InterpolationNode)
+      expect(parts.map { |part| part.content_location.slice }).to eq(['items.map { |item| item.name }', 'user["}"]'])
     end
   end
 

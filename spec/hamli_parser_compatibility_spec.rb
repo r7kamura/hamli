@@ -24,6 +24,21 @@ RSpec.describe Hamli do
         expect(ExpressionRanges.hamli(result.document)).to eq(expected)
       end
     end
+
+    [['(disabled)', '{ title: title }'], ['{ title: title }', '(disabled)']].each do |groups|
+      it "handles the script following #{groups.join}" do
+        source = "%p.notice#{groups.join}>=title"
+        result = described_class.parse(source)
+        expect(result.errors).to be_empty
+        expect(ExpressionRanges.hamli(result.document)).to eq(ExpressionRanges.haml(Haml::Parser.new({}).call(source)))
+      end
+    end
+
+    it 'matches Haml on interpolated text, including escapes' do
+      source = '%p Hello #{user.name}, \#{ignored} #{count}'
+      expected = ExpressionRanges.haml(Haml::Parser.new({}).call(source))
+      expect(ExpressionRanges.hamli(described_class.parse(source).document)).to eq(expected)
+    end
   end
 
   describe 'inline text' do
