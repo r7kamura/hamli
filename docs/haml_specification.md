@@ -1089,6 +1089,34 @@ HTML
 <a href="/posts?page=2">Page 2</a>
 ```
 
+---
+
+Haml
+
+```haml
+%div{title: '<x>'}
+```
+
+Options
+
+```json
+{"escape_attrs":false}
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "div"
+    HashAttributes "{title: '<x>'}"
+```
+
+HTML
+
+```html
+<div title="<x>"></div>
+```
+
 ### Punctuation in attribute names
 
 Haml
@@ -1473,6 +1501,60 @@ HTML
 
 ```html
 <p data-a="x" data-a-b="1" id="k"></p>
+```
+
+---
+
+A `data` or `aria` hash that contains itself is rendered without following the self-reference.
+
+Haml
+
+```haml
+- data = { a: { b: 'c' } }
+- data[:d] = data
+%div{ data: data }
+```
+
+Syntax tree
+
+```text
+Document
+  Control "- data = { a: { b: 'c' } }"
+  Control "- data[:d] = data"
+  Tag "div"
+    HashAttributes "{ data: data }"
+```
+
+HTML
+
+```html
+<div data-a-b="c"></div>
+```
+
+---
+
+Haml
+
+```haml
+- aria = { label: 'hi' }
+- aria[:describedby] = aria
+%div{ aria: aria }
+```
+
+Syntax tree
+
+```text
+Document
+  Control "- aria = { label: 'hi' }"
+  Control "- aria[:describedby] = aria"
+  Tag "div"
+    HashAttributes "{ aria: aria }"
+```
+
+HTML
+
+```html
+<div aria-label="hi"></div>
 ```
 
 ## Attribute merging and object references
@@ -2473,6 +2555,37 @@ HTML
 Live
 ```
 
+---
+
+Haml
+
+```haml
+- case [1, 2]
+- in [1, x]
+  %p= x
+- else
+  %p no
+```
+
+Syntax tree
+
+```text
+Document
+  Control "- case [1, 2]"
+  Control "- in [1, x]"
+    Tag "p"
+      Output "= x"
+  Control "- else"
+    Tag "p"
+      Text "no"
+```
+
+HTML
+
+```html
+<p>2</p>
+```
+
 ### Iteration
 
 Haml
@@ -2731,6 +2844,39 @@ HTML
 
 ```html
 Read (<a href="/docs">the guide</a>).
+```
+
+---
+
+Haml
+
+```haml
+%div
+  %p Hello
+  %p World
+```
+
+Options
+
+```json
+{"remove_whitespace":true}
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "div"
+    Tag "p"
+      Text "Hello"
+    Tag "p"
+      Text "World"
+```
+
+HTML
+
+```html
+<div><p>Hello</p><p>World</p></div>
 ```
 
 ### Whitespace inside an element
@@ -3438,6 +3584,60 @@ HTML
 
 ```html
 <a href="/account" title="Manage your profile">Account</a>
+```
+
+---
+
+Haml
+
+```haml
+%div{ a: <<~X,
+  hi
+  X
+  b: 2 }
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "div"
+    HashAttributes "{ a: <<~X,\n  hi\n  X\n  b: 2 }"
+```
+
+HTML
+
+```html
+<div a="hi
+" b="2"></div>
+```
+
+---
+
+Haml
+
+```haml
+- b = 2
+- rest = { c: 3 }
+%div{ a: 1,
+      b:,
+      **rest }
+```
+
+Syntax tree
+
+```text
+Document
+  Control "- b = 2"
+  Control "- rest = { c: 3 }"
+  Tag "div"
+    HashAttributes "{ a: 1,\n      b:,\n      **rest }"
+```
+
+HTML
+
+```html
+<div a="1" b="2" c="3"></div>
 ```
 
 ### Line numbers after a continuation
