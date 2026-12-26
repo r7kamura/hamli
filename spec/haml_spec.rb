@@ -27,7 +27,7 @@ module HamlExamples
         elsif line.start_with?('```')
           raise "Missing label at line #{file.lineno}"
         else
-          label = line.chomp
+          label = line.chomp.delete_prefix('<summary>').delete_suffix('</summary>')
           name = label.delete_suffix(' (no trailing newline)')
           next unless LANGUAGES.key?(name)
 
