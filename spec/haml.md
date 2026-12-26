@@ -18,7 +18,9 @@ Each valid example includes the syntax tree produced by Hamli.
 
 ## Elements
 
-### A div
+### Tags and inline content
+
+Write `%` followed by a tag name. Haml supplies the closing tag for `div`.
 
 Haml
 
@@ -39,7 +41,7 @@ HTML
 <div></div>
 ```
 
-### Inline text
+To put text inside the element, leave a space after the tag name and write the text on the same line.
 
 Haml
 
@@ -61,7 +63,9 @@ HTML
 <div>Hello world</div>
 ```
 
-### Nested divs
+### Nesting
+
+Indent a tag beneath another tag to make it a child of that element.
 
 Haml
 
@@ -86,7 +90,7 @@ HTML
 </div>
 ```
 
-### Nested tags
+The child can have its own inline content. Here the heading belongs to the article.
 
 Haml
 
@@ -112,7 +116,9 @@ HTML
 </article>
 ```
 
-### An automatically closed line break
+### Void elements
+
+HTML void elements such as `br` and `img` have no closing tag. Haml recognizes these names automatically.
 
 Haml
 
@@ -133,7 +139,7 @@ HTML
 <br>
 ```
 
-### An explicit slash on a void element
+A trailing `/` explicitly marks a tag as empty. For `br`, both forms produce the same HTML.
 
 Haml
 
@@ -154,7 +160,7 @@ HTML
 <br>
 ```
 
-### An automatically closed image
+An image can have attributes even though it has no content. Put the attributes in parentheses after `%img`.
 
 Haml
 
@@ -180,7 +186,9 @@ HTML
 <img alt="Logo" src="/logo.png">
 ```
 
-### A custom element
+### Tag names
+
+A hyphen can be part of a tag name. In `%turbo-frame#notifications`, the tag name ends at `#`, which introduces the ID.
 
 Haml
 
@@ -202,7 +210,7 @@ HTML
 <turbo-frame id="notifications"></turbo-frame>
 ```
 
-### A namespaced element
+A colon is also part of the tag name. Haml keeps the prefix in `svg:path`.
 
 Haml
 
@@ -223,7 +231,7 @@ HTML
 <svg:path></svg:path>
 ```
 
-### A mixed-case element name
+Haml preserves capitalization, including the uppercase `G` in `linearGradient`.
 
 Haml
 
@@ -244,7 +252,9 @@ HTML
 <linearGradient></linearGradient>
 ```
 
-### The default doctype
+### Doctype
+
+Place `!!!` at the start of a document to emit the default HTML5 doctype.
 
 Haml
 
@@ -265,7 +275,7 @@ HTML
 <!DOCTYPE html>
 ```
 
-### An HTML5 doctype
+Use `!!! 5` to request HTML5 explicitly.
 
 Haml
 

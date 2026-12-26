@@ -17,24 +17,28 @@ module HamlExamples
   def self.read(path)
     examples = {}
     blocks = nil
-    lines = File.foreach(path, encoding: 'UTF-8', universal_newline: true)
+    heading = nil
 
-    loop do
-      line = lines.next
-      if line.start_with?('## ')
-        blocks = nil
-      elsif line.start_with?('### ')
-        title = line.chomp.delete_prefix('### ')
-        raise "Duplicate heading: #{title}" if examples.key?(title)
+    File.open(path, encoding: 'UTF-8', universal_newline: true) do |file|
+      while (line = file.gets)
+        if (match = line.match(/\A#+ (.+)/))
+          heading = match[1]
+          blocks = nil
+        elsif line.start_with?('```')
+          raise "Missing label at line #{file.lineno}"
+        else
+          label = line.chomp
+          name = label.delete_suffix(' (no trailing newline)')
+          next unless LANGUAGES.key?(name)
 
-        blocks = {}
-        examples[title] = blocks
-      elsif LANGUAGES.key?(line.chomp.delete_suffix(' (no trailing newline)'))
-        raise "Missing example heading before #{line}" unless blocks
+          if name == 'Haml'
+            blocks = {}
+            examples["#{heading} (spec/haml.md:#{file.lineno})".strip] = blocks
+          end
+          raise "Missing Haml before #{label} at line #{file.lineno}" unless blocks
 
-        read_section(lines, blocks, line.chomp)
-      elsif line.start_with?('```')
-        raise "Missing label before #{line}"
+          read_section(file, blocks, label, name)
+        end
       end
     end
     raise "No examples in #{path}" if examples.empty?
@@ -42,16 +46,15 @@ module HamlExamples
     examples
   end
 
-  def self.read_section(lines, blocks, label)
-    name = label.delete_suffix(' (no trailing newline)')
+  def self.read_section(file, blocks, label, name)
     raise "Duplicate section: #{name}" if blocks.key?(name)
 
-    fence = lines.next
-    fence = lines.next while fence.strip.empty?
+    fence = file.readline
+    fence = file.readline while fence.strip.empty?
     raise "Unexpected code fence for #{label}" unless fence.chomp == "```#{LANGUAGES.fetch(name)}"
 
     content = +''
-    while (line = lines.next).chomp != '```'
+    while (line = file.readline).chomp != '```'
       content << line
     end
     blocks[name] = label == name ? content : content.delete_suffix("\n")
@@ -64,7 +67,6 @@ RSpec.describe 'Haml' do
   include TreeDump
 
   HamlExamples.read(File.join(__dir__, 'haml.md')).each do |title, blocks|
-    raise "Missing Haml in #{title}" unless blocks.key?('Haml')
     raise "Expected HTML or parse errors in #{title}" unless blocks.key?('HTML') ^ blocks.key?('Parse errors')
     raise "Missing syntax tree in #{title}" if blocks.key?('HTML') && !blocks.key?('Syntax tree')
     raise "Empty parse errors in #{title}" if blocks['Parse errors']&.strip == ''
