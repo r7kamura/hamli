@@ -2566,6 +2566,12 @@ RSpec.describe Hamli, '.compile' do
     end
   end
 
+  context 'with attribute values in a binary source' do
+    it 'renders non-ASCII attribute values from a binary source' do
+      expect(render_encoded_source("%p{title: '🍣', 'lang' => 'ja'}".b)).to eq(%(<p lang="ja" title="🍣"></p>\n))
+    end
+  end
+
   context 'with declared Windows-31J input' do
     let(:haml) do
       "-# coding: Windows-31J\n".b + "%p(title='日本') 日本語 \#{'語'}".encode('Windows-31J').b

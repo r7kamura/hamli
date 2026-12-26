@@ -886,6 +886,36 @@ HTML
 Haml
 
 ```haml
+%a#top.nav{href: "/docs", data: {section: "guide"}, hidden: true}
+```
+
+Options
+
+```json
+{"attr_quote":"*"}
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "a"
+    Id "#top"
+    Class ".nav"
+    HashAttributes "{href: \"/docs\", data: {section: \"guide\"}, hidden: true}"
+```
+
+HTML
+
+```html
+<a class=*nav* data-section=*guide* hidden href=*/docs* id=*top*></a>
+```
+
+---
+
+Haml
+
+```haml
 %a(href=url)
 ```
 
@@ -1115,6 +1145,118 @@ HTML
 
 ```html
 <div title="<x>"></div>
+```
+
+---
+
+Haml
+
+```haml
+%section{props, lang: "en"}
+```
+
+Local variables
+
+```json
+{"props":{"title":"Guide"}}
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "section"
+    HashAttributes "{props, lang: \"en\"}"
+```
+
+HTML
+
+```html
+<section lang="en" title="Guide"></section>
+```
+
+---
+
+Haml
+
+```haml
+%section{key => "Guide"}
+```
+
+Local variables
+
+```json
+{"key":"title"}
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "section"
+    HashAttributes "{key => \"Guide\"}"
+```
+
+HTML
+
+```html
+<section title="Guide"></section>
+```
+
+---
+
+Haml
+
+```haml
+%section{"ti#{part}" => "Guide"}
+```
+
+Local variables
+
+```json
+{"part":"tle"}
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "section"
+    HashAttributes "{\"ti\#{part}\" => \"Guide\"}"
+```
+
+HTML
+
+```html
+<section title="Guide"></section>
+```
+
+---
+
+Haml
+
+```haml
+%section{**props}
+```
+
+Local variables
+
+```json
+{"props":{"title":"Guide","lang":"en"}}
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "section"
+    HashAttributes "{**props}"
+```
+
+HTML
+
+```html
+<section lang="en" title="Guide"></section>
 ```
 
 ### Punctuation in attribute names
@@ -1796,6 +1938,74 @@ HTML
 
 ```html
 <div class="box large"></div>
+```
+
+---
+
+Haml
+
+```haml
+#main.box{id: [], class: []}
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "div"
+    Id "#main"
+    Class ".box"
+    HashAttributes "{id: [], class: []}"
+```
+
+HTML
+
+```html
+<div class="box" id="main"></div>
+```
+
+---
+
+Haml
+
+```haml
+%p{id: [nil, false], class: [nil, false], title: []}
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "p"
+    HashAttributes "{id: [nil, false], class: [nil, false], title: []}"
+```
+
+HTML
+
+```html
+<p class="" id="" title="[]"></p>
+```
+
+---
+
+Haml
+
+```haml
+%p{title: false, lang: nil}
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "p"
+    HashAttributes "{title: false, lang: nil}"
+```
+
+HTML
+
+```html
+<p lang="" title="false"></p>
 ```
 
 ### Object references
