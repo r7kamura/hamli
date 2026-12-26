@@ -2,7 +2,7 @@
 
 The [Haml guide](../docs/haml.md) covers the language. Here each example checks a syntax tree, rendered HTML, parser diagnostics, or a combination. A tree alone requires a successful parse without running the template. For examples shared with the guide, the guide checks the HTML.
 
-Error ranges follow the order of the diagnostics. Lines start at 1 and character columns start at 0. The end is exclusive. In examples with numbered markers, 1️⃣...2️⃣ spans the text between the markers and 1️⃣...1️⃣ marks a single position. The parser receives the template with the markers removed. A code block includes its final newline unless marked otherwise.
+In syntax error examples, 👉 and 👈 surround the expected error range. Adjacent markers indicate a single position. The test removes both markers before parsing. A code block includes its final newline unless marked otherwise.
 
 ## Elements
 
@@ -2894,10 +2894,11 @@ HTML
 
 ### Indentation
 
-Haml
+Haml (no trailing newline)
 
 ```haml
-  %p Hello
+  👉%p Hello
+👈
 ```
 
 Parse errors
@@ -2906,18 +2907,13 @@ Parse errors
 unexpected indentation
 ```
 
-Error ranges
-
-```text
-1:2...2:0
-```
-
-Haml
+Haml (no trailing newline)
 
 ```haml
 %main
   %article
-      %p Hello
+      👉%p Hello
+👈
 ```
 
 Parse errors
@@ -2926,51 +2922,35 @@ Parse errors
 unexpected indentation
 ```
 
-Error ranges
-
-```text
-3:6...4:0
-```
-
-Haml
+Haml (no trailing newline)
 
 ```haml
 %main
     %article
-  %footer
+  👉%footer
+👈
 ```
 
 Parse errors
 
 ```text
 unexpected indentation
-```
-
-Error ranges
-
-```text
-3:2...4:0
 ```
 
 ### Conflicting content
 
-Haml
+Haml (no trailing newline)
 
 ```haml
 %p Hello
-  %strong Ruby
+  👉%strong Ruby
+👈
 ```
 
 Parse errors
 
 ```text
 unexpected indentation
-```
-
-Error ranges
-
-```text
-2:2...3:0
 ```
 
 Haml
@@ -2994,7 +2974,7 @@ Document
 Haml
 
 ```haml
-%br/ 1️⃣Hello2️⃣
+%br/ 👉Hello👈
 ```
 
 Parse errors
@@ -3003,17 +2983,12 @@ Parse errors
 self-closing tag cannot have content
 ```
 
-Error ranges
-
-```text
-1️⃣...2️⃣
-```
-
-Haml
+Haml (no trailing newline)
 
 ```haml
 %br/
-  Hello
+  👉Hello
+👈
 ```
 
 Parse errors
@@ -3022,18 +2997,12 @@ Parse errors
 unexpected indentation
 ```
 
-Error ranges
-
-```text
-2:2...3:0
-```
-
 Hamli rejects the nested tag during parsing. Haml 7.5.2 generates Ruby that raises a `SyntaxError`.
 
 Haml
 
 ```haml
-= 1️⃣title2️⃣
+= 👉title👈
   %span More
 ```
 
@@ -3043,48 +3012,30 @@ Parse errors
 cannot nest content under an output expression
 ```
 
-Error ranges
-
-```text
-1️⃣...2️⃣
-```
-
 ### Missing shortcut names
 
 Haml
 
 ```haml
-%article1️⃣#2️⃣
+%article👉#👈
 ```
 
 Parse errors
 
 ```text
 unsupported syntax
-```
-
-Error ranges
-
-```text
-1️⃣...2️⃣
 ```
 
 Haml
 
 ```haml
-%article1️⃣.2️⃣
+%article👉.👈
 ```
 
 Parse errors
 
 ```text
 unsupported syntax
-```
-
-Error ranges
-
-```text
-1️⃣...2️⃣
 ```
 
 ### Incomplete attributes
@@ -3092,7 +3043,7 @@ Error ranges
 Haml
 
 ```haml
-%a1️⃣{2️⃣href: "/help"
+%a👉{👈href: "/help"
 ```
 
 Parse errors
@@ -3101,18 +3052,12 @@ Parse errors
 unclosed attribute hash
 ```
 
-Error ranges
-
-```text
-1️⃣...2️⃣
-```
-
 Hamli reports the missing closing parenthesis. Haml 7.5.2 renders `<a href="/help">-#</a>` instead.
 
 Haml
 
 ```haml
-%a1️⃣(2️⃣href="/help"
+%a👉(👈href="/help"
 ```
 
 Parse errors
@@ -3121,16 +3066,10 @@ Parse errors
 unclosed attribute list
 ```
 
-Error ranges
-
-```text
-1️⃣...2️⃣
-```
-
 Haml
 
 ```haml
-%a(href=1️⃣)
+%a(href=👉👈)
 ```
 
 Parse errors
@@ -3139,18 +3078,12 @@ Parse errors
 invalid attribute list
 ```
 
-Error ranges
-
-```text
-1️⃣...1️⃣
-```
-
 ### Unclosed expressions
 
 Haml
 
 ```haml
-%p1️⃣[2️⃣user
+%p👉[👈user
 ```
 
 Parse errors
@@ -3159,18 +3092,12 @@ Parse errors
 unclosed object reference
 ```
 
-Error ranges
-
-```text
-1️⃣...2️⃣
-```
-
 Hamli reports the missing closing brace. Haml 7.5.2 raises a `NoMethodError`.
 
 Haml
 
 ```haml
-%p Hello 1️⃣#{name2️⃣
+%p Hello 👉#{name👈
 ```
 
 Parse errors
@@ -3179,18 +3106,12 @@ Parse errors
 unclosed interpolation
 ```
 
-Error ranges
-
-```text
-1️⃣...2️⃣
-```
-
 ### Unmatched control lines
 
 Haml
 
 ```haml
-- 1️⃣else2️⃣
+- 👉else👈
   %p Missing
 ```
 
@@ -3200,30 +3121,18 @@ Parse errors
 unexpected else
 ```
 
-Error ranges
-
-```text
-1️⃣...2️⃣
-```
-
 Haml
 
 ```haml
 - if true
   %p Hello
-- 1️⃣end2️⃣
+- 👉end👈
 ```
 
 Parse errors
 
 ```text
 explicit end
-```
-
-Error ranges
-
-```text
-1️⃣...2️⃣
 ```
 
 ## Parser edge cases
@@ -3236,8 +3145,8 @@ Haml
 /
   %p hidden
 / inline
-  %p invalid
-%footer
+  👉%p invalid
+👈%footer
 ```
 
 Syntax tree
@@ -3257,18 +3166,12 @@ Parse errors
 unexpected indentation
 ```
 
-Error ranges
-
-```text
-4:2...5:0
-```
-
 ### A dangling comma
 
 Haml
 
 ```haml
-=foo,1️⃣
+=foo,👉👈
 ```
 
 Syntax tree
@@ -3284,18 +3187,12 @@ Parse errors
 expected Ruby continuation
 ```
 
-Error ranges
-
-```text
-1️⃣...1️⃣
-```
-
 ### Unclosed reference after indexing
 
 Haml (no trailing newline)
 
 ```haml
-%p1️⃣[2️⃣items[0]
+%p👉[👈items[0]
 ```
 
 Parse errors
@@ -3304,18 +3201,12 @@ Parse errors
 unclosed object reference
 ```
 
-Error ranges
-
-```text
-1️⃣...2️⃣
-```
-
 ### Unclosed outer attribute hash
 
 Haml (no trailing newline)
 
 ```haml
-%p1️⃣{2️⃣data: {a: 1}
+%p👉{👈data: {a: 1}
 ```
 
 Parse errors
@@ -3324,30 +3215,18 @@ Parse errors
 unclosed attribute hash
 ```
 
-Error ranges
-
-```text
-1️⃣...2️⃣
-```
-
 ### Unclosed interpolation after Japanese text
 
 Haml (no trailing newline)
 
 ```haml
-日本語1️⃣#{items.map { |x| x }2️⃣
+日本語👉#{items.map { |x| x }👈
 ```
 
 Parse errors
 
 ```text
 unclosed interpolation
-```
-
-Error ranges
-
-```text
-1️⃣...2️⃣
 ```
 
 ### A class variable attribute
