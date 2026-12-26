@@ -61,12 +61,17 @@ RSpec.describe Hamli, '.compile' do
           HAML
         end
 
+        let(:html) do
+          <<~HTML
+            <p lang="en" title="n"></p>
+            ok
+          HTML
+        end
+
         it 'avoids collisions with the output buffer and template locals' do
           template = Hamli::Template.new(buffer: '_hamli_attribute_0') { haml }
 
-          expect(template.render(Object.new, name: 'n', language: 'en')).to eq(
-            %(<p lang="en" title="n"></p>\nok\n)
-          )
+          expect(template.render(Object.new, name: 'n', language: 'en')).to eq(html)
         end
       end
     end
@@ -182,12 +187,19 @@ RSpec.describe Hamli, '.compile' do
           HAML
         end
 
+        let(:html) do
+          <<~HTML
+            <p a="two" b="3" z="&lt;one&gt;"></p>
+            4
+          HTML
+        end
+
         it 'evaluates multiline attributes in source order before sorting the output' do
           values = ['<one>', 'two']
           scope = Object.new
           scope.define_singleton_method(:item) { values.shift }
 
-          expect(Hamli::Template.new { haml }.render(scope)).to eq(%(<p a="two" b="3" z="&lt;one&gt;"></p>\n4\n))
+          expect(Hamli::Template.new { haml }.render(scope)).to eq(html)
         end
       end
 
@@ -198,10 +210,16 @@ RSpec.describe Hamli, '.compile' do
           HAML
         end
 
+        let(:html) do
+          <<~HTML
+            <a data-post-id="three" data-z="two" title="one"></a>
+          HTML
+        end
+
         it 'preserves evaluation order while sorting attributes' do
           calls = []
 
-          expect(render(haml, calls:)).to eq(%(<a data-post-id="three" data-z="two" title="one"></a>\n))
+          expect(render(haml, calls:)).to eq(html)
           expect(calls).to eq([1, 2, 3])
         end
       end
@@ -232,9 +250,15 @@ RSpec.describe Hamli, '.compile' do
           HAML
         end
 
+        let(:html) do
+          <<~HTML
+            <a aria-z="3" aria-a="4" data-z="1" data-a="2"></a>
+          HTML
+        end
+
         it 'keeps nested attributes before individual attributes with the same prefix' do
           expect(described_class.compile(haml)).not_to include('AttributeRenderer')
-          expect(render(haml)).to eq(%(<a aria-z="3" aria-a="4" data-z="1" data-a="2"></a>\n))
+          expect(render(haml)).to eq(html)
         end
       end
 
@@ -254,10 +278,16 @@ RSpec.describe Hamli, '.compile' do
           HAML
         end
 
+        let(:html) do
+          <<~HTML
+            <p a="a" class="c b a record" id="d_b_a_record_4"></p>
+          HTML
+        end
+
         it 'merges dynamic attributes between shorthand and object references' do
           object = stub_const('Record', Struct.new(:id)).new(4)
 
-          expect(render(haml, object:, x: 'a', y: 'b')).to eq(%(<p a="a" class="c b a record" id="d_b_a_record_4"></p>\n))
+          expect(render(haml, object:, x: 'a', y: 'b')).to eq(html)
         end
       end
 
@@ -268,10 +298,16 @@ RSpec.describe Hamli, '.compile' do
           HAML
         end
 
+        let(:html) do
+          <<~HTML
+            <p class="b a"></p>
+          HTML
+        end
+
         it 'evaluates hash and HTML values once in source order before merging' do
           values = %w[a b]
 
-          expect(render(haml, values:)).to eq(%(<p class="b a"></p>\n))
+          expect(render(haml, values:)).to eq(html)
           expect(values).to be_empty
         end
       end
@@ -283,10 +319,16 @@ RSpec.describe Hamli, '.compile' do
           HAML
         end
 
+        let(:html) do
+          <<~HTML
+            <a data-z="&quot;&amp;" data-a="&lt;&amp;"></a>
+          HTML
+        end
+
         it 'evaluates mixed attributes once in source order and escapes both values' do
           calls = []
 
-          expect(render(haml, calls:)).to eq(%(<a data-z="&quot;&amp;" data-a="&lt;&amp;"></a>\n))
+          expect(render(haml, calls:)).to eq(html)
           expect(calls).to eq([1, 2])
         end
       end
@@ -314,10 +356,16 @@ RSpec.describe Hamli, '.compile' do
           HAML
         end
 
+        let(:html) do
+          <<~HTML
+            <a href="two" tabindex="0" title="one"></a>
+          HTML
+        end
+
         it 'evaluates dynamic values once in source order among literals' do
           calls = []
 
-          expect(render(haml, calls:)).to eq(%(<a href="two" tabindex="0" title="one"></a>\n))
+          expect(render(haml, calls:)).to eq(html)
           expect(calls).to eq([1, 2])
         end
       end
@@ -363,10 +411,16 @@ RSpec.describe Hamli, '.compile' do
           HAML
         end
 
+        let(:html) do
+          <<~HTML
+            <div custom="true" nomodule="true" pubdate scoped seamless sortable truespeed typemustmatch></div>
+          HTML
+        end
+
         it 'minimizes true boolean attributes from a dynamic hash' do
           attributes = %i[custom nomodule pubdate scoped seamless sortable truespeed typemustmatch].to_h { |name| [name, true] }
 
-          expect(render(haml, attributes: attributes)).to eq(%(<div custom="true" nomodule="true" pubdate scoped seamless sortable truespeed typemustmatch></div>\n))
+          expect(render(haml, attributes: attributes)).to eq(html)
         end
       end
 
@@ -377,10 +431,16 @@ RSpec.describe Hamli, '.compile' do
           HAML
         end
 
+        let(:html) do
+          <<~HTML
+            <input disabled="disabled" />
+          HTML
+        end
+
         it 'uses the configured format for literal booleans' do
           template = Hamli::Template.new(format: :xhtml) { haml }
 
-          expect(template.render).to eq(%(<input disabled="disabled" />\n))
+          expect(template.render).to eq(html)
         end
       end
 
@@ -391,10 +451,16 @@ RSpec.describe Hamli, '.compile' do
           HAML
         end
 
+        let(:html) do
+          <<~HTML
+            <input autofocus checked="&lt;&amp;&quot;">
+          HTML
+        end
+
         it 'evaluates dynamic boolean attributes once before sorting and escaping them' do
           values = [false, '<&"', nil, true]
 
-          expect(render(haml, values:)).to eq(%(<input autofocus checked="&lt;&amp;&quot;">\n))
+          expect(render(haml, values:)).to eq(html)
           expect(values).to be_empty
         end
       end
@@ -406,11 +472,17 @@ RSpec.describe Hamli, '.compile' do
           HAML
         end
 
+        let(:html) do
+          <<~HTML
+            <input checked='checked' />
+          HTML
+        end
+
         it 'expands a single dynamic boolean in XHTML' do
           template = Hamli::Template.new(format: :xhtml, attr_quote: "'") { haml }
           values = [true, false]
 
-          expect(template.render(Object.new, values:)).to eq("<input checked='checked' />\n")
+          expect(template.render(Object.new, values:)).to eq(html)
           expect(values).to eq([false])
         end
       end
@@ -508,10 +580,14 @@ RSpec.describe Hamli, '.compile' do
           HAML
         end
 
+        let(:html) do
+          <<~HTML
+            <p class="c d" id="a_b" title="&lt;&amp;"></p>
+          HTML
+        end
+
         it 'keeps array values intact for multiple attributes' do
-          expect(render(haml, name: '<&', identifier: %w[a b], classes: %w[c d])).to eq(
-            %(<p class="c d" id="a_b" title="&lt;&amp;"></p>\n)
-          )
+          expect(render(haml, name: '<&', identifier: %w[a b], classes: %w[c d])).to eq(html)
         end
       end
 
@@ -542,10 +618,16 @@ RSpec.describe Hamli, '.compile' do
           HAML
         end
 
+        let(:html) do
+          <<~HTML
+            <div class="card wide" id="top_item" title="title"></div>
+          HTML
+        end
+
         it 'merges shorthand classes and ids with multiple hash attributes in source evaluation order' do
           values = %w[title wide item]
 
-          expect(render(haml, values:)).to eq(%(<div class="card wide" id="top_item" title="title"></div>\n))
+          expect(render(haml, values:)).to eq(html)
         end
       end
 
@@ -556,10 +638,16 @@ RSpec.describe Hamli, '.compile' do
           HAML
         end
 
+        let(:html) do
+          <<~HTML
+            <li class="row odd&amp;" data-item-id="&lt;&amp;"></li>
+          HTML
+        end
+
         it 'evaluates nested data before merging and escaping shorthand classes' do
           values = ['<&', 'odd&']
 
-          expect(render(haml, values:)).to eq(%(<li class="row odd&amp;" data-item-id="&lt;&amp;"></li>\n))
+          expect(render(haml, values:)).to eq(html)
           expect(values).to be_empty
         end
       end
@@ -604,11 +692,17 @@ RSpec.describe Hamli, '.compile' do
           HAML
         end
 
+        let(:html) do
+          <<~HTML
+            <p data-item-id="42"></p>
+          HTML
+        end
+
         it 'handles recursive data attributes' do
           data = { item_id: 42 }
           data[:self] = data
 
-          expect(render(haml, data:)).to eq(%(<p data-item-id="42"></p>\n))
+          expect(render(haml, data:)).to eq(html)
         end
       end
     end
@@ -812,8 +906,14 @@ RSpec.describe Hamli, '.compile' do
           HAML
         end
 
+        let(:html) do
+          <<~HTML
+            <&>
+          HTML
+        end
+
         it 'does not escape interpolated strings when escape_html is false' do
-          expect(Hamli::Template.new(escape_html: false) { haml }.render(Object.new, value: '&')).to eq("<&>\n")
+          expect(Hamli::Template.new(escape_html: false) { haml }.render(Object.new, value: '&')).to eq(html)
         end
       end
     end
@@ -844,10 +944,19 @@ RSpec.describe Hamli, '.compile' do
           HAML
         end
 
+        let(:html) do
+          <<~HTML.chomp
+            0
+            1
+            2
+            3
+          HTML
+        end
+
         it 'renders each iteration before the return value when capture is disabled' do
           template = Hamli::Template.new(disable_capture: true) { haml }
 
-          expect(template.render).to eq("0\n1\n2\n3")
+          expect(template.render).to eq(html)
         end
       end
 
@@ -907,10 +1016,19 @@ RSpec.describe Hamli, '.compile' do
           HAML
         end
 
+        let(:html) do
+          <<~HTML.chomp
+            [a
+            [b
+            ]c
+            ]
+          HTML
+        end
+
         it 'separates the buffers of nested output blocks' do
           wrap = ->(&block) { "[#{block.call}]" }
 
-          expect(render(haml, wrap:)).to eq("[a\n[b\n]c\n]")
+          expect(render(haml, wrap:)).to eq(html)
         end
       end
     end
@@ -923,12 +1041,19 @@ RSpec.describe Hamli, '.compile' do
           HAML
         end
 
+        let(:html) do
+          <<~HTML
+            <code>a
+            b</code>
+          HTML
+        end
+
         it 'leaves code untouched in the ~ operator while find_and_preserve converts it' do
-          html = "<code>a\nb</code>"
+          input_html = "<code>a\nb</code>"
           template = Hamli::Template.new { haml }
 
-          expect(template.render(Object.new, html:)).to eq("<code>a\nb</code>\n")
-          expect(Hamli::Preserver.find_and_preserve(html, Hamli::Preserver::DEFAULT_TAGS))
+          expect(template.render(Object.new, html: input_html)).to eq(html)
+          expect(Hamli::Preserver.find_and_preserve(input_html, Hamli::Preserver::DEFAULT_TAGS))
             .to eq('<code>a&#x000A;b</code>')
         end
       end
@@ -940,10 +1065,17 @@ RSpec.describe Hamli, '.compile' do
           HAML
         end
 
-        it 'removes only the final newline inside pre and textarea in unescaped preserve output' do
-          html = "<pre>\n  a\n\n</pre>\n<textarea rows=\"2\">b\r\n  c\r\n</textarea>"
+        let(:html) do
+          <<~HTML
+            <pre>&#x000A;  a&#x000A;</pre>
+            <textarea rows="2">b&#x000A;  c</textarea>
+          HTML
+        end
 
-          expect(render(haml, html:)).to eq(%(<pre>&#x000A;  a&#x000A;</pre>\n<textarea rows="2">b&#x000A;  c</textarea>\n))
+        it 'removes only the final newline inside pre and textarea in unescaped preserve output' do
+          input_html = "<pre>\n  a\n\n</pre>\n<textarea rows=\"2\">b\r\n  c\r\n</textarea>"
+
+          expect(render(haml, html: input_html)).to eq(html)
         end
       end
 
@@ -1179,18 +1311,38 @@ RSpec.describe Hamli, '.compile' do
   describe 'filters' do
     context 'with adjacent JavaScript expressions' do
       let(:haml) do
-        [':javascript', '  show(#{name}#{ { key: "}}}" }.fetch(:key) }#{__LINE__});', '  show(#{name});'].join("\n")
+        <<~'HAML'.chomp
+          :javascript
+            show(#{name}#{ { key: "}}}" }.fetch(:key) }#{__LINE__});
+            show(#{name});
+        HAML
+      end
+
+      let(:html) do
+        <<~HTML
+          <script>
+            show(<&}}}2);
+            show(<&);
+          </script>
+        HTML
       end
 
       it 'keeps adjacent JavaScript expressions separate across nested and quoted braces' do
-        expect(Hamli::Template.new { haml }.render(Object.new, name: '<&')).to eq("<script>\n  show(<&}}}2);\n  show(<&);\n</script>\n")
+        expect(Hamli::Template.new { haml }.render(Object.new, name: '<&')).to eq(html)
       end
     end
 
     ["\n", "\r\n", "\r"].each do |newline|
       context "with Ruby assignments and #{newline.inspect} line endings" do
         let(:haml) do
-          [':ruby', '  x = 42', '  line = __LINE__', '= x', '= line', '= __LINE__'].join(newline)
+          <<~HAML.chomp.gsub("\n", newline)
+            :ruby
+              x = 42
+              line = __LINE__
+            = x
+            = line
+            = __LINE__
+          HAML
         end
 
         let(:html) do
@@ -1220,7 +1372,11 @@ RSpec.describe Hamli, '.compile' do
 
       context "with interpolated text and #{newline.inspect} line endings" do
         let(:haml) do
-          [':plain', '  hello', '  line #{__LINE__}'].join(newline)
+          <<~'HAML'.chomp.gsub("\n", newline)
+            :plain
+              hello
+              line #{__LINE__}
+          HAML
         end
 
         let(:html) do
@@ -1232,7 +1388,12 @@ RSpec.describe Hamli, '.compile' do
 
       context "with multiline plain text and #{newline.inspect} line endings" do
         let(:haml) do
-          [':plain', '  a#{1 +', '    __LINE__}b', '= __LINE__'].join(newline)
+          <<~'HAML'.chomp.gsub("\n", newline)
+            :plain
+              a#{1 +
+                __LINE__}b
+            = __LINE__
+          HAML
         end
 
         let(:html) do
@@ -1248,7 +1409,12 @@ RSpec.describe Hamli, '.compile' do
 
       context "with multiline Markdown and #{newline.inspect} line endings" do
         let(:haml) do
-          [':markdown', '  hello', '  line #{1 +', '    __LINE__}'].join(newline)
+          <<~'HAML'.chomp.gsub("\n", newline)
+            :markdown
+              hello
+              line #{1 +
+                __LINE__}
+          HAML
         end
 
         let(:html) do
@@ -1316,11 +1482,18 @@ RSpec.describe Hamli, '.compile' do
         HAML
       end
 
+      let(:html) do
+        <<~HTML
+          <p>Hi ADA Hello</p>
+
+        HTML
+      end
+
       it 'uses template locals, Haml assignments and the receiver inside ERB' do
         scope = Object.new
         scope.instance_variable_set(:@prefix, 'Hello')
         scope.define_singleton_method(:greet) { |name| "Hi #{name}" }
-        expect(Hamli::Template.new { haml }.render(scope, user: 'Ada')).to eq("<p>Hi ADA Hello</p>\n\n")
+        expect(Hamli::Template.new { haml }.render(scope, user: 'Ada')).to eq(html)
       end
     end
 
@@ -1334,8 +1507,17 @@ RSpec.describe Hamli, '.compile' do
         HAML
       end
 
+      let(:html) do
+        <<~'HTML'
+          &lt;b&gt;
+          #{missing} <b>
+
+          &lt;b&gt;
+        HTML
+      end
+
       it 'keeps Haml interpolation literal and escapes only the surrounding Haml expressions' do
-        expect(Hamli::Template.new { haml }.render(Object.new, value: '<b>')).to eq("&lt;b&gt;\n\#{missing} <b>\n\n&lt;b&gt;\n")
+        expect(Hamli::Template.new { haml }.render(Object.new, value: '<b>')).to eq(html)
       end
     end
 
@@ -1437,9 +1619,18 @@ RSpec.describe Hamli, '.compile' do
         HAML
       end
 
+      let(:html) do
+        <<~HTML
+          <style>
+            .card a {
+              padding: 3px; }
+          </style>
+        HTML
+      end
+
       it 'compiles nested Sass to static CSS' do
         expect(described_class.compile(haml)).not_to include('render_with_tilt')
-        expect(Hamli::Template.new { haml }.render).to eq("<style>\n  .card a {\n    padding: 3px; }\n</style>\n")
+        expect(Hamli::Template.new { haml }.render).to eq(html)
       end
     end
 
@@ -1871,7 +2062,11 @@ RSpec.describe Hamli, '.compile' do
 
         context 'with a trimmed sibling after a loop' do
           let(:haml) do
-            ['- xs.each do |i|', '  %i= i', '%b> B'].join(newline)
+            <<~HAML.chomp.gsub("\n", newline)
+              - xs.each do |i|
+                %i= i
+              %b> B
+            HAML
           end
 
           let(:html) do
@@ -1891,7 +2086,11 @@ RSpec.describe Hamli, '.compile' do
 
         context 'with a trimmed sibling after unless' do
           let(:haml) do
-            ['- unless false', '  A', '%b> B'].join(newline)
+            <<~HAML.chomp.gsub("\n", newline)
+              - unless false
+                A
+              %b> B
+            HAML
           end
 
           let(:html) do
@@ -1906,7 +2105,12 @@ RSpec.describe Hamli, '.compile' do
 
         context 'with nested conditions before a trimmed tag' do
           let(:haml) do
-            ['- if true', '  - if true', '    A', '%b> B'].join(newline)
+            <<~HAML.chomp.gsub("\n", newline)
+              - if true
+                - if true
+                  A
+              %b> B
+            HAML
           end
 
           let(:html) do
@@ -1920,7 +2124,12 @@ RSpec.describe Hamli, '.compile' do
 
         context 'with a trimmed tag in else' do
           let(:haml) do
-            ['- if true', '  A', '- else', '  %b> B'].join(newline)
+            <<~HAML.chomp.gsub("\n", newline)
+              - if true
+                A
+              - else
+                %b> B
+            HAML
           end
 
           let(:html) do
@@ -1934,7 +2143,13 @@ RSpec.describe Hamli, '.compile' do
 
         context 'with a conditional inside pre' do
           let(:haml) do
-            ['%pre', '  A', '  - if true', '    B', '  C'].join(newline)
+            <<~HAML.chomp.gsub("\n", newline)
+              %pre
+                A
+                - if true
+                  B
+                C
+            HAML
           end
 
           let(:html) do
@@ -1949,7 +2164,14 @@ RSpec.describe Hamli, '.compile' do
 
         context 'with an empty else inside textarea' do
           let(:haml) do
-            ['%textarea', '  - if true', '    B', '  - else', '    -# empty', '  C'].join(newline)
+            <<~HAML.chomp.gsub("\n", newline)
+              %textarea
+                - if true
+                  B
+                - else
+                  -# empty
+                C
+            HAML
           end
 
           let(:html) do
@@ -1964,7 +2186,17 @@ RSpec.describe Hamli, '.compile' do
 
         context 'with a conditional inside another branch' do
           let(:haml) do
-            ['%pre', '  - if true', '    - if true', '      B', '    - else', '      D', '  - else', '    E', '  C'].join(newline)
+            <<~HAML.chomp.gsub("\n", newline)
+              %pre
+                - if true
+                  - if true
+                    B
+                  - else
+                    D
+                - else
+                  E
+                C
+            HAML
           end
 
           let(:html) do
@@ -1979,7 +2211,14 @@ RSpec.describe Hamli, '.compile' do
 
         context 'with a final branch inside a compact tag' do
           let(:haml) do
-            ['%span<', '  - if false', '    A', '  - else', '    B', '  C'].join(newline)
+            <<~HAML.chomp.gsub("\n", newline)
+              %span<
+                - if false
+                  A
+                - else
+                  B
+                C
+            HAML
           end
 
           let(:html) do
@@ -1993,7 +2232,12 @@ RSpec.describe Hamli, '.compile' do
 
         context 'with a loop inside pre' do
           let(:haml) do
-            ['%pre', '  - 2.times do', '    %i B', '  C'].join(newline)
+            <<~HAML.chomp.gsub("\n", newline)
+              %pre
+                - 2.times do
+                  %i B
+                C
+            HAML
           end
 
           let(:html) do
@@ -2007,7 +2251,13 @@ RSpec.describe Hamli, '.compile' do
 
         context 'with a skipped loop inside pre' do
           let(:haml) do
-            ['%pre', '  A', '  - 0.times do', '    B', '  C'].join(newline)
+            <<~HAML.chomp.gsub("\n", newline)
+              %pre
+                A
+                - 0.times do
+                  B
+                C
+            HAML
           end
 
           let(:html) do
@@ -2022,7 +2272,12 @@ RSpec.describe Hamli, '.compile' do
 
         context 'with a nested comment inside textarea' do
           let(:haml) do
-            ['%textarea', '  /', '    B', '  C'].join(newline)
+            <<~HAML.chomp.gsub("\n", newline)
+              %textarea
+                /
+                  B
+                C
+            HAML
           end
 
           let(:html) do
@@ -2037,7 +2292,11 @@ RSpec.describe Hamli, '.compile' do
 
         context 'with a space before a continuation marker' do
           let(:haml) do
-            ['one |', '  two |', '%b> B'].join(newline)
+            <<~HAML.chomp.gsub("\n", newline)
+              one |
+                two |
+              %b> B
+            HAML
           end
 
           let(:html) do
@@ -2051,7 +2310,11 @@ RSpec.describe Hamli, '.compile' do
 
         context 'with an interpolated plain filter' do
           let(:haml) do
-            [':plain', '  t #{x}', '%b> B'].join(newline)
+            <<~'HAML'.chomp.gsub("\n", newline)
+              :plain
+                t #{x}
+              %b> B
+            HAML
           end
 
           let(:html) do
@@ -2070,7 +2333,11 @@ RSpec.describe Hamli, '.compile' do
 
         context 'with captured content inside a compact tag' do
           let(:haml) do
-            ['%p<', '  != wrap.call do', '    A'].join(newline)
+            <<~HAML.chomp.gsub("\n", newline)
+              %p<
+                != wrap.call do
+                  A
+            HAML
           end
 
           let(:html) do
@@ -2088,7 +2355,13 @@ RSpec.describe Hamli, '.compile' do
 
         context 'with a failing attribute in a capture' do
           let(:haml) do
-            ['= wrap.call do', '  before', '  %i{x: fail_value.call}', '- rescue', '  recovered'].join(newline)
+            <<~HAML.chomp.gsub("\n", newline)
+              = wrap.call do
+                before
+                %i{x: fail_value.call}
+              - rescue
+                recovered
+            HAML
           end
 
           let(:html) do
@@ -2106,19 +2379,40 @@ RSpec.describe Hamli, '.compile' do
 
         context 'with consecutive dynamic tags in repeated yields' do
           let(:haml) do
-            ['= twice.call do', '  %b{x: value}', '  %i{x: value,', '    y: fail_value.call}', '- rescue', '  recovered'].join(newline)
+            <<~HAML.chomp.gsub("\n", newline)
+              = twice.call do
+                %b{x: value}
+                %i{x: value,
+                  y: fail_value.call}
+              - rescue
+                recovered
+            HAML
+          end
+
+          let(:html) do
+            <<~HTML
+              recovered
+              |recovered
+            HTML
           end
 
           it 'groups consecutive tags with dynamic attributes in each yield' do
             twice = ->(&block) { [block.call, block.call].join('|') }
 
-            expect(render(haml, fail_value: -> { raise }, twice:, value: 1)).to eq("recovered\n|recovered\n")
+            expect(render(haml, fail_value: -> { raise }, twice:, value: 1)).to eq(html)
           end
         end
 
         context 'with a nested begin' do
           let(:haml) do
-            ['= wrap.call do', '  - begin', '    before', '    %i{x: fail_value.call}', '  - rescue', '    recovered'].join(newline)
+            <<~HAML.chomp.gsub("\n", newline)
+              = wrap.call do
+                - begin
+                  before
+                  %i{x: fail_value.call}
+                - rescue
+                  recovered
+            HAML
           end
 
           let(:html) do
@@ -2137,7 +2431,15 @@ RSpec.describe Hamli, '.compile' do
 
         context 'with a silent raise in a capture' do
           let(:haml) do
-            ['= wrap.call do', '  before', '  - raise', '- rescue', '  recovered', '- ensure', '  done'].join(newline)
+            <<~HAML.chomp.gsub("\n", newline)
+              = wrap.call do
+                before
+                - raise
+              - rescue
+                recovered
+              - ensure
+                done
+            HAML
           end
 
           let(:html) do
@@ -2157,7 +2459,11 @@ RSpec.describe Hamli, '.compile' do
 
         context 'with a Haml comment before a trimmed tag' do
           let(:haml) do
-            ['A', '-# hidden', '%b> B'].join(newline)
+            <<~HAML.chomp.gsub("\n", newline)
+              A
+              -# hidden
+              %b> B
+            HAML
           end
 
           let(:html) do
@@ -2380,8 +2686,14 @@ RSpec.describe Hamli, '.compile' do
         "-# coding: Windows-31J\n".b + "%p(title='日本') 日本語 \#{'語'}".encode('Windows-31J').b
       end
 
+      let(:html) do
+        <<~HTML
+          <p title="日本">日本語 語</p>
+        HTML
+      end
+
       it 'renders static text, attributes and Ruby literals in a declared encoding' do
-        expect(render_encoded_source(haml.freeze)).to eq("<p title=\"日本\">日本語 語</p>\n")
+        expect(render_encoded_source(haml.freeze)).to eq(html)
       end
     end
 
@@ -2402,8 +2714,14 @@ RSpec.describe Hamli, '.compile' do
         "\xEF\xBB\xBF-# coding: Windows-31J\n".b + '%p 日本'.encode('Windows-31J').b
       end
 
+      let(:html) do
+        <<~HTML
+          <p>日本</p>
+        HTML
+      end
+
       it 'renders a declared encoding after a UTF-8 BOM' do
-        expect(render_encoded_source(haml)).to eq("<p>日本</p>\n")
+        expect(render_encoded_source(haml)).to eq(html)
       end
     end
 
@@ -2743,10 +3061,16 @@ RSpec.describe Hamli, '.compile' do
           "-# coding: Windows-31J\n".b + '%p 猫'.encode('Windows-31J').b
         end
 
+        let(:html) do
+          <<~HTML
+            <p>猫</p>
+          HTML
+        end
+
         it 'does not build an offset map while compiling a valid template' do
           allow(described_class.const_get(:OriginalOffsetMap)).to receive(:new).and_call_original
 
-          expect(Object.new.instance_eval(described_class.compile(haml))).to eq("<p>猫</p>\n")
+          expect(Object.new.instance_eval(described_class.compile(haml))).to eq(html)
           expect(described_class.const_get(:OriginalOffsetMap)).not_to have_received(:new)
         end
       end
@@ -3073,12 +3397,18 @@ RSpec.describe Hamli, '.compile' do
         HAML
       end
 
+      let(:html) do
+        <<~HTML
+          <p>&lt;x&gt;</p>
+        HTML
+      end
+
       it 'warns about a misspelled option name without changing the compiled result' do
         compiled = nil
         expect do
           compiled = described_class.compile(haml, escape_hmtl: false)
         end.to output("Hamli: ignoring unknown or unsupported options: :escape_hmtl\n").to_stderr
-        expect(Object.new.instance_eval(compiled)).to eq("<p>&lt;x&gt;</p>\n")
+        expect(Object.new.instance_eval(compiled)).to eq(html)
       end
     end
 

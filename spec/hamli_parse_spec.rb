@@ -8,10 +8,14 @@ require_relative 'support/tree_dump'
 RSpec.describe Hamli, '.parse' do
   include TreeDump
 
-  shared_examples 'a valid Haml document' do
-    it 'parses the tree without errors' do
+  let(:errors) do
+    []
+  end
+
+  shared_examples 'a parsed Haml document' do
+    it 'matches the expected tree and diagnostics' do
       result = described_class.parse(haml)
-      expect(result.errors).to be_empty
+      expect(result.errors.map(&:message)).to eq(errors)
       expect(dump_tree(result.document)).to eq(tree)
     end
   end
@@ -27,6 +31,22 @@ RSpec.describe Hamli, '.parse' do
       ParserSamples::JAPANESE.gsub("\n", "\r\n")
     end
 
+    let(:tree) do
+      <<~TREE
+        Document
+          Tag "h2"
+            Text "投稿一覧"
+          Control "- @posts.each do |post|"
+            Tag "article"
+              Class ".post"
+              Tag "h3"
+                Output "= post.title"
+              Tag "p"
+                Output "= post.body"
+              Output "= link_to post.author, post"
+      TREE
+    end
+
     let(:result) do
       described_class.parse(haml)
     end
@@ -35,10 +55,20 @@ RSpec.describe Hamli, '.parse' do
       result.document.children.last.children.first
     end
 
+    it_behaves_like 'a parsed Haml document'
+
     context 'with empty input' do
       let(:haml) do
         ''
       end
+
+      let(:tree) do
+        <<~TREE
+          Document
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'returns an empty document for empty input' do
         expect(described_class.parse(haml).document.children).to be_empty
@@ -67,6 +97,17 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+              Class ".abc"
+              Output "= 名前"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'counts characters for columns and bytes for offsets' do
         location = described_class.parse(haml).document.children.first.body.first.location
         expect(location.slice).to eq('名前')
@@ -81,6 +122,17 @@ RSpec.describe Hamli, '.parse' do
       let(:haml) do
         "%hr.spacer/  \n%hr"
       end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "hr"
+              Class ".spacer"
+            Tag "hr"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'distinguishes explicit self-closing tags and records the slash separately' do
         explicit, implicit = described_class.parse(haml).document.body
@@ -101,6 +153,21 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "br"
+            Tag "hr"
+            Tag "footer"
+        TREE
+      end
+
+      let(:errors) do
+        ['self-closing tag cannot have content', 'unexpected indentation']
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'rejects content on self-closing tags and resumes at the next sibling' do
         result = described_class.parse(haml)
         expect(result.errors.map { |error| error.location.slice.strip }).to eq(['text', '%p'])
@@ -118,6 +185,18 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "pre"
+            Tag "p"
+            Tag "p"
+            Tag "p"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'reports only explicit whitespace controls' do
         nodes = described_class.parse(haml).document.body
 
@@ -132,6 +211,19 @@ RSpec.describe Hamli, '.parse' do
           let(:haml) do
             "日本語\r\n#{source}"
           end
+
+          let(:tree) do
+            <<~TREE
+              Document
+                Text "日本語"
+            TREE
+          end
+
+          let(:errors) do
+            ['expected ID after #']
+          end
+
+          it_behaves_like 'a parsed Haml document'
 
           it "locates the missing ID in #{source.inspect}" do
             error = described_class.parse(haml).errors.first
@@ -162,6 +254,17 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "span"
+              HashAttributes "{ title: title }"
+              Output "= name"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'retains whitespace control between attributes and the output marker' do
         tag = described_class.parse(haml).document.body.first
         expect(tag.whitespace_control_location.slice).to eq('><')
@@ -175,6 +278,19 @@ RSpec.describe Hamli, '.parse' do
           %p#{x}
         HAML
       end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+        TREE
+      end
+
+      let(:errors) do
+        ['unsupported syntax']
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'rejects interpolation in place of an id' do
         result = described_class.parse(haml)
@@ -215,7 +331,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with inline text' do
@@ -233,7 +349,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with nested divs' do
@@ -252,7 +368,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with a slash in inline text' do
@@ -270,7 +386,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with inline Ruby output' do
@@ -288,7 +404,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with whitespace control and nested output' do
@@ -307,7 +423,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with escaped inline output' do
@@ -325,7 +441,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with unescaped inline output' do
@@ -343,7 +459,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with a nested Haml comment' do
@@ -362,7 +478,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with inline interpolated text' do
@@ -380,7 +496,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with a space before the equals sign' do
@@ -398,7 +514,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
   end
 
@@ -409,6 +525,18 @@ RSpec.describe Hamli, '.parse' do
           %p[items[0]]{data: {a: "}"}} 日本語
         HAML
       end
+
+      let(:tree) do
+        <<~'TREE'
+          Document
+            Tag "p"
+              ObjectReference "[items[0]]"
+              HashAttributes "{data: {a: \"}\"}}"
+              Text "日本語"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'keeps nested object references and attribute hashes separate' do
         result = described_class.parse(haml)
@@ -453,6 +581,20 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+            Output "= name"
+        TREE
+      end
+
+      let(:errors) do
+        ['invalid attribute list']
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'reports incomplete attributes and continues on the following line' do
         partial = described_class.parse(haml)
         expect(partial).not_to be_success
@@ -472,6 +614,25 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "article"
+              Class ".post"
+              Tag "h2"
+                Output "= post.title"
+              Tag "p"
+              Tag "footer"
+                Output "= post.author"
+        TREE
+      end
+
+      let(:errors) do
+        ['unclosed attribute hash']
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'keeps a partial tag and resumes at its sibling' do
         result = described_class.parse(haml)
         expect(result.errors.map { |error| error.location.slice }).to eq(['{'])
@@ -487,6 +648,21 @@ RSpec.describe Hamli, '.parse' do
           %p(title="a) #{fn("x")}" disabled)= value
         HAML
       end
+
+      let(:tree) do
+        <<~'TREE'
+          Document
+            Tag "p"
+              HtmlAttributes "(title=\"a) \#{fn(\"x\")}\" disabled)"
+                HtmlAttribute "title"
+                  InterpolatedString "\"a) \#{fn(\"x\")}\""
+                    Interpolation "\#{fn(\"x\")}"
+                HtmlAttribute "disabled"
+              Output "= value"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'retains the full HTML attribute group without losing Ruby after it' do
         tag = described_class.parse(haml).document.body.first
@@ -519,6 +695,23 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+              HtmlAttributes "(disabled)"
+                HtmlAttribute "disabled"
+            Tag "h2"
+              Output "= title"
+        TREE
+      end
+
+      let(:errors) do
+        ['unclosed attribute hash']
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'reports an error when the second attribute group is incomplete' do
         expect(described_class.parse(haml).errors).not_to be_empty
       end
@@ -531,6 +724,21 @@ RSpec.describe Hamli, '.parse' do
           %h2=title
         HAML
       end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+            Tag "h2"
+              Output "= title"
+        TREE
+      end
+
+      let(:errors) do
+        ['invalid attribute list']
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'reports an error for incomplete HTML attributes' do
         result = described_class.parse(haml)
@@ -568,9 +776,24 @@ RSpec.describe Hamli, '.parse' do
           "%p#{reference}\n%em next"
         end
 
+        let(:tree) do
+          <<~TREE
+            Document
+              Tag "p"
+              Tag "em"
+                Text "next"
+          TREE
+        end
+
+        let(:errors) do
+          ['unclosed object reference']
+        end
+
         let(:result) do
           described_class.parse(haml)
         end
+
+        it_behaves_like 'a parsed Haml document'
 
         it 'reports the opening bracket' do
           expect(result).not_to be_success
@@ -593,6 +816,19 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+        TREE
+      end
+
+      let(:errors) do
+        ['invalid object reference']
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'rejects an incomplete expression inside a closed object reference' do
         result = described_class.parse(haml)
         expect(result.errors.map(&:message)).to eq(['invalid object reference'])
@@ -608,6 +844,24 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~'TREE'
+          Document
+            Tag "a"
+              HtmlAttributes "(href=@url title=\"名前 \#{user[\"name\"]} \\\#{literal}\" disabled lang=language)"
+                HtmlAttribute "href"
+                  RubyExpression "@url"
+                HtmlAttribute "title"
+                  InterpolatedString "\"名前 \#{user[\"name\"]} \\\#{literal}\""
+                    Interpolation "\#{user[\"name\"]}"
+                HtmlAttribute "disabled"
+                HtmlAttribute "lang"
+                  RubyExpression "language"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'retains expressions inside HTML attributes in source order' do
         group = described_class.parse(haml).document.body.first.attributes.first
         expect(group.each_descendant(type: Hamli::RubyExpressionNode).map { |node| node.content_location.slice }).to eq(['@url', 'user["name"]', 'language'])
@@ -621,6 +875,19 @@ RSpec.describe Hamli, '.parse' do
             baz=)
         HAML
       end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+        TREE
+      end
+
+      let(:errors) do
+        ['invalid attribute list', 'unexpected indentation']
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'points to the missing value after a multiline attribute name' do
         result = described_class.parse(haml)
@@ -645,7 +912,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with an implicit div and class' do
@@ -663,7 +930,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with class and id shortcuts' do
@@ -682,7 +949,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with a hash attribute' do
@@ -700,7 +967,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with a nested attribute hash' do
@@ -718,7 +985,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with a multiline attribute hash' do
@@ -737,7 +1004,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with a boolean HTML attribute' do
@@ -756,7 +1023,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with a local variable attribute' do
@@ -776,7 +1043,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with a class variable attribute' do
@@ -796,7 +1063,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with an instance variable attribute' do
@@ -816,7 +1083,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with a global variable attribute' do
@@ -836,7 +1103,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with two HTML attributes' do
@@ -858,7 +1125,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with multiline HTML attributes' do
@@ -881,7 +1148,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with a quoted attribute' do
@@ -901,7 +1168,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with a closing brace inside a quoted attribute' do
@@ -921,7 +1188,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with an object reference and prefix' do
@@ -939,7 +1206,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with an object reference and a hash' do
@@ -958,7 +1225,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
   end
 
@@ -969,6 +1236,16 @@ RSpec.describe Hamli, '.parse' do
           %p!= name
         HAML
       end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+              Output "!= name"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'exposes script operators without changing the content span' do
         node = described_class.parse(haml).document.body.first.body.first
@@ -984,6 +1261,20 @@ RSpec.describe Hamli, '.parse' do
         "%p=  \r\n= title\r\n~"
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+            Output "= title"
+        TREE
+      end
+
+      let(:errors) do
+        ['expected Ruby expression', 'expected Ruby expression']
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'points to the marker of a missing expression without consuming the next line' do
         result = described_class.parse(haml)
         expect(result.errors.map { |error| error.location.slice }).to eq(%w[= ~])
@@ -998,6 +1289,16 @@ RSpec.describe Hamli, '.parse' do
             = :symbol
         HAML
       end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Control "- %i(one two).each do |item|"
+              Output "= :symbol"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'allows Ruby percent literals and symbols after script markers' do
         tree = described_class.parse(haml).document
@@ -1027,6 +1328,16 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Output "= helper do |item|"
+              Output "= item"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'accepts an output block with parameters' do
         expect(described_class.parse(haml)).to be_success
       end
@@ -1046,7 +1357,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with a comma continuation' do
@@ -1064,7 +1375,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with a blank line after a comma' do
@@ -1083,7 +1394,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with escaped output' do
@@ -1100,7 +1411,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with unescaped output' do
@@ -1117,7 +1428,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with preserved output' do
@@ -1134,7 +1445,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
   end
 
@@ -1143,6 +1454,21 @@ RSpec.describe Hamli, '.parse' do
       let(:haml) do
         "%p\r\n  -# note\r\n  - else"
       end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+              HamlComment "-# note"
+              Control "- else"
+        TREE
+      end
+
+      let(:errors) do
+        ['unexpected else']
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'locates an orphan else after a silent comment' do
         error = described_class.parse(haml).errors.first
@@ -1160,6 +1486,19 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Control "- else"
+        TREE
+      end
+
+      let(:errors) do
+        ['unexpected else', 'explicit end']
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'reports an orphan else before errors in its children' do
         errors = described_class.parse(haml).errors
 
@@ -1171,6 +1510,19 @@ RSpec.describe Hamli, '.parse' do
       let(:haml) do
         "- if ok\r\n  日本語\r\n-# note\r\n- else\r\n  no"
       end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Control "- if ok"
+              Text "日本語"
+            HamlComment "-# note"
+            Control "- else"
+              Text "no"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'accepts an else across silent comments' do
         expect(described_class.parse(haml).errors).to be_empty
@@ -1191,7 +1543,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with a pipe continuation' do
@@ -1209,7 +1561,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with continued Ruby followed by output' do
@@ -1229,7 +1581,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with a block parameter' do
@@ -1246,7 +1598,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with nested siblings in a Ruby block' do
@@ -1275,32 +1627,38 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
   end
 
   describe 'HTML comments' do
-    let(:haml) do
-      <<~HAML
-        /
-          %p hidden
-        / inline
-          %p invalid
-        %footer
-      HAML
-    end
+    context 'with indented content after empty and inline comments' do
+      let(:haml) do
+        <<~HAML
+          /
+            %p hidden
+          / inline
+            %p invalid
+          %footer
+        HAML
+      end
 
-    let(:result) do
-      described_class.parse(haml)
-    end
+      let(:tree) do
+        <<~TREE
+          Document
+            HtmlComment "/"
+              Tag "p"
+                Text "hidden"
+            HtmlComment "/ inline"
+            Tag "footer"
+        TREE
+      end
 
-    it 'parses nested tags only when the comment has no inline text' do
-      nested, inline, footer = result.document.body
+      let(:errors) do
+        ['unexpected indentation']
+      end
 
-      expect(nested.body.map(&:name)).to eq(['p'])
-      expect(inline.body).to be_empty
-      expect(result.errors.map(&:message)).to eq(['unexpected indentation'])
-      expect(footer.name).to eq('footer')
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with a continued comment' do
@@ -1311,6 +1669,21 @@ RSpec.describe Hamli, '.parse' do
       let(:haml) do
         "%p before\r\n#{comment_source}\r\n%p after"
       end
+
+      let(:tree) do
+        <<~'TREE'
+          Document
+            Tag "p"
+              Text "before"
+            HtmlComment "/ 日 |\r\n  \#{name} |"
+              InterpolatedText "日 |\r\n  \#{name} |"
+                Interpolation "\#{name}"
+            Tag "p"
+              Text "after"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'retains the original ranges of a continued comment and its interpolation' do
         comment, sibling = described_class.parse(haml).document.body.drop(1)
@@ -1328,6 +1701,21 @@ RSpec.describe Hamli, '.parse' do
       let(:haml) do
         "%p before\r\n#{comment_source}\r\n%p after"
       end
+
+      let(:tree) do
+        <<~'TREE'
+          Document
+            Tag "p"
+              Text "before"
+            HtmlComment "/[[日本 IE]] |\r\n  \#{name} |"
+              InterpolatedText "\#{name} |"
+                Interpolation "\#{name}"
+            Tag "p"
+              Text "after"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'retains the original ranges of a nested conditional comment and its interpolation' do
         comment, sibling = described_class.parse(haml).document.body.drop(1)
@@ -1347,6 +1735,20 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            HtmlComment "/[[if IE]]"
+              Tag "span"
+                Text "hello"
+              Text "world"
+            Tag "p"
+              Text "after"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'keeps the children of a nested conditional comment inside it' do
         comment, sibling = described_class.parse(haml).document.body
         expect(comment.body.map { |node| node.location.start_line }).to eq([2, 3])
@@ -1365,6 +1767,18 @@ RSpec.describe Hamli, '.parse' do
             %p= ignored
         HAML
       end
+
+      let(:tree) do
+        <<~'TREE'
+          Document
+            HtmlComment "/[if IE]"
+              Tag "p"
+                Output "= title"
+            HamlComment "-# hidden\n  %p= ignored"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'distinguishes HTML comments from silent comments' do
         tree = described_class.parse(haml).document
@@ -1387,7 +1801,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with a nested tag' do
@@ -1407,7 +1821,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with a conditional comment' do
@@ -1427,7 +1841,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
   end
 
@@ -1440,6 +1854,18 @@ RSpec.describe Hamli, '.parse' do
       let(:haml) do
         "%article\r\n  #{comment_source}\r\n  %p= title"
       end
+
+      let(:tree) do
+        <<~'TREE'
+          Document
+            Tag "article"
+              HamlComment "-# hidden\r\n    %p{\r\n\r\n    = ignored"
+              Tag "p"
+                Output "= title"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'retains the entire silent block including blank lines and resumes at a sibling' do
         result = described_class.parse(haml)
@@ -1457,6 +1883,16 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            HamlComment "-# locals: (name:)"
+            HamlComment "-#"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'keeps inline and empty silent comments as leaves' do
         tree = described_class.parse(haml).document
         expect(tree.body.map(&:class)).to eq([Hamli::HamlCommentNode, Hamli::HamlCommentNode])
@@ -1472,6 +1908,16 @@ RSpec.describe Hamli, '.parse' do
           -# hidden
         HAML
       end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Control "- # rubocop:disable Style/StringLiterals"
+            HamlComment "-# hidden"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'distinguishes Ruby comments from silent Haml comments' do
         result = described_class.parse(haml)
@@ -1495,7 +1941,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with an indented Haml comment' do
@@ -1514,7 +1960,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
   end
 
@@ -1523,6 +1969,16 @@ RSpec.describe Hamli, '.parse' do
       let(:haml) do
         "日本語\r\n:CSS\n  a {}"
       end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Text "日本語"
+            Filter "css"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'locates the original filter name after multibyte text' do
         node = described_class.parse(haml).document.body.last
@@ -1538,6 +1994,16 @@ RSpec.describe Hamli, '.parse' do
         "%p\n  :plain\n    text\n    \tmore"
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+              Filter "plain"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'allows mixed whitespace after the filter indentation' do
         expect(described_class.parse(haml)).to be_success
       end
@@ -1547,6 +2013,17 @@ RSpec.describe Hamli, '.parse' do
       let(:haml) do
         ":css\r\n  .class {\r\n    =ignored\r\n  }\r\n%p=title"
       end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Filter "css"
+            Tag "p"
+              Output "= title"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'does not inspect the body of a filter' do
         tree = described_class.parse(haml).document
@@ -1566,6 +2043,18 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~'TREE'
+          Document
+            Filter "javascript"
+              Interpolation "\#{user.name}"
+            Tag "p"
+              Output "= title"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'finds Ruby inside a JavaScript filter without interpreting its body as tags' do
         tree = described_class.parse(haml).document
         expect(tree.body.first.children.map(&:slice)).to eq(['#{user.name}'])
@@ -1581,6 +2070,15 @@ RSpec.describe Hamli, '.parse' do
             puts "#{user.name}"
         HAML
       end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Filter "ruby"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'leaves Ruby string interpolation to the Ruby parser' do
         filter = described_class.parse(haml).document.body.first
@@ -1603,7 +2101,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with multiline interpolation' do
@@ -1624,7 +2122,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
   end
 
@@ -1637,6 +2135,20 @@ RSpec.describe Hamli, '.parse' do
           !=
         HAML
       end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Doctype "!!! XML"
+            Doctype "!!! 5"
+        TREE
+      end
+
+      let(:errors) do
+        ['expected Ruby expression']
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'preserves doctype spelling without swallowing other output syntax' do
         result = described_class.parse(haml)
@@ -1654,6 +2166,19 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Doctype "!!!"
+        TREE
+      end
+
+      let(:errors) do
+        ['unexpected indentation']
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'rejects children of a doctype' do
         expect(described_class.parse(haml)).not_to be_success
       end
@@ -1663,6 +2188,15 @@ RSpec.describe Hamli, '.parse' do
       let(:haml) do
         "!!!  Strict  \r\n"
       end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Doctype "!!!  Strict  "
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'keeps the original spelling of a normalized doctype' do
         node = described_class.parse(haml).document.body.first
@@ -1679,6 +2213,15 @@ RSpec.describe Hamli, '.parse' do
           !!!
         HAML
       end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Doctype "!!!"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'leaves an omitted doctype unspecified' do
         node = described_class.parse(haml).document.body.first
@@ -1697,6 +2240,16 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+              Text "= foo"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'keeps an equals sign after a space as text' do
         content = described_class.parse(haml).document.children.first.body.first
         expect(content).to be_a(Hamli::TextNode)
@@ -1710,6 +2263,17 @@ RSpec.describe Hamli, '.parse' do
           %p&==  Hello #{name}
         HAML
       end
+
+      let(:tree) do
+        <<~'TREE'
+          Document
+            Tag "p"
+              InterpolatedText "Hello \#{name}"
+                Interpolation "\#{name}"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'distinguishes the text operator from the interpolation content' do
         node = described_class.parse(haml).document.body.first.body.first
@@ -1726,6 +2290,17 @@ RSpec.describe Hamli, '.parse' do
           %p Hello #{name}
         HAML
       end
+
+      let(:tree) do
+        <<~'TREE'
+          Document
+            Tag "p"
+              InterpolatedText "Hello \#{name}"
+                Interpolation "\#{name}"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'leaves ordinary interpolation without an operator' do
         node = described_class.parse(haml).document.body.first.body.first
@@ -1758,6 +2333,16 @@ RSpec.describe Hamli, '.parse' do
           "%p#{operator} Hello"
         end
 
+        let(:tree) do
+          <<~TREE
+            Document
+              Tag "p"
+                Text "Hello"
+          TREE
+        end
+
+        it_behaves_like 'a parsed Haml document'
+
         it "exposes the #{operator} operator of plain text after a tag" do
           node = described_class.parse(haml).document.body.first.body.first
 
@@ -1776,6 +2361,16 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~'TREE'
+          Document
+            Tag "p"
+              Text "\\= Hello"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'treats a backslash after a tag as text' do
         node = described_class.parse(haml).document.body.first.body.first
 
@@ -1793,6 +2388,19 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Text "Hello"
+            Tag "p"
+              Text "Hello"
+            Tag "p"
+              Text "== Hello"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'leaves plain text without an operator' do
         nodes = described_class.parse(haml).document.each_descendant(type: Hamli::TextNode).to_a
 
@@ -1806,6 +2414,19 @@ RSpec.describe Hamli, '.parse' do
       let(:haml) do
         "&nbsp;\n\\- literal\n%ul  \n  %li Item"
       end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Text "&nbsp;"
+            Text "- literal"
+            Tag "ul"
+              Tag "li"
+                Text "Item"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'keeps entities, escaped text and trailing spaces out of scripts' do
         result = described_class.parse(haml)
@@ -1829,7 +2450,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with an explicit text marker' do
@@ -1846,7 +2467,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
   end
 
@@ -1862,6 +2483,20 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~'TREE'
+          Document
+            Tag "p"
+              InterpolatedText "Hello \#{name"
+        TREE
+      end
+
+      let(:errors) do
+        ['unclosed interpolation']
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'reports incomplete interpolation in Haml text' do
         expect(described_class.parse(haml)).not_to be_success
       end
@@ -1871,6 +2506,17 @@ RSpec.describe Hamli, '.parse' do
       let(:haml) do
         "%div\r\n日本語\\\#{skip}\#{items.map { |x| x }}後"
       end
+
+      let(:tree) do
+        <<~'TREE'
+          Document
+            Tag "div"
+            InterpolatedText "日本語\\\#{skip}\#{items.map { |x| x }}後"
+              Interpolation "\#{items.map { |x| x }}"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'skips escaped interpolation and locates a nested block after CRLF' do
         expressions = described_class.parse(haml).document.each_descendant(type: Hamli::InterpolationNode).to_a
@@ -1886,6 +2532,16 @@ RSpec.describe Hamli, '.parse' do
           日本語 #{{a: 1}}
         HAML
       end
+
+      let(:tree) do
+        <<~'TREE'
+          Document
+            InterpolatedText "日本語 \#{{a: 1}}"
+              Interpolation "\#{{a: 1}}"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'keeps the inner braces of an interpolated hash after multibyte text' do
         expression = described_class.parse(haml).document.each_descendant(type: Hamli::InterpolationNode).first
@@ -1913,6 +2569,18 @@ RSpec.describe Hamli, '.parse' do
           %p 名 #{items.map { |item| item.name }} \#{ignored} #{user["}"]}
         HAML
       end
+
+      let(:tree) do
+        <<~'TREE'
+          Document
+            Tag "p"
+              InterpolatedText "名 \#{items.map { |item| item.name }} \\\#{ignored} \#{user[\"}\"]}"
+                Interpolation "\#{items.map { |item| item.name }}"
+                Interpolation "\#{user[\"}\"]}"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'finds nested Ruby and skips escaped delimiters in multibyte text' do
         parts = described_class.parse(haml).document.each_descendant(type: Hamli::InterpolationNode)
@@ -1960,7 +2628,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     context 'with escaped interpolation' do
@@ -1978,7 +2646,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      it_behaves_like 'a valid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
   end
 
@@ -1996,6 +2664,20 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+              Output "= x"
+        TREE
+      end
+
+      let(:errors) do
+        ['unexpected indentation']
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'rejects inconsistent indentation' do
         expect(described_class.parse(haml)).not_to be_success
       end
@@ -2010,6 +2692,20 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+              Text "a"
+        TREE
+      end
+
+      let(:errors) do
+        ['unexpected indentation']
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'points to the first non-space character after malformed indentation' do
         error = described_class.parse(haml).errors.first
         expect(error.location.start_line).to eq(3)
@@ -2021,6 +2717,22 @@ RSpec.describe Hamli, '.parse' do
       let(:haml) do
         "\r\n  \r\n%a.link(\r\n%p= user.name\r\n"
       end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "a"
+              Class ".link"
+            Tag "p"
+              Output "= user.name"
+        TREE
+      end
+
+      let(:errors) do
+        ['invalid attribute list']
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'keeps the whole source and the successfully parsed attributes' do
         expect(result.document.slice).to eq(haml)
@@ -2044,6 +2756,21 @@ RSpec.describe Hamli, '.parse' do
           %footer
         HAML
       end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "article"
+              Tag "section"
+                Output "= items.each do |item|"
+                  Tag "p"
+                    Output "= item"
+              Tag "aside"
+            Tag "footer"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'attaches children to the script inside the tag' do
         expect(result.errors).to be_empty
@@ -2075,6 +2802,22 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "article"
+              Tag "header"
+              Tag "aside"
+            Tag "footer"
+        TREE
+      end
+
+      let(:errors) do
+        ['unexpected indentation', 'unexpected indentation']
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'recovers without attaching later lines to the wrong sibling' do
         expect(result.errors.map { |error| error.location.start_line }).to eq([3, 4])
         expect(result.document.body.map(&:name)).to eq(%w[article footer])
@@ -2092,6 +2835,25 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+              Output "= 1"
+                Tag "b"
+                  Text "hi"
+                Tag "i"
+                  Text "bye"
+            Tag "hr"
+        TREE
+      end
+
+      let(:errors) do
+        ['cannot nest content under an output expression']
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'reports invalid nesting once and keeps parsing siblings' do
         result = described_class.parse(haml)
 
@@ -2108,6 +2870,20 @@ RSpec.describe Hamli, '.parse' do
             child
         HAML
       end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Output "= 'do'"
+              Text "child"
+        TREE
+      end
+
+      let(:errors) do
+        ['cannot nest content under an output expression']
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'rejects nesting even when a complete expression contains the word do' do
         expect(described_class.parse(haml)).not_to be_success
@@ -2136,11 +2912,18 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Output "= foo,"
+        TREE
+      end
+
       let(:errors) do
         ['expected Ruby continuation']
       end
 
-      it_behaves_like 'an invalid Haml document'
+      it_behaves_like 'a parsed Haml document'
     end
 
     ['-', '='].each do |operator|
@@ -2171,6 +2954,17 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Output "= helper( one, two, three)"
+            Tag "p"
+              Text "done"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'switches from pipes to commas without consuming the next sibling' do
         result = described_class.parse(haml)
         expect(result.errors).to be_empty
@@ -2188,6 +2982,21 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+              Class ".link"
+            Tag "footer"
+        TREE
+      end
+
+      let(:errors) do
+        ['invalid attribute list', 'unexpected indentation']
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'resumes at the next sibling after both attribute parses fail' do
         result = described_class.parse(haml)
         expect(result.errors.first.message).to eq('invalid attribute list')
@@ -2203,6 +3012,17 @@ RSpec.describe Hamli, '.parse' do
           %q
         HAML
       end
+
+      let(:tree) do
+        <<~'TREE'
+          Document
+            Tag "br"
+              HashAttributes "{a: 1, |\n  b: 2}"
+            Tag "q"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'separates the closing slash and its pipe' do
         result = described_class.parse(haml)
@@ -2220,6 +3040,19 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "br"
+        TREE
+      end
+
+      let(:errors) do
+        ['self-closing tag cannot have content', 'unexpected indentation']
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'rejects content joined to a self-closing tag' do
         expect(described_class.parse(haml).errors.first.message).to eq('self-closing tag cannot have content')
       end
@@ -2232,6 +3065,19 @@ RSpec.describe Hamli, '.parse' do
             ?) |
         HAML
       end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+        TREE
+      end
+
+      let(:errors) do
+        ['invalid attribute list', 'unexpected indentation']
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'locates an invalid attribute after a joined line' do
         error = described_class.parse(haml).errors.first
@@ -2279,6 +3125,16 @@ RSpec.describe Hamli, '.parse' do
         HAML
       end
 
+      let(:tree) do
+        <<~'TREE'
+          Document
+            Tag "input"
+              HashAttributes "{ |\n  type: \"checkbox\" |\n}"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'keeps the original range of pipe-continued attributes' do
         attributes = described_class.parse(haml).document.body.first.attributes.first
 
@@ -2294,6 +3150,16 @@ RSpec.describe Hamli, '.parse' do
             upcase } |
         HAML
       end
+
+      let(:tree) do
+        <<~'TREE'
+          Document
+            InterpolatedText "x = \#{ \"a\". |\n  upcase } |"
+              Interpolation "\#{ \"a\". |\n  upcase }"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'keeps the original range of a pipe-continued interpolation' do
         expression = described_class.parse(haml).document.body.first.body.first
@@ -2311,6 +3177,19 @@ RSpec.describe Hamli, '.parse' do
           %p=title
         HAML
       end
+
+      let(:tree) do
+        <<~'TREE'
+          Document
+            Tag "p"
+              InterpolatedText "Hello |\n  =name \#{name} |"
+                Interpolation "\#{name}"
+            Tag "p"
+              Output "= title"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
 
       it 'keeps pipe-continued text together without treating it as another script' do
         result = described_class.parse(haml)
@@ -2462,6 +3341,16 @@ RSpec.describe Hamli, '.parse' do
         "\uFEFF%p 猫\n"
       end
 
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+              Text "猫"
+        TREE
+      end
+
+      it_behaves_like 'a parsed Haml document'
+
       it 'preserves the input including the byte order mark' do
         expect(described_class.parse(haml).document.slice).to eq(haml)
       end
@@ -2504,6 +3393,16 @@ RSpec.describe Hamli, '.parse' do
         let(:haml) do
           "\xEF\xBB\xBF%p a\n".b
         end
+
+        let(:tree) do
+          <<~TREE
+            Document
+              Tag "p"
+                Text "a"
+          TREE
+        end
+
+        it_behaves_like 'a parsed Haml document'
 
         it 'keeps parsing binary input with a byte order mark' do
           result = described_class.parse(haml)
