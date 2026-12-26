@@ -66,14 +66,16 @@ module Hamli
         parse_haml_comment(start)
       elsif @scanner.skip(/-/)
         parse_control(start)
-      elsif @scanner.skip(/:(\w+)[ \t]*(?=\r|\n|\z)/)
-        parse_filter(start, @scanner[1])
+      elsif (name = scan_filter_name)
+        parse_filter(start, name)
       elsif (line = @scanner.scan(%r{/[^\r\n]*}))
         parse_html_comment(start, line)
       elsif @scanner.skip(/!!!/)
         parse_doctype(start)
+      elsif (name = scan_tag_name)
+        parse_tag(start, name)
       else
-        parse_tag(start) || parse_content
+        parse_content
       end
     end
 
@@ -90,18 +92,14 @@ module Hamli
       value
     end
 
-    def parse_tag(start)
-      name = @scanner[1] if @scanner.skip(/%([\w:-]+)/)
-      return unless name || @scanner.match?(/[.#][\w:@-]/)
-      return if !name && @scanner.match?(Interpolations::VARIABLE)
-
+    def parse_tag(start, name)
       attributes = []
       attribute_error = @attribute_parser.parse_into(attributes)
       whitespace_control = scan_location(/<>|><|[<>]/)
       slash = scan_location(%r{/})
       header = location(start, @scanner.pos)
       body = parse_tag_body(header, attribute_error:, self_closing: !slash.nil?)
-      TagNode.new(header, name || 'div', attributes, body, slash, whitespace_control)
+      TagNode.new(header, name, attributes, body, slash, whitespace_control)
     end
 
     def parse_tag_body(header, attribute_error:, self_closing:)
@@ -365,6 +363,18 @@ module Hamli
     def reject_line(span, message)
       @errors << Diagnostic.new(span, message)
       finish_line(nil)
+    end
+
+    def scan_filter_name
+      @scanner[1] if @scanner.skip(/:(\w+)[ \t]*(?=\r|\n|\z)/)
+    end
+
+    def scan_tag_name
+      return @scanner[1] if @scanner.skip(/%([\w:-]+)/)
+      return unless @scanner.match?(/[.#][\w:@-]/)
+      return if @scanner.match?(Interpolations::VARIABLE)
+
+      'div'
     end
 
     def scan_location(pattern)
