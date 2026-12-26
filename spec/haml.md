@@ -1107,7 +1107,7 @@ A
 
 ## A local named like an internal variable
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 - _hamli_attribute_0 = 'en'
@@ -1130,7 +1130,7 @@ en
 
 ## Nested tags and untrusted output
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 %ul
@@ -1154,7 +1154,7 @@ en
 
 ## Whitespace control across branches
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 - if true
@@ -1173,7 +1173,7 @@ a<br>c
 
 ## Interpolation inside a compact tag
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 %div<
@@ -1197,7 +1197,7 @@ Ruby!world</div>
 
 ## A duplicated attribute name
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 %a{'aria-a': 2, aria: {a: 1}}
@@ -1211,7 +1211,7 @@ Ruby!world</div>
 
 ## False and nil class and id values
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 %p{class: false, id: nil}
@@ -1225,7 +1225,7 @@ Ruby!world</div>
 
 ## False boolean and ordinary attributes
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 %div{custom: false, nomodule: false, pubdate: false, scoped: false, seamless: false, sortable: false, truespeed: false, typemustmatch: false}
@@ -1239,7 +1239,7 @@ Ruby!world</div>
 
 ## A dynamic HTML attribute
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 %p(title="Hi #{name}")
@@ -1259,7 +1259,7 @@ Ruby!world</div>
 
 ## Single-quoted attribute values
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 %a(title='Hi #{name}'){alt: 'Hi #{name}'}
@@ -1299,7 +1299,7 @@ Ruby!world</div>
 
 ## A continued attribute string
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 %div{title: "hello
@@ -1321,7 +1321,7 @@ world &lt;&amp;"></div>
 
 ## Overlapping id and data names
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 %p{id: 'k', data: {a: value, a_b: 1}}
@@ -1341,7 +1341,7 @@ world &lt;&amp;"></div>
 
 ## Shorthand and computed attributes
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 .box{props}
@@ -1361,7 +1361,7 @@ world &lt;&amp;"></div>
 
 ## An attribute name starting with a hash
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 %p(#foo=name)
@@ -1381,7 +1381,7 @@ world &lt;&amp;"></div>
 
 ## Rescue and ensure inside an output block
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 = 1.times do
@@ -1401,7 +1401,7 @@ world &lt;&amp;"></div>
 
 ## An empty else
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 - if false
@@ -1418,7 +1418,7 @@ b
 
 ## Ruby assignments and LF line endings
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 :ruby
@@ -1439,7 +1439,7 @@ b
 
 ## Multiline plain text and LF line endings
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 :plain
@@ -1458,7 +1458,7 @@ a4b
 
 ## Skipped blank lines
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 :preserve
@@ -1482,7 +1482,7 @@ a4b
 
 ## A template literal in a second JavaScript filter
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 :javascript
@@ -1506,7 +1506,7 @@ a4b
 
 ## Nested JavaScript
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 %div
@@ -1548,7 +1548,7 @@ a4b
 
 ## Multiline expressions in an escaped filter
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 :escaped
@@ -1597,7 +1597,7 @@ Bar
 
 ## An empty plain filter between preformatted lines
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 %pre
@@ -1616,7 +1616,7 @@ Bar</pre>
 
 ## Line numbers across a Ruby filter
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 :ruby
@@ -1634,7 +1634,7 @@ Bar</pre>
 
 ## An HTML5 doctype
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 !!! 5
@@ -1648,7 +1648,7 @@ Bar</pre>
 
 ## Multiple lines inside code
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 %code
@@ -1665,7 +1665,7 @@ b</code>
 
 ## Quotes in a literal
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 = "'>\""
@@ -1679,7 +1679,7 @@ b</code>
 
 ## Interpolated text
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 %p Hello #{name}
@@ -1699,7 +1699,7 @@ b</code>
 
 ## A trimmed tag in else and LF line endings
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 - if true
@@ -1716,7 +1716,7 @@ A
 
 ## A conditional inside pre and LF line endings
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 %pre
@@ -1735,7 +1735,7 @@ BC</pre>
 
 ## An empty else inside textarea and LF line endings
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 %textarea
@@ -1755,7 +1755,7 @@ C</textarea>
 
 ## A conditional inside another branch and LF line endings
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 %pre
@@ -1778,7 +1778,7 @@ C</pre>
 
 ## A final branch inside a compact tag and LF line endings
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 %span<
@@ -1797,7 +1797,7 @@ C</pre>
 
 ## A loop inside pre and LF line endings
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 %pre
@@ -1814,7 +1814,7 @@ C</pre>
 
 ## A skipped loop inside pre and LF line endings
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 %pre
@@ -1833,7 +1833,7 @@ C</pre>
 
 ## Pipe-continued hash attributes
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 %input{ |
@@ -1851,7 +1851,7 @@ C</pre>
 
 ## Ruby operators and block parameters in multiline attributes
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 %p{title: [1].map { |x |
@@ -1867,7 +1867,7 @@ C</pre>
 
 ## Trailing whitespace in joined inline text
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 %p a |
@@ -1882,7 +1882,7 @@ C</pre>
 
 ## Literal pipes and block parameters
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 a|
@@ -1899,7 +1899,7 @@ a|
 
 ## Pipe-terminated Ruby followed by text
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 = 'a' +  |
@@ -1917,7 +1917,7 @@ abc
 
 ## Line numbers after multiline attributes in a branch
 
-### Haml (no trailing newline)
+### Haml
 
 ```haml
 - if true
