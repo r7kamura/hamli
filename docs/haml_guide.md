@@ -1852,16 +1852,19 @@ HTML
 
 ## Filters
 
-A filter takes the indented lines below its name as a single input. Return to the original indentation to resume Haml. The examples below use Hamli's built-in filters. Some of them call another template engine through Tilt.
+A filter takes the indented lines below its name as a single input. Return to the original indentation to resume Haml.
 
-For filters that use Tilt, add `gem 'tilt'` to your Gemfile along with the dependencies below. The other filters in this chapter need no additional gems.
+### Filter dependencies
 
-| Filter | Additional dependencies |
-| --- | --- |
-| `:erb` | Hamli already depends on `erb`. |
-| `:markdown` | A Markdown engine such as `redcarpet` |
-| `:sass` and `:scss` | A Sass compiler supported by Tilt. These examples use the `sass` gem. |
-| `:coffee` and `:coffeescript` | `coffee-script` and a JavaScript runtime such as Node.js |
+Add the gems for the filters you render to your Gemfile. Parsing a template with `Hamli.parse` requires no additional gems.
+
+| Filter | Gems to add alongside `hamli` | Notes |
+| --- | --- | --- |
+| `:plain`, `:escaped`, `:preserve`, `:ruby`, `:css`, `:javascript`, `:cdata` | None | Hamli handles these directly. |
+| `:erb` | `tilt` | Hamli already depends on `erb`. |
+| `:markdown` | `tilt` and `redcarpet` | You can substitute another Markdown engine supported by Tilt. |
+| `:sass`, `:scss` | `tilt` and `sass` | These examples use Ruby Sass. You can substitute another Sass compiler supported by Tilt. |
+| `:coffee`, `:coffeescript` | `tilt` and `coffee-script` | Also install a JavaScript runtime supported by ExecJS, such as Node.js. |
 
 ### Plain and escaped text
 
@@ -2052,7 +2055,7 @@ HTML
 
 ### ERB and Ruby
 
-The `:erb` filter renders an embedded ERB template.
+The `:erb` filter uses Tilt to render an embedded ERB template. See [filter dependencies](#filter-dependencies) for setup.
 
 Haml
 
