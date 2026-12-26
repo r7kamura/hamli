@@ -52,7 +52,8 @@ module Hamli
     end
 
     def compile_document(document)
-      @generator = Generator.new(@options)
+      output = @options[:rails] ? RailsOutput : StringOutput
+      @generator = Generator.new(@options, output:)
       visit_body(document.body, suppress_inner_whitespace: false)
       @generator.finish
     end
