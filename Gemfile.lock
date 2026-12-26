@@ -29,6 +29,7 @@ GEM
       uri (>= 0.13.1)
     ast (2.4.3)
     base64 (0.3.0)
+    benchmark-ips (2.15.1)
     bigdecimal (4.1.4)
     builder (3.3.0)
     coffee-script (2.4.1)
@@ -137,6 +138,7 @@ PLATFORMS
 DEPENDENCIES
   actionview
   activesupport
+  benchmark-ips
   coffee-script
   haml (~> 7.5)
   hamli!

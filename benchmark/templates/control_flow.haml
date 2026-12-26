@@ -1,0 +1,7 @@
+- items = ['alpha', 'beta', 'gamma']
+- if items.empty?
+  %p No items
+- else
+  %ul
+    - items.each do |item|
+      %li= item

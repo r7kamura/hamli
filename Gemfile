@@ -7,6 +7,7 @@ gemspec
 
 gem 'actionview'
 gem 'activesupport'
+gem 'benchmark-ips'
 gem 'coffee-script', require: false
 gem 'haml', '~> 7.5'
 gem 'rake', '~> 13.0'
