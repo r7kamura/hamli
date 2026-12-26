@@ -49,8 +49,9 @@ module Hamli
     end
 
     def render(*groups, &block)
-      collect_attributes(groups).sort.map do |name, value|
-        format_attribute(name, merged_value(name, value), &block)
+      attributes = collect_attributes(groups)
+      attributes.keys.sort!.map! do |name|
+        format_attribute(name, merged_value(name, attributes[name]), &block)
       end.join
     end
 
@@ -60,7 +61,7 @@ module Hamli
         raise ArgumentError, 'Expected attributes, got nil' if group.nil?
 
         group.each do |key, value|
-          name = key.to_s
+          name = key.is_a?(::Symbol) ? key.name : key.to_s
           if NESTED_PREFIXES.key?(name) || VALUE_METHODS.key?(name)
             (attributes[name] ||= []) << value
           else
