@@ -1,28 +1,12 @@
-# Haml
+# Haml test cases
 
-Each example shows a template and its rendered HTML or the errors reported by the parser.
-Each valid example includes a collapsible syntax tree showing how Hamli parses the template. The examples run as standalone templates. A local variable such as `title` represents data a Rails view might receive from a controller or partial.
+The [Haml guide](../docs/haml.md) covers the language. Here each example checks a syntax tree, rendered HTML, parser diagnostics, or a combination. A tree alone requires a successful parse without running the template. For examples shared with the guide, the guide checks the HTML.
 
-1. [Elements](#elements)
-2. [Text and comments](#text-and-comments)
-3. [Classes and IDs](#classes-and-ids)
-4. [Attributes](#attributes)
-5. [Attribute values](#attribute-values)
-6. [Attribute merging and object references](#attribute-merging-and-object-references)
-7. [Ruby output and interpolation](#ruby-output-and-interpolation)
-8. [Control flow](#control-flow)
-9. [Whitespace](#whitespace)
-10. [Multiline expressions](#multiline-expressions)
-11. [Filters](#filters)
-12. [Syntax errors](#syntax-errors)
+Error ranges follow the order of the diagnostics. Lines start at 1 and character columns start at 0. The end is exclusive. A code block includes its final newline unless marked otherwise.
 
 ## Elements
 
-Read indentation as a tree. Lines at the same indentation are siblings. A deeper line belongs to the element above it. Moving back out ends that element without a closing tag.
-
 ### Tags and inline content
-
-Write `%` followed by a tag name. Haml supplies the closing tag for `div`.
 
 Haml
 
@@ -30,23 +14,12 @@ Haml
 %div
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Tag "div"
 ```
-
-</details>
-
-HTML
-
-```html
-<div></div>
-```
-
-To put text inside the element, leave a space after the tag name and write the text on the same line.
 
 Haml
 
@@ -54,8 +27,7 @@ Haml
 %div Hello world
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -63,17 +35,7 @@ Document
     Text "Hello world"
 ```
 
-</details>
-
-HTML
-
-```html
-<div>Hello world</div>
-```
-
 ### Nesting
-
-Indent a tag beneath another tag to make it a child of that element.
 
 Haml
 
@@ -82,26 +44,13 @@ Haml
   %div
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Tag "div"
     Tag "div"
 ```
-
-</details>
-
-HTML
-
-```html
-<div>
-<div></div>
-</div>
-```
-
-The child can have its own inline content. Here the heading belongs to the article.
 
 Haml
 
@@ -110,8 +59,7 @@ Haml
   %h2 Hello
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -119,18 +67,6 @@ Document
     Tag "h2"
       Text "Hello"
 ```
-
-</details>
-
-HTML
-
-```html
-<article>
-<h2>Hello</h2>
-</article>
-```
-
-In a Rails view, a heading and a summary can share a parent. Align the two children, then return to the left margin to put the footer outside the article.
 
 Haml
 
@@ -141,14 +77,7 @@ Haml
 %footer Read more
 ```
 
-Local variables
-
-```json
-{"title":"Release notes","summary":"Two new filters"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -161,21 +90,7 @@ Document
     Text "Read more"
 ```
 
-</details>
-
-HTML
-
-```html
-<article>
-<h2>Release notes</h2>
-<p>Two new filters</p>
-</article>
-<footer>Read more</footer>
-```
-
 ### Void elements
-
-HTML void elements such as `br` and `img` have no closing tag. Haml recognizes these names automatically. Use a slash only when you intend the element to have no content.
 
 Haml
 
@@ -183,23 +98,12 @@ Haml
 %br
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Tag "br"
 ```
-
-</details>
-
-HTML
-
-```html
-<br>
-```
-
-A trailing `/` explicitly marks a tag as empty. For `br`, both forms produce the same HTML.
 
 Haml
 
@@ -207,23 +111,12 @@ Haml
 %br/
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Tag "br"
 ```
-
-</details>
-
-HTML
-
-```html
-<br>
-```
-
-An image can have attributes even though it has no content. Put the attributes in parentheses after `%img`.
 
 Haml
 
@@ -231,8 +124,7 @@ Haml
 %img(src="/logo.png" alt="Logo")
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -244,17 +136,7 @@ Document
         String "\"Logo\""
 ```
 
-</details>
-
-HTML
-
-```html
-<img alt="Logo" src="/logo.png">
-```
-
 ### Tag names
-
-A hyphen can be part of a tag name. In `%turbo-frame#notifications`, the tag name ends at `#`, which introduces the ID.
 
 Haml
 
@@ -262,8 +144,7 @@ Haml
 %turbo-frame#notifications
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -271,31 +152,18 @@ Document
     Id "#notifications"
 ```
 
-</details>
-
-HTML
-
-```html
-<turbo-frame id="notifications"></turbo-frame>
-```
-
-A colon is also part of the tag name. Haml keeps the prefix in `svg:path`.
-
 Haml
 
 ```haml
 %svg:path
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Tag "svg:path"
 ```
-
-</details>
 
 HTML
 
@@ -303,23 +171,18 @@ HTML
 <svg:path></svg:path>
 ```
 
-Haml preserves capitalization, including the uppercase `G` in `linearGradient`.
-
 Haml
 
 ```haml
 %linearGradient
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Tag "linearGradient"
 ```
-
-</details>
 
 HTML
 
@@ -329,31 +192,18 @@ HTML
 
 ### Doctype
 
-Place `!!!` at the start of a document to emit the default HTML5 doctype.
-
 Haml
 
 ```haml
 !!!
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Doctype "!!!"
 ```
-
-</details>
-
-HTML
-
-```html
-<!DOCTYPE html>
-```
-
-Use `!!! 5` to request HTML5 explicitly.
 
 Haml
 
@@ -361,15 +211,12 @@ Haml
 !!! 5
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Doctype "!!! 5"
 ```
-
-</details>
 
 HTML
 
@@ -379,11 +226,7 @@ HTML
 
 ## Text and comments
 
-The first character of a line can change its meaning. Use a backslash to print a marker literally, a slash to send a comment to the browser, or `-#` to leave a note in the template only.
-
 ### Plain text
-
-A line of ordinary text passes through to the output.
 
 Haml
 
@@ -391,23 +234,12 @@ Haml
 Hello
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Text "Hello"
 ```
-
-</details>
-
-HTML
-
-```html
-Hello
-```
-
-A slash inside a paragraph is part of its text. At the start of a line it would open a comment.
 
 Haml
 
@@ -415,8 +247,7 @@ Haml
 %p /docs
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -424,17 +255,7 @@ Document
     Text "/docs"
 ```
 
-</details>
-
-HTML
-
-```html
-<p>/docs</p>
-```
-
 ### Escaping the first character
-
-Start a line with `\` to write a character that would otherwise introduce Haml syntax. The backslash disappears from the output.
 
 Haml
 
@@ -442,23 +263,12 @@ Haml
 \%article
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Text "%article"
 ```
-
-</details>
-
-HTML
-
-```html
-%article
-```
-
-The same escape lets you print a leading `=` without evaluating Ruby.
 
 Haml
 
@@ -466,23 +276,12 @@ Haml
 \= total
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Text "= total"
 ```
-
-</details>
-
-HTML
-
-```html
-= total
-```
-
-Use it before `-` to keep the hyphen in the text.
 
 Haml
 
@@ -490,25 +289,14 @@ Haml
 \- Draft
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Text "- Draft"
 ```
 
-</details>
-
-HTML
-
-```html
-- Draft
-```
-
 ### HTML comments
-
-Start a line with `/` to include a comment in the HTML.
 
 Haml
 
@@ -516,23 +304,12 @@ Haml
 / Main navigation
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   HtmlComment "/ Main navigation"
 ```
-
-</details>
-
-HTML
-
-```html
-<!-- Main navigation -->
-```
-
-Indent Haml beneath the slash to render markup inside the comment.
 
 Haml
 
@@ -541,8 +318,7 @@ Haml
   %div Preview
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -551,18 +327,6 @@ Document
       Text "Preview"
 ```
 
-</details>
-
-HTML
-
-```html
-<!--
-<div>Preview</div>
--->
-```
-
-A condition in brackets produces a conditional comment.
-
 Haml
 
 ```haml
@@ -570,8 +334,7 @@ Haml
   %div Legacy browser
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -579,8 +342,6 @@ Document
     Tag "div"
       Text "Legacy browser"
 ```
-
-</details>
 
 HTML
 
@@ -590,8 +351,6 @@ HTML
 <![endif]-->
 ```
 
-An HTML comment still evaluates the Haml inside it. The result is visible in the page source.
-
 Haml
 
 ```haml
@@ -599,14 +358,7 @@ Haml
   = build
 ```
 
-Local variables
-
-```json
-{"build":"Build 42"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -614,19 +366,7 @@ Document
     Output "= build"
 ```
 
-</details>
-
-HTML
-
-```html
-<!--
-Build 42
--->
-```
-
 ### Haml comments
-
-Use `-#` for a note that readers of the HTML should never see.
 
 Haml
 
@@ -634,22 +374,12 @@ Haml
 -# Internal note
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   HamlComment "-# Internal note"
 ```
-
-</details>
-
-HTML
-
-```html
-```
-
-Inside an element, the comment disappears and the element remains.
 
 Haml
 
@@ -658,25 +388,13 @@ Haml
   -# Hidden note
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Tag "div"
     HamlComment "-# Hidden note"
 ```
-
-</details>
-
-HTML
-
-```html
-<div>
-</div>
-```
-
-Indent a whole block under `-#` to omit it, including its nested lines.
 
 Haml
 
@@ -686,24 +404,14 @@ Haml
     Not published
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   HamlComment "-#\n  Draft\n    Not published"
 ```
 
-</details>
-
-HTML
-
-```html
-```
-
 ## Classes and IDs
-
-A class describes a group of elements. An ID identifies one element on the page. The shortcuts follow the tag name without spaces.
 
 Haml
 
@@ -711,8 +419,7 @@ Haml
 %article.post#featured Latest release
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -722,17 +429,7 @@ Document
     Text "Latest release"
 ```
 
-</details>
-
-HTML
-
-```html
-<article class="post" id="featured">Latest release</article>
-```
-
 ### Class and ID shortcuts
-
-Write `.card` to give an element the class `card`. Without a tag name, Haml supplies a `div`.
 
 Haml
 
@@ -740,8 +437,7 @@ Haml
 .card
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -749,24 +445,13 @@ Document
     Class ".card"
 ```
 
-</details>
-
-HTML
-
-```html
-<div class="card"></div>
-```
-
-Use `#` for an ID.
-
 Haml
 
 ```haml
 #navigation
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -774,24 +459,13 @@ Document
     Id "#navigation"
 ```
 
-</details>
-
-HTML
-
-```html
-<div id="navigation"></div>
-```
-
-Follow the shortcut with a space to add inline content.
-
 Haml
 
 ```haml
 .notice Hello
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -800,24 +474,13 @@ Document
     Text "Hello"
 ```
 
-</details>
-
-HTML
-
-```html
-<div class="notice">Hello</div>
-```
-
-Combine the shortcuts to set both attributes on the same element.
-
 Haml
 
 ```haml
 .card#featured
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -826,17 +489,7 @@ Document
     Id "#featured"
 ```
 
-</details>
-
-HTML
-
-```html
-<div class="card" id="featured"></div>
-```
-
 ### Combining shortcuts
-
-Append each class with its own dot. Haml joins the names with spaces.
 
 Haml
 
@@ -844,8 +497,7 @@ Haml
 %article.card.featured
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -853,16 +505,6 @@ Document
     Class ".card"
     Class ".featured"
 ```
-
-</details>
-
-HTML
-
-```html
-<article class="card featured"></article>
-```
-
-An ID can precede the classes.
 
 Haml
 
@@ -870,8 +512,7 @@ Haml
 %article#main.card.featured
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -880,16 +521,6 @@ Document
     Class ".card"
     Class ".featured"
 ```
-
-</details>
-
-HTML
-
-```html
-<article class="card featured" id="main"></article>
-```
-
-Moving the ID to the end produces the same HTML.
 
 Haml
 
@@ -897,8 +528,7 @@ Haml
 %article.card.featured#main
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -907,8 +537,6 @@ Document
     Class ".featured"
     Id "#main"
 ```
-
-</details>
 
 HTML
 
@@ -918,16 +546,13 @@ HTML
 
 ### Repeated shortcuts
 
-When two ID shortcuts appear on one tag, the last one wins.
-
 Haml
 
 ```haml
 %article#draft#published
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -936,15 +561,11 @@ Document
     Id "#published"
 ```
 
-</details>
-
 HTML
 
 ```html
 <article id="published"></article>
 ```
-
-Repeating a class shortcut keeps both occurrences.
 
 Haml
 
@@ -952,8 +573,7 @@ Haml
 %article.card.card
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -961,8 +581,6 @@ Document
     Class ".card"
     Class ".card"
 ```
-
-</details>
 
 HTML
 
@@ -972,11 +590,7 @@ HTML
 
 ## Attributes
 
-Use parentheses for simple values and a Ruby hash for expressions. Both forms can read local variables. In Rails, those variables often come from the locals passed to a partial.
-
 ### HTML-style attributes
-
-Write attributes in parentheses after the tag name. Quote a literal value.
 
 Haml
 
@@ -984,8 +598,7 @@ Haml
 %a(href="/docs")
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -994,16 +607,6 @@ Document
       HtmlAttribute "href"
         String "\"/docs\""
 ```
-
-</details>
-
-HTML
-
-```html
-<a href="/docs"></a>
-```
-
-The `attr_quote` option changes the quotes in the rendered HTML. The template stays the same.
 
 Haml
 
@@ -1017,8 +620,7 @@ Options
 {"attr_quote":"'"}
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1028,15 +630,11 @@ Document
         String "\"/docs\""
 ```
 
-</details>
-
 HTML
 
 ```html
 <a href='/docs'></a>
 ```
-
-Leave a variable name unquoted to read its value.
 
 Haml
 
@@ -1044,14 +642,7 @@ Haml
 %a(href=url)
 ```
 
-Local variables
-
-```json
-{"url":"/docs"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1061,30 +652,13 @@ Document
         RubyExpression "url"
 ```
 
-</details>
-
-HTML
-
-```html
-<a href="/docs"></a>
-```
-
-Separate attributes with spaces.
-
 Haml
 
 ```haml
 %a(href=url title=label)
 ```
 
-Local variables
-
-```json
-{"url":"/docs","label":"Documentation"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1096,16 +670,6 @@ Document
         RubyExpression "label"
 ```
 
-</details>
-
-HTML
-
-```html
-<a href="/docs" title="Documentation"></a>
-```
-
-You can also put them on separate lines inside the parentheses.
-
 Haml
 
 ```haml
@@ -1113,14 +677,7 @@ Haml
    title=label)
 ```
 
-Local variables
-
-```json
-{"url":"/docs","label":"Documentation"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1132,17 +689,7 @@ Document
         RubyExpression "label"
 ```
 
-</details>
-
-HTML
-
-```html
-<a href="/docs" title="Documentation"></a>
-```
-
 ### Ruby hashes
-
-Use braces to supply attributes as a Ruby hash. Here the symbol `:href` supplies the name and `url` supplies the value.
 
 Haml
 
@@ -1150,30 +697,13 @@ Haml
 %a{ :href => url }
 ```
 
-Local variables
-
-```json
-{"url":"/docs"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Tag "a"
     HashAttributes "{ :href => url }"
 ```
-
-</details>
-
-HTML
-
-```html
-<a href="/docs"></a>
-```
-
-A comma separates entries, including when the next entry starts on a new line.
 
 Haml
 
@@ -1182,14 +712,7 @@ Haml
     :title => label }
 ```
 
-Local variables
-
-```json
-{"url":"/docs","label":"Documentation"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1197,24 +720,13 @@ Document
     HashAttributes "{ :href => url,\n    :title => label }"
 ```
 
-</details>
-
-HTML
-
-```html
-<a href="/docs" title="Documentation"></a>
-```
-
-Both forms can appear on the same tag.
-
 Haml
 
 ```haml
 %a(href="/help"){title: "Read the guide"} Help
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1226,30 +738,13 @@ Document
     Text "Help"
 ```
 
-</details>
-
-HTML
-
-```html
-<a href="/help" title="Read the guide">Help</a>
-```
-
-A Ruby hash can compute an attribute value. This link uses the same page number for its URL and its label.
-
 Haml
 
 ```haml
 %a{href: "/posts?page=#{page}"} Page #{page}
 ```
 
-Local variables
-
-```json
-{"page":2}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1259,17 +754,7 @@ Document
       Interpolation "\#{page}"
 ```
 
-</details>
-
-HTML
-
-```html
-<a href="/posts?page=2">Page 2</a>
-```
-
 ### Punctuation in attribute names
-
-Inside parentheses, `#` can start an attribute name without setting the element ID.
 
 Haml
 
@@ -1283,8 +768,7 @@ Local variables
 {"name":"<&"}
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1294,15 +778,11 @@ Document
         RubyExpression "name"
 ```
 
-</details>
-
 HTML
 
 ```html
 <p #foo="&lt;&amp;"></p>
 ```
-
-A name can also contain `@` and dots. A closing brace inside the quoted value is literal text.
 
 Haml
 
@@ -1310,8 +790,7 @@ Haml
 %div(@click.stop="}")
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1321,8 +800,6 @@ Document
         String "\"}\""
 ```
 
-</details>
-
 HTML
 
 ```html
@@ -1331,24 +808,19 @@ HTML
 
 ### Overlapping attribute names
 
-Two different keys can expand to the same HTML name. Here the nested `aria` hash and the explicit `aria-a` key produce duplicate attributes. Avoid this combination.
-
 Haml
 
 ```haml
 %a{'aria-a': 2, aria: {a: 1}}
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Tag "a"
     HashAttributes "{'aria-a': 2, aria: {a: 1}}"
 ```
-
-</details>
 
 HTML
 
@@ -1357,8 +829,6 @@ HTML
 ```
 
 ### Local variables in attributes
-
-Reading a local variable in an attribute leaves it available to later expressions, even when its name resembles a compiler temporary.
 
 Haml
 
@@ -1374,8 +844,7 @@ Local variables
 {"name":"x"}
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1384,8 +853,6 @@ Document
     HashAttributes "{title: name, lang: _hamli_attribute_0}"
   Output "= _hamli_attribute_0"
 ```
-
-</details>
 
 HTML
 
@@ -1396,11 +863,7 @@ en
 
 ## Attribute values
 
-Whether a false value removes an attribute depends on its name. Check the rendered HTML when a browser or a JavaScript controller depends on the difference between a missing attribute and the string `"false"`.
-
 ### Boolean attributes
-
-An attribute without an explicit value receives `true`. For an ordinary attribute, Haml writes that value as text.
 
 Haml
 
@@ -1408,8 +871,7 @@ Haml
 %div(custom)
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1418,24 +880,13 @@ Document
       HtmlAttribute "custom"
 ```
 
-</details>
-
-HTML
-
-```html
-<div custom="true"></div>
-```
-
-For a recognized boolean attribute such as `disabled`, the name alone expresses the enabled state.
-
 Haml
 
 ```haml
 %button(disabled)
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1444,30 +895,13 @@ Document
       HtmlAttribute "disabled"
 ```
 
-</details>
-
-HTML
-
-```html
-<button disabled></button>
-```
-
-A local variable can control whether the attribute appears.
-
 Haml
 
 ```haml
 %input(checked=selected)
 ```
 
-Local variables
-
-```json
-{"selected":true}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1477,24 +911,13 @@ Document
         RubyExpression "selected"
 ```
 
-</details>
-
-HTML
-
-```html
-<input checked>
-```
-
-With `true`, the checkbox starts checked.
-
 Haml
 
 ```haml
 %input(type="checkbox" checked=true)
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1506,24 +929,13 @@ Document
         RubyExpression "true"
 ```
 
-</details>
-
-HTML
-
-```html
-<input checked type="checkbox">
-```
-
-With `false`, the `checked` attribute disappears.
-
 Haml
 
 ```haml
 %input(type="checkbox" checked=false)
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1535,24 +947,13 @@ Document
         RubyExpression "false"
 ```
 
-</details>
-
-HTML
-
-```html
-<input type="checkbox">
-```
-
-The distinction matters for false values too. In this example `custom` and `nomodule` keep the string `false`, while `pubdate` and `scoped` disappear.
-
 Haml
 
 ```haml
 %div{custom: false, nomodule: false, pubdate: false, scoped: false, seamless: false, sortable: false, truespeed: false, typemustmatch: false}
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1560,15 +961,11 @@ Document
     HashAttributes "{custom: false, nomodule: false, pubdate: false, scoped: false, seamless: false, sortable: false, truespeed: false, typemustmatch: false}"
 ```
 
-</details>
-
 HTML
 
 ```html
 <div custom="false" nomodule="false"></div>
 ```
-
-Use the string `"false"` when an ARIA state must be present and explicitly false. Compare the nested boolean example below.
 
 Haml
 
@@ -1576,8 +973,7 @@ Haml
 %button{aria: {expanded: "false"}} Details
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1586,17 +982,7 @@ Document
     Text "Details"
 ```
 
-</details>
-
-HTML
-
-```html
-<button aria-expanded="false">Details</button>
-```
-
 ### Data and ARIA attributes
-
-A hash under `data` expands into attributes whose names start with `data-`. Both the key and the value can come from variables.
 
 Haml
 
@@ -1604,14 +990,7 @@ Haml
 %div{ :data => { key => value } }
 ```
 
-Local variables
-
-```json
-{"key":"theme","value":"dark"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1619,24 +998,13 @@ Document
     HashAttributes "{ :data => { key => value } }"
 ```
 
-</details>
-
-HTML
-
-```html
-<div data-theme="dark"></div>
-```
-
-Each extra level contributes another part to the name.
-
 Haml
 
 ```haml
 %button{data: {dialog: {target: "help"}}} Help
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1645,24 +1013,13 @@ Document
     Text "Help"
 ```
 
-</details>
-
-HTML
-
-```html
-<button data-dialog-target="help">Help</button>
-```
-
-In these nested `aria` and `data` hashes, keys with false values are omitted.
-
 Haml
 
 ```haml
 %button{aria: {expanded: false}, data: {loading: false}} Details
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1670,16 +1027,6 @@ Document
     HashAttributes "{aria: {expanded: false}, data: {loading: false}}"
     Text "Details"
 ```
-
-</details>
-
-HTML
-
-```html
-<button>Details</button>
-```
-
-Underscores in a data key become hyphens. The element ID stays separate.
 
 Haml
 
@@ -1693,16 +1040,13 @@ Local variables
 {"value":"x"}
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Tag "p"
     HashAttributes "{id: 'k', data: {a: value, a_b: 1}}"
 ```
-
-</details>
 
 HTML
 
@@ -1712,22 +1056,13 @@ HTML
 
 ## Attribute merging and object references
 
-A Rails partial can use a shortcut for a permanent class and add a state class through a hash. With arrays, false entries disappear. Class names join with spaces and ID parts join with underscores.
-
 Haml
 
 ```haml
 %li.item{class: [current && "active"]}= label
 ```
 
-Local variables
-
-```json
-{"current":true,"label":"Profile"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1737,30 +1072,13 @@ Document
     Output "= label"
 ```
 
-</details>
-
-HTML
-
-```html
-<li class="item active">Profile</li>
-```
-
-With the same template and a different state, only the permanent class remains.
-
 Haml
 
 ```haml
 %li.item{class: [current && "active"]}= label
 ```
 
-Local variables
-
-```json
-{"current":false,"label":"Profile"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1768,19 +1086,9 @@ Document
     Class ".item"
     HashAttributes "{class: [current && \"active\"]}"
     Output "= label"
-```
-
-</details>
-
-HTML
-
-```html
-<li class="item">Profile</li>
 ```
 
 ### Combining shortcuts with attributes
-
-A class supplied in parentheses follows the class from the shortcut.
 
 Haml
 
@@ -1788,8 +1096,7 @@ Haml
 %article.card(class="featured")
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1800,24 +1107,13 @@ Document
         String "\"featured\""
 ```
 
-</details>
-
-HTML
-
-```html
-<article class="card featured"></article>
-```
-
-An ID supplied in a hash joins the shortcut ID with an underscore.
-
 Haml
 
 ```haml
 %article#post{id: 42}
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1826,24 +1122,13 @@ Document
     HashAttributes "{id: 42}"
 ```
 
-</details>
-
-HTML
-
-```html
-<article id="post_42"></article>
-```
-
-When all three forms supply classes, the shortcut comes first, followed by the parenthesized value and then the Ruby hash values.
-
 Haml
 
 ```haml
 .card{class: ['featured', 'new']}(class="pinned")
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1855,17 +1140,7 @@ Document
         String "\"pinned\""
 ```
 
-</details>
-
-HTML
-
-```html
-<div class="card pinned featured new"></div>
-```
-
 ### Arrays and conditional values
-
-Use an array to add a class conditionally. A false entry drops out of the list.
 
 Haml
 
@@ -1873,14 +1148,7 @@ Haml
 %article{class: ["card", featured && "featured"]}
 ```
 
-Local variables
-
-```json
-{"featured":false}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1888,30 +1156,13 @@ Document
     HashAttributes "{class: [\"card\", featured && \"featured\"]}"
 ```
 
-</details>
-
-HTML
-
-```html
-<article class="card"></article>
-```
-
-In an ID array, underscores separate the parts.
-
 Haml
 
 ```haml
 %article{id: ["post", number]}
 ```
 
-Local variables
-
-```json
-{"number":42}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1919,24 +1170,13 @@ Document
     HashAttributes "{id: [\"post\", number]}"
 ```
 
-</details>
-
-HTML
-
-```html
-<article id="post_42"></article>
-```
-
-A scalar `false` for `class` and `nil` for `id` produce empty attributes in this example.
-
 Haml
 
 ```haml
 %p{class: false, id: nil}
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1944,15 +1184,11 @@ Document
     HashAttributes "{class: false, id: nil}"
 ```
 
-</details>
-
 HTML
 
 ```html
 <p class="" id=""></p>
 ```
-
-A hash supplied by a local can also contain a class array. Here the shared `box` class appears only once.
 
 Haml
 
@@ -1966,8 +1202,7 @@ Local variables
 {"props":{"class":["box","large"]}}
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -1976,19 +1211,13 @@ Document
     HashAttributes "{props}"
 ```
 
-</details>
-
 HTML
 
 ```html
 <div class="box large"></div>
 ```
 
-Class order in the HTML does not decide which CSS rule wins.
-
 ### Object references
-
-Write `%div[user]` to derive a class and ID from a record. By default, the class name is converted to snake case, so `BlogPost` becomes `blog_post`. An object can override the name with `haml_object_ref`. Hamli uses `to_key` when available and falls back to `id` when the method is absent. An unsaved record with a nil key gets the suffix `new`.
 
 Haml
 
@@ -1997,8 +1226,7 @@ Haml
 %div[user]
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -2007,16 +1235,6 @@ Document
     ObjectReference "[user]"
 ```
 
-</details>
-
-HTML
-
-```html
-<div class="user" id="user_42"></div>
-```
-
-A second argument prefixes both the class and the ID.
-
 Haml
 
 ```haml
@@ -2024,22 +1242,13 @@ Haml
 %div[user, :author]
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Control "- user = Struct.new(:haml_object_ref, :id).new('user', 42)"
   Tag "div"
     ObjectReference "[user, :author]"
-```
-
-</details>
-
-HTML
-
-```html
-<div class="author_user" id="author_user_42"></div>
 ```
 
 ### Record keys
@@ -2053,8 +1262,7 @@ Haml
 %article[post]
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -2062,8 +1270,6 @@ Document
   Tag "article"
     ObjectReference "[post]"
 ```
-
-</details>
 
 HTML
 
@@ -2073,11 +1279,7 @@ HTML
 
 ## Ruby output and interpolation
 
-Use `=` when the entire value comes from Ruby and `#{...}` when an expression sits inside text. These examples use ordinary strings. Rails helpers can return HTML-safe strings, which follow different escaping rules.
-
 ### Printing a Ruby expression
-
-Start a line with `=` to insert the value of a Ruby expression.
 
 Haml
 
@@ -2085,29 +1287,12 @@ Haml
 = greeting
 ```
 
-Local variables
-
-```json
-{"greeting":"Hello"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Output "= greeting"
 ```
-
-</details>
-
-HTML
-
-```html
-Hello
-```
-
-Put `=` immediately after a tag name to insert the value inside the element.
 
 Haml
 
@@ -2115,14 +1300,7 @@ Haml
 %div= title
 ```
 
-Local variables
-
-```json
-{"title":"News & events"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -2130,24 +1308,13 @@ Document
     Output "= title"
 ```
 
-</details>
-
-HTML
-
-```html
-<div>News &amp; events</div>
-```
-
-A space before `=` turns the rest of the line into literal text.
-
 Haml
 
 ```haml
 %p = total
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -2155,17 +1322,7 @@ Document
     Text "= total"
 ```
 
-</details>
-
-HTML
-
-```html
-<p>= total</p>
-```
-
 ### HTML escaping
-
-By default, `=` escapes HTML characters in the value. The ampersand becomes `&amp;`.
 
 Haml
 
@@ -2173,14 +1330,7 @@ Haml
 %p= greeting
 ```
 
-Local variables
-
-```json
-{"greeting":"A & B"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -2188,45 +1338,18 @@ Document
     Output "= greeting"
 ```
 
-</details>
-
-HTML
-
-```html
-<p>A &amp; B</p>
-```
-
-Use `&=` to request escaping explicitly.
-
 Haml
 
 ```haml
 &= title
 ```
 
-Local variables
-
-```json
-{"title":"Books & games"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Output "&= title"
 ```
-
-</details>
-
-HTML
-
-```html
-Books &amp; games
-```
-
-Use `!=` to insert trusted HTML verbatim. Untrusted values can introduce markup or scripts.
 
 Haml
 
@@ -2234,29 +1357,12 @@ Haml
 != title
 ```
 
-Local variables
-
-```json
-{"title":"Books & games"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Output "!= title"
 ```
-
-</details>
-
-HTML
-
-```html
-Books & games
-```
-
-With `&=` after the tag, the ampersand becomes an entity.
 
 Haml
 
@@ -2264,14 +1370,7 @@ Haml
 %p&= title
 ```
 
-Local variables
-
-```json
-{"title":"News & events"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -2279,30 +1378,13 @@ Document
     Output "&= title"
 ```
 
-</details>
-
-HTML
-
-```html
-<p>News &amp; events</p>
-```
-
-Switching to `!=` keeps the ampersand as written.
-
 Haml
 
 ```haml
 %p!= title
 ```
 
-Local variables
-
-```json
-{"title":"News & events"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -2310,31 +1392,18 @@ Document
     Output "!= title"
 ```
 
-</details>
-
-HTML
-
-```html
-<p>News & events</p>
-```
-
-Escaping also applies to quotes and angle brackets in a Ruby string literal.
-
 Haml
 
 ```haml
 = "'>\""
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Output "= \"'>\\\"\""
 ```
-
-</details>
 
 HTML
 
@@ -2342,22 +1411,13 @@ HTML
 &#39;&gt;&quot;
 ```
 
-In a view, render a visitor-supplied title with escaping enabled. The browser displays the angle brackets as text.
-
 Haml
 
 ```haml
 %h1= title
 ```
 
-Local variables
-
-```json
-{"title":"A <draft> & notes"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -2365,17 +1425,7 @@ Document
     Output "= title"
 ```
 
-</details>
-
-HTML
-
-```html
-<h1>A &lt;draft&gt; &amp; notes</h1>
-```
-
 ### Interpolating text
-
-Use `==` to treat the rest of a line as interpolated text. Plain words need no Ruby string quotes.
 
 Haml
 
@@ -2383,23 +1433,12 @@ Haml
 == Hello
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Text "Hello"
 ```
-
-</details>
-
-HTML
-
-```html
-Hello
-```
-
-The same form works after a tag.
 
 Haml
 
@@ -2407,8 +1446,7 @@ Haml
 %p== Hello
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -2416,15 +1454,11 @@ Document
     Text "Hello"
 ```
 
-</details>
-
 HTML
 
 ```html
 <p>Hello</p>
 ```
-
-Embed a Ruby expression in text with `#{...}`. Here the angle brackets in the name are escaped.
 
 Haml
 
@@ -2432,14 +1466,7 @@ Haml
 %p Hello #{name}
 ```
 
-Local variables
-
-```json
-{"name":"<Ruby>"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -2448,30 +1475,13 @@ Document
       Interpolation "\#{name}"
 ```
 
-</details>
-
-HTML
-
-```html
-<p>Hello &lt;Ruby&gt;</p>
-```
-
-An expression can begin a line.
-
 Haml
 
 ```haml
 #{greeting} Ruby
 ```
 
-Local variables
-
-```json
-{"greeting":"Hello"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -2479,30 +1489,13 @@ Document
     Interpolation "\#{greeting}"
 ```
 
-</details>
-
-HTML
-
-```html
-Hello Ruby
-```
-
-Each expression in a line is evaluated separately.
-
 Haml
 
 ```haml
 %p #{name} has #{count} messages.
 ```
 
-Local variables
-
-```json
-{"name":"Ada","count":3}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -2512,17 +1505,7 @@ Document
       Interpolation "\#{count}"
 ```
 
-</details>
-
-HTML
-
-```html
-<p>Ada has 3 messages.</p>
-```
-
 ### Literal interpolation markers
-
-Inside text, put a backslash before `#{` to keep the marker and its contents literal.
 
 Haml
 
@@ -2530,30 +1513,13 @@ Haml
 %p Hello \#{name}
 ```
 
-Local variables
-
-```json
-{"name":"Ada"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Tag "p"
     InterpolatedText "Hello \\\#{name}"
 ```
-
-</details>
-
-HTML
-
-```html
-<p>Hello #{name}</p>
-```
-
-At the very start of a line, the backslash instead introduces a plain text line. Interpolation still takes place.
 
 Haml
 
@@ -2567,16 +1533,13 @@ Local variables
 {"greeting":"Hello"}
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   InterpolatedText "\#{greeting}"
     Interpolation "\#{greeting}"
 ```
-
-</details>
 
 HTML
 
@@ -2586,22 +1549,13 @@ Hello
 
 ### Interpolation in attributes
 
-A quoted HTML-style attribute can contain expressions. The result is escaped for use in HTML.
-
 Haml
 
 ```haml
 %p(title="Hi #{name}")
 ```
 
-Local variables
-
-```json
-{"name":"<&"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -2612,30 +1566,13 @@ Document
           Interpolation "\#{name}"
 ```
 
-</details>
-
-HTML
-
-```html
-<p title="Hi &lt;&amp;"></p>
-```
-
-Single quotes behave differently across the two attribute forms. The parenthesized title interpolates the name, while the Ruby string in the hash keeps the marker.
-
 Haml
 
 ```haml
 %a(title='Hi #{name}'){alt: 'Hi #{name}'}
 ```
 
-Local variables
-
-```json
-{"name":"Alice"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -2646,16 +1583,6 @@ Document
           Interpolation "\#{name}"
     HashAttributes "{alt: 'Hi \#{name}'}"
 ```
-
-</details>
-
-HTML
-
-```html
-<a alt="Hi #{name}" title="Hi Alice"></a>
-```
-
-Backslashes let you distinguish a literal marker from a backslash followed by an expression.
 
 Haml
 
@@ -2669,8 +1596,7 @@ Local variables
 {"name":"<"}
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -2681,8 +1607,6 @@ Document
           Interpolation "\#{name}"
 ```
 
-</details>
-
 HTML
 
 ```html
@@ -2691,11 +1615,7 @@ HTML
 
 ## Control flow
 
-Use `-` to run code silently and `=` to print the result. Indentation defines the body of a Ruby block. In a Rails view, keep the choice of what to display here and prepare the data in a controller or helper.
-
 ### Running Ruby without output
-
-Start a line with `-` to evaluate Ruby without inserting its return value into the HTML.
 
 Haml
 
@@ -2703,30 +1623,14 @@ Haml
 - greeting
 ```
 
-Local variables
-
-```json
-{"greeting":"Hello"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Control "- greeting"
 ```
 
-</details>
-
-HTML
-
-```html
-```
-
 ### Choosing a branch
-
-Indent the content of each branch. Align `elsif` and `else` with `if`. Haml closes the conditional when the indentation returns to the outer level.
 
 Haml
 
@@ -2739,14 +1643,7 @@ Haml
   Try again
 ```
 
-Local variables
-
-```json
-{"score":75}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -2758,16 +1655,6 @@ Document
     Text "Try again"
 ```
 
-</details>
-
-HTML
-
-```html
-Pass
-```
-
-Use `unless` to render content when the condition is false.
-
 Haml
 
 ```haml
@@ -2775,14 +1662,7 @@ Haml
   %a(href="/login") Sign in
 ```
 
-Local variables
-
-```json
-{"signed_in":false}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -2793,16 +1673,6 @@ Document
           String "\"/login\""
       Text "Sign in"
 ```
-
-</details>
-
-HTML
-
-```html
-<a href="/login">Sign in</a>
-```
-
-With `case`, align each `when` with the opening line and indent its content.
 
 Haml
 
@@ -2816,14 +1686,7 @@ Haml
   Unknown
 ```
 
-Local variables
-
-```json
-{"status":"published"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -2836,17 +1699,7 @@ Document
     Text "Unknown"
 ```
 
-</details>
-
-HTML
-
-```html
-Live
-```
-
 ### Iteration
-
-Indent a template under `each` to render it once per item.
 
 Haml
 
@@ -2856,14 +1709,7 @@ Haml
     %li= fruit
 ```
 
-Local variables
-
-```json
-{"fruits":["Apple","Pear"]}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -2873,19 +1719,6 @@ Document
         Output "= fruit"
 ```
 
-</details>
-
-HTML
-
-```html
-<ul>
-<li>Apple</li>
-<li>Pear</li>
-</ul>
-```
-
-The block parameter can supply both an attribute and the element text. Haml escapes the value in both places.
-
 Haml
 
 ```haml
@@ -2894,14 +1727,7 @@ Haml
     %li.row{title: item}= item
 ```
 
-Local variables
-
-```json
-{"items":["<&"]}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -2912,18 +1738,6 @@ Document
         HashAttributes "{title: item}"
         Output "= item"
 ```
-
-</details>
-
-HTML
-
-```html
-<ul>
-<li class="row" title="&lt;&amp;">&lt;&amp;</li>
-</ul>
-```
-
-A collection view can show an empty state instead of an empty list. Here the list branch never runs.
 
 Haml
 
@@ -2936,14 +1750,7 @@ Haml
       %li= post
 ```
 
-Local variables
-
-```json
-{"posts":[]}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -2957,17 +1764,7 @@ Document
           Output "= post"
 ```
 
-</details>
-
-HTML
-
-```html
-<p>No posts yet.</p>
-```
-
 ### Empty branches
-
-A line aligned with `else` is outside the branch. Here `b` follows the entire conditional.
 
 Haml
 
@@ -2978,8 +1775,7 @@ Haml
 b
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -2989,8 +1785,6 @@ Document
   Text "b"
 ```
 
-</details>
-
 HTML
 
 ```html
@@ -2998,8 +1792,6 @@ b
 ```
 
 ### Returning a block value
-
-An output expression beginning with `=` can take a block. Here the block handles an exception, and `times` returns `1`. The paragraph follows the block.
 
 Haml
 
@@ -3013,8 +1805,7 @@ Haml
 %p after
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -3028,8 +1819,6 @@ Document
     Text "after"
 ```
 
-</details>
-
 HTML
 
 ```html
@@ -3038,11 +1827,7 @@ HTML
 
 ## Whitespace
 
-Use `>` for whitespace outside a tag and `<` for whitespace inside it. Put the marker after the tag name, shortcuts and attributes, before the output operator. These markers affect the generated HTML, even when a browser would collapse the whitespace on screen.
-
 ### Whitespace around an element
-
-By default, these three sibling elements render on separate lines.
 
 Haml
 
@@ -3052,8 +1837,7 @@ Haml
 %span !
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -3064,18 +1848,6 @@ Document
   Tag "span"
     Text "!"
 ```
-
-</details>
-
-HTML
-
-```html
-<span>Hello</span>
-<strong>Ruby</strong>
-<span>!</span>
-```
-
-Append `>` to the middle tag to remove whitespace immediately before and after it.
 
 Haml
 
@@ -3085,8 +1857,7 @@ Haml
 %span !
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -3098,16 +1869,6 @@ Document
     Text "!"
 ```
 
-</details>
-
-HTML
-
-```html
-<span>Hello</span><strong>Ruby</strong><span>!</span>
-```
-
-To attach punctuation to a link, trim around it. This also removes the newline before the link, so the preceding text here ends with an opening parenthesis.
-
 Haml
 
 ```haml
@@ -3116,8 +1877,7 @@ Read (
 ).
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -3130,17 +1890,7 @@ Document
   Text ")."
 ```
 
-</details>
-
-HTML
-
-```html
-Read (<a href="/docs">the guide</a>).
-```
-
 ### Whitespace inside an element
-
-With nested text, the opening and closing tags normally occupy their own lines.
 
 Haml
 
@@ -3150,8 +1900,7 @@ Haml
   Ruby
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -3159,19 +1908,6 @@ Document
     Text "Hello"
     Text "Ruby"
 ```
-
-</details>
-
-HTML
-
-```html
-<p>
-Hello
-Ruby
-</p>
-```
-
-Append `<` to trim whitespace just inside the tags. The newline between the two text lines remains.
 
 Haml
 
@@ -3181,8 +1917,7 @@ Haml
   Ruby
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -3191,17 +1926,6 @@ Document
     Text "Ruby"
 ```
 
-</details>
-
-HTML
-
-```html
-<p>Hello
-Ruby</p>
-```
-
-Combine the two markers as `<>` to trim both sides of the tags, including the final newline.
-
 Haml
 
 ```haml
@@ -3209,30 +1933,13 @@ Haml
   = greeting
 ```
 
-Local variables
-
-```json
-{"greeting":"Hello"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Tag "p"
     Output "= greeting"
 ```
-
-</details>
-
-HTML (no trailing newline)
-
-```html
-<p>Hello</p>
-```
-
-With interpolated text, pay attention to which lines join. Here the exclamation mark touches the following word.
 
 Haml
 
@@ -3249,8 +1956,7 @@ Local variables
 {"name":"Ruby"}
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -3261,8 +1967,6 @@ Document
     Text "world"
 ```
 
-</details>
-
 HTML
 
 ```html
@@ -3272,8 +1976,6 @@ Ruby!world</div>
 
 ### Preserving line breaks
 
-The `~` operator handles whitespace in preformatted output. Escaping still applies here, so the browser receives the `pre` tags as text.
-
 Haml
 
 ```haml
@@ -3286,15 +1988,12 @@ Local variables
 {"snippet":"<pre>first\nsecond</pre>"}
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Output "~ snippet"
 ```
-
-</details>
 
 HTML
 
@@ -3302,8 +2001,6 @@ HTML
 &lt;pre&gt;first
 second&lt;/pre&gt;
 ```
-
-Inside `code`, the text keeps its internal newline without extra newlines at the edges.
 
 Haml
 
@@ -3313,8 +2010,7 @@ Haml
   b
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -3323,8 +2019,6 @@ Document
     Text "b"
 ```
 
-</details>
-
 HTML
 
 ```html
@@ -3332,46 +2026,18 @@ HTML
 b</code>
 ```
 
-To see what `~` preserves, compare these two outputs with the same trusted HTML string. Escaping is off only to keep the `pre` element intact. Never use this setting for untrusted input.
-
-With `=` the newline inside the element remains a literal newline.
-
 Haml
 
 ```haml
 = snippet
 ```
 
-Local variables
-
-```json
-{"snippet":"<pre>first\nsecond</pre>"}
-```
-
-Options
-
-```json
-{"escape_html":false}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Output "= snippet"
 ```
-
-</details>
-
-HTML
-
-```html
-<pre>first
-second</pre>
-```
-
-With `~` the newline inside `pre` becomes a character reference. The source now fits on one line.
 
 Haml
 
@@ -3379,37 +2045,14 @@ Haml
 ~ snippet
 ```
 
-Local variables
-
-```json
-{"snippet":"<pre>first\nsecond</pre>"}
-```
-
-Options
-
-```json
-{"escape_html":false}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Output "~ snippet"
 ```
 
-</details>
-
-HTML
-
-```html
-<pre>first&#x000A;second</pre>
-```
-
 ### Whitespace at branch boundaries
-
-A `>` after a conditional can trim the newline produced by the selected branch.
 
 Haml
 
@@ -3422,8 +2065,7 @@ Haml
 c
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -3435,15 +2077,11 @@ Document
   Text "c"
 ```
 
-</details>
-
 HTML
 
 ```html
 a<br>c
 ```
-
-A trim marker in a skipped branch has no effect on the selected branch.
 
 Haml
 
@@ -3454,8 +2092,7 @@ Haml
   %b> B
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -3466,15 +2103,11 @@ Document
       Text "B"
 ```
 
-</details>
-
 HTML
 
 ```html
 A
 ```
-
-Inside a tag marked with `<`, the final branch can meet the next text directly.
 
 Haml
 
@@ -3487,8 +2120,7 @@ Haml
   C
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -3500,8 +2132,6 @@ Document
     Text "C"
 ```
 
-</details>
-
 HTML
 
 ```html
@@ -3509,8 +2139,6 @@ HTML
 ```
 
 ### Preformatted content
-
-Inside `pre`, a branch can change which lines touch. Here `B` and `C` share a line.
 
 Haml
 
@@ -3522,8 +2150,7 @@ Haml
   C
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -3534,16 +2161,12 @@ Document
     Text "C"
 ```
 
-</details>
-
 HTML
 
 ```html
 <pre>A
 BC</pre>
 ```
-
-In this `textarea`, the empty alternative leaves a newline before `C`.
 
 Haml
 
@@ -3556,8 +2179,7 @@ Haml
   C
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -3569,16 +2191,12 @@ Document
     Text "C"
 ```
 
-</details>
-
 HTML
 
 ```html
 <textarea>B
 C</textarea>
 ```
-
-With nested conditions, only the selected branches supply text.
 
 Haml
 
@@ -3594,8 +2212,7 @@ Haml
   C
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -3610,8 +2227,6 @@ Document
     Text "C"
 ```
 
-</details>
-
 HTML
 
 ```html
@@ -3620,8 +2235,6 @@ C</pre>
 ```
 
 ### Repeated content
-
-Inside `pre`, the two iterations below produce adjacent elements.
 
 Haml
 
@@ -3632,8 +2245,7 @@ Haml
   C
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -3644,15 +2256,11 @@ Document
     Text "C"
 ```
 
-</details>
-
 HTML
 
 ```html
 <pre><i>B</i><i>B</i>C</pre>
 ```
-
-When the loop runs zero times, the surrounding text keeps its line break.
 
 Haml
 
@@ -3664,8 +2272,7 @@ Haml
   C
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -3676,8 +2283,6 @@ Document
     Text "C"
 ```
 
-</details>
-
 HTML
 
 ```html
@@ -3687,11 +2292,7 @@ C</pre>
 
 ## Multiline expressions
 
-A newline normally ends a Haml statement. Use a continuation marker to join lines of text or Ruby. Inside an attribute hash, a comma can already signal that another pair follows.
-
 ### Joining lines with a pipe
-
-End each line to be joined with a space and `|`, including the last one. Here the words form one paragraph.
 
 Haml
 
@@ -3700,24 +2301,13 @@ Haml
   b |
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Tag "p"
     Text "a |\n  b |"
 ```
-
-</details>
-
-HTML
-
-```html
-<p>a b</p>
-```
-
-The same convention can continue a Ruby expression. The following output line reads the completed assignment.
 
 Haml
 
@@ -3727,30 +2317,13 @@ Haml
 = total
 ```
 
-Local variables
-
-```json
-{"subtotal":10,"tax":2}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Control "- total = subtotal + tax"
   Output "= total"
 ```
-
-</details>
-
-HTML
-
-```html
-12
-```
-
-The first unmarked line begins separate content. The quotes around `d` are literal text.
 
 Haml
 
@@ -3761,25 +2334,13 @@ Haml
 'd'
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Output "= 'a' +  'b' + 'c'"
   Text "'d'"
 ```
-
-</details>
-
-HTML
-
-```html
-abc
-'d'
-```
-
-A pipe attached to a word is literal. The pipes around `x` belong to the Ruby block parameter list.
 
 Haml
 
@@ -3789,8 +2350,7 @@ a|
   = x
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -3798,8 +2358,6 @@ Document
   Control "- [1].each do |x |"
     Output "= x"
 ```
-
-</details>
 
 HTML
 
@@ -3809,8 +2367,6 @@ a|
 ```
 
 ### Multiline attributes
-
-A quoted Ruby string in an attribute hash can contain a newline. The rendered value keeps the newline but drops the indentation here.
 
 Haml
 
@@ -3825,8 +2381,7 @@ Local variables
 {"name":"<&"}
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -3834,16 +2389,12 @@ Document
     HashAttributes "{title: \"hello\n  world \#{name}\"}"
 ```
 
-</details>
-
 HTML
 
 ```html
 <div title="hello
 world &lt;&amp;"></div>
 ```
-
-You can also join the lines of the whole attribute hash with pipes. The next tag remains a sibling.
 
 Haml
 
@@ -3854,8 +2405,7 @@ Haml
 %hr
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -3863,17 +2413,6 @@ Document
     HashAttributes "{ |\n  type: \"checkbox\" |\n}"
   Tag "hr"
 ```
-
-</details>
-
-HTML
-
-```html
-<input type="checkbox">
-<hr>
-```
-
-A pipe inside a Ruby block can close the parameter list or act as the bitwise OR operator. Here `1 | 2` evaluates to `3`.
 
 Hamli accepts this block parameter list. Haml 7.5.2 raises a Ruby syntax error.
 
@@ -3885,8 +2424,7 @@ Haml
   2 }.first || 0}
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -3894,15 +2432,11 @@ Document
     HashAttributes "{title: [1].map { |x |\n  x |\n  2 }.first || 0}"
 ```
 
-</details>
-
 HTML
 
 ```html
 <p title="3"></p>
 ```
-
-For a long Rails link, split a hash after a comma. Keep the label after the closing brace.
 
 Haml
 
@@ -3911,14 +2445,7 @@ Haml
    title: description} Account
 ```
 
-Local variables
-
-```json
-{"path":"/account","description":"Manage your profile"}
-```
-
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -3927,17 +2454,7 @@ Document
     Text "Account"
 ```
 
-</details>
-
-HTML
-
-```html
-<a href="/account" title="Manage your profile">Account</a>
-```
-
 ### Line numbers after a continuation
-
-The next expression sees its original source line number, even when the attributes above it span multiple lines.
 
 Haml
 
@@ -3948,8 +2465,7 @@ Haml
   = __LINE__
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -3958,8 +2474,6 @@ Document
       HashAttributes "{a: 1 + 1,\n    b: 2 + 2}"
     Output "= __LINE__"
 ```
-
-</details>
 
 HTML
 
@@ -3970,11 +2484,7 @@ HTML
 
 ## Filters
 
-A filter takes the indented lines below its name as a single input. Return to the original indentation to resume Haml. Some filters delegate to another template engine and need the corresponding gem.
-
 ### Plain and escaped text
-
-Start a filter with `:` and indent its input. The `:plain` filter keeps the Haml tag marker as text.
 
 Haml
 
@@ -3983,23 +2493,12 @@ Haml
   %p This is text
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Filter "plain"
 ```
-
-</details>
-
-HTML
-
-```html
-%p This is text
-```
-
-The `:escaped` filter converts HTML characters to entities.
 
 Haml
 
@@ -4008,23 +2507,12 @@ Haml
   <strong>News & events</strong>
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Filter "escaped"
 ```
-
-</details>
-
-HTML
-
-```html
-&lt;strong&gt;News &amp; events&lt;/strong&gt;
-```
-
-Use `:preserve` when a block of text needs to retain line breaks as character references.
 
 Haml
 
@@ -4034,25 +2522,14 @@ Haml
   Second line
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Filter "preserve"
 ```
 
-</details>
-
-HTML
-
-```html
-First line&#x000A;Second line&#x000A;
-```
-
 ### JavaScript, CSS and CDATA
-
-The `:javascript` filter wraps its content in a script element.
 
 Haml
 
@@ -4061,25 +2538,12 @@ Haml
   showMenu();
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Filter "javascript"
 ```
-
-</details>
-
-HTML
-
-```html
-<script>
-  showMenu();
-</script>
-```
-
-Use `:css` for an inline style element.
 
 Haml
 
@@ -4088,25 +2552,12 @@ Haml
   .notice { color: green; }
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Filter "css"
 ```
-
-</details>
-
-HTML
-
-```html
-<style>
-  .notice { color: green; }
-</style>
-```
-
-Use `:cdata` to wrap text in a CDATA section.
 
 Haml
 
@@ -4115,27 +2566,14 @@ Haml
   score < 10
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Filter "cdata"
 ```
 
-</details>
-
-HTML
-
-```html
-<![CDATA[
-    score < 10
-]]>
-```
-
 ### ERB and Ruby
-
-The `:erb` filter renders an embedded ERB template.
 
 Haml
 
@@ -4144,24 +2582,12 @@ Haml
   <p><%= 2 + 3 %></p>
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Filter "erb"
 ```
-
-</details>
-
-HTML
-
-```html
-<p>5</p>
-
-```
-
-The `:ruby` filter runs statements without printing their return values. Assignments remain visible after the filter.
 
 Haml
 
@@ -4174,8 +2600,7 @@ Haml
 = __LINE__
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -4185,19 +2610,7 @@ Document
   Output "= __LINE__"
 ```
 
-</details>
-
-HTML
-
-```html
-42
-3
-6
-```
-
 ### Indentation in filters
-
-When a filter is nested inside a tag, its content can have indentation of its own.
 
 Haml
 
@@ -4209,16 +2622,13 @@ Haml
     }
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Tag "div"
     Filter "javascript"
 ```
-
-</details>
 
 HTML
 
@@ -4232,8 +2642,6 @@ HTML
 </div>
 ```
 
-Each filter has its own indentation. Spaces inside a JavaScript template literal can affect the resulting string.
-
 Haml
 
 ```haml
@@ -4244,16 +2652,13 @@ Haml
    b`;
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Filter "javascript"
   Filter "javascript"
 ```
-
-</details>
 
 HTML
 
@@ -4269,8 +2674,6 @@ HTML
 
 ### Interpolation in filters
 
-A Ruby expression inside a JavaScript filter can span several lines.
-
 Haml
 
 ```haml
@@ -4279,16 +2682,13 @@ Haml
     2].size};
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Filter "javascript"
     Interpolation "\#{[1,\n    2].size}"
 ```
-
-</details>
 
 HTML
 
@@ -4298,8 +2698,6 @@ HTML
 </script>
 ```
 
-The escaped filter also escapes characters produced by interpolation.
-
 Haml
 
 ```haml
@@ -4308,8 +2706,7 @@ Haml
     2].join('&')}>
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -4317,15 +2714,11 @@ Document
     Interpolation "\#{[1,\n    2].join('&')}"
 ```
 
-</details>
-
 HTML
 
 ```html
 &lt;1&amp;2&gt;
 ```
-
-A backslash can keep one marker literal while the next expression is evaluated.
 
 Haml
 
@@ -4334,16 +2727,13 @@ Haml
   \#{1} #{1}
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
   Filter "plain"
     Interpolation "\#{1}"
 ```
-
-</details>
 
 HTML
 
@@ -4354,8 +2744,6 @@ HTML
 
 ### Line numbers in filters
 
-Inside a multiline expression, `__LINE__` refers to the source line where it appears.
-
 Haml
 
 ```haml
@@ -4365,8 +2753,7 @@ Haml
 = __LINE__
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -4375,8 +2762,6 @@ Document
   Output "= __LINE__"
 ```
 
-</details>
-
 HTML
 
 ```html
@@ -4384,8 +2769,6 @@ a4b
 
 4
 ```
-
-Blank lines before a filter expression count toward its source position.
 
 Hamli reports the original line numbers inside the filters. Haml 7.5.2 reports 1 and 5 instead of 3 and 6.
 
@@ -4401,8 +2784,7 @@ Haml
 = __LINE__
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -4412,8 +2794,6 @@ Document
     Interpolation "\#{__LINE__}"
   Output "= __LINE__"
 ```
-
-</details>
 
 HTML
 
@@ -4427,8 +2807,6 @@ HTML
 
 ### Empty filters and the next line
 
-The unindented Ruby expression after an empty filter belongs to the surrounding template.
-
 Haml
 
 ```haml
@@ -4437,8 +2815,7 @@ Haml
     :b => "Baz" }[:a] |
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -4446,16 +2823,12 @@ Document
   Output "= { :a => \"Bar\",      :b => \"Baz\" }[:a]"
 ```
 
-</details>
-
 HTML
 
 ```html
 
 Bar
 ```
-
-Inside `pre`, an empty plain filter leaves a visible blank line.
 
 Haml
 
@@ -4466,8 +2839,7 @@ Haml
   Bar
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -4477,8 +2849,6 @@ Document
     Text "Bar"
 ```
 
-</details>
-
 HTML
 
 ```html
@@ -4486,8 +2856,6 @@ HTML
 
 Bar</pre>
 ```
-
-The first line after a filter resumes normal Haml evaluation. Here it prints the line number saved inside the Ruby filter, followed by the current line number.
 
 Haml
 
@@ -4498,8 +2866,7 @@ Haml
 = __LINE__
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -4507,8 +2874,6 @@ Document
   Output "= line"
   Output "= __LINE__"
 ```
-
-</details>
 
 HTML
 
@@ -4519,11 +2884,7 @@ HTML
 
 ## Syntax errors
 
-Check indentation first, then look for an opening delimiter on the preceding lines. The messages in this chapter come from Hamli. Other engines may report the same mistake at a different stage.
-
 ### Indentation
-
-Start the first line at the left margin. Keep indentation consistent throughout a template.
 
 Haml
 
@@ -4537,7 +2898,11 @@ Parse errors
 unexpected indentation
 ```
 
-The first indented line establishes the size of a step. A child cannot skip a step.
+Error ranges
+
+```text
+1:2...2:0
+```
 
 Haml
 
@@ -4553,7 +2918,11 @@ Parse errors
 unexpected indentation
 ```
 
-When returning to an outer level, line up with an earlier indentation.
+Error ranges
+
+```text
+3:6...4:0
+```
 
 Haml
 
@@ -4569,9 +2938,13 @@ Parse errors
 unexpected indentation
 ```
 
-### Conflicting content
+Error ranges
 
-Choose either inline content or indented children for a tag. The paragraph below supplies both.
+```text
+3:2...4:0
+```
+
+### Conflicting content
 
 Haml
 
@@ -4586,7 +2959,11 @@ Parse errors
 unexpected indentation
 ```
 
-Move `Hello` onto its own line at the same indentation as `%strong` to keep both children.
+Error ranges
+
+```text
+2:2...3:0
+```
 
 Haml
 
@@ -4596,8 +2973,7 @@ Haml
   %strong Ruby
 ```
 
-<details>
-<summary>Syntax tree</summary>
+Syntax tree
 
 ```text
 Document
@@ -4606,19 +2982,6 @@ Document
     Tag "strong"
       Text "Ruby"
 ```
-
-</details>
-
-HTML
-
-```html
-<p>
-Hello
-<strong>Ruby</strong>
-</p>
-```
-
-A tag explicitly closed with `/` cannot take inline content.
 
 Haml
 
@@ -4632,7 +2995,11 @@ Parse errors
 self-closing tag cannot have content
 ```
 
-It cannot have indented children either.
+Error ranges
+
+```text
+1:5...1:10
+```
 
 Haml
 
@@ -4647,7 +3014,11 @@ Parse errors
 unexpected indentation
 ```
 
-A simple output expression cannot introduce an indented block on its own.
+Error ranges
+
+```text
+2:2...3:0
+```
 
 Hamli rejects the nested tag during parsing. Haml 7.5.2 generates Ruby that raises a `SyntaxError`.
 
@@ -4664,9 +3035,13 @@ Parse errors
 cannot nest content under an output expression
 ```
 
-### Missing shortcut names
+Error ranges
 
-An ID shortcut needs a name after `#`.
+```text
+1:2...1:7
+```
+
+### Missing shortcut names
 
 Haml
 
@@ -4680,7 +3055,11 @@ Parse errors
 unsupported syntax
 ```
 
-A class shortcut likewise needs a name after the dot.
+Error ranges
+
+```text
+1:8...1:9
+```
 
 Haml
 
@@ -4694,9 +3073,13 @@ Parse errors
 unsupported syntax
 ```
 
-### Incomplete attributes
+Error ranges
 
-Close a Ruby attribute hash with `}`.
+```text
+1:8...1:9
+```
+
+### Incomplete attributes
 
 Haml
 
@@ -4710,7 +3093,11 @@ Parse errors
 unclosed attribute hash
 ```
 
-Close a parenthesized attribute list with `)`.
+Error ranges
+
+```text
+1:2...1:3
+```
 
 Hamli reports the missing closing parenthesis. Haml 7.5.2 renders `<a href="/help">-#</a>` instead.
 
@@ -4726,7 +3113,11 @@ Parse errors
 unclosed attribute list
 ```
 
-A bare attribute can stand alone, but an equals sign requires a value.
+Error ranges
+
+```text
+1:2...1:3
+```
 
 Haml
 
@@ -4740,9 +3131,13 @@ Parse errors
 invalid attribute list
 ```
 
-### Unclosed expressions
+Error ranges
 
-Close an object reference with `]`.
+```text
+1:8...1:8
+```
+
+### Unclosed expressions
 
 Haml
 
@@ -4756,7 +3151,11 @@ Parse errors
 unclosed object reference
 ```
 
-Close the expression inside an interpolation with `}`.
+Error ranges
+
+```text
+1:2...1:3
+```
 
 Hamli reports the missing closing brace. Haml 7.5.2 raises a `NoMethodError`.
 
@@ -4772,9 +3171,13 @@ Parse errors
 unclosed interpolation
 ```
 
-### Unmatched control lines
+Error ranges
 
-Align `else` with its opening `if` or `unless`. Without an opening branch, Haml cannot attach the alternative.
+```text
+1:9...1:15
+```
+
+### Unmatched control lines
 
 Haml
 
@@ -4789,7 +3192,11 @@ Parse errors
 unexpected else
 ```
 
-Indentation already closes the conditional. An explicit Ruby `end` is redundant and causes a parse error.
+Error ranges
+
+```text
+1:2...1:6
+```
 
 Haml
 
@@ -4803,4 +3210,543 @@ Parse errors
 
 ```text
 explicit end
+```
+
+Error ranges
+
+```text
+3:2...3:5
+```
+
+## Parser edge cases
+
+### Indented content after empty and inline comments
+
+Haml
+
+```haml
+/
+  %p hidden
+/ inline
+  %p invalid
+%footer
+```
+
+Syntax tree
+
+```text
+Document
+  HtmlComment "/"
+    Tag "p"
+      Text "hidden"
+  HtmlComment "/ inline"
+  Tag "footer"
+```
+
+Parse errors
+
+```text
+unexpected indentation
+```
+
+Error ranges
+
+```text
+4:2...5:0
+```
+
+### A dangling comma
+
+Haml
+
+```haml
+=foo,
+```
+
+Syntax tree
+
+```text
+Document
+  Output "= foo,"
+```
+
+Parse errors
+
+```text
+expected Ruby continuation
+```
+
+Error ranges
+
+```text
+1:5...1:5
+```
+
+### Unclosed reference after indexing
+
+Haml (no trailing newline)
+
+```haml
+%p[items[0]
+```
+
+Parse errors
+
+```text
+unclosed object reference
+```
+
+Error ranges
+
+```text
+1:2...1:3
+```
+
+### Unclosed outer attribute hash
+
+Haml (no trailing newline)
+
+```haml
+%p{data: {a: 1}
+```
+
+Parse errors
+
+```text
+unclosed attribute hash
+```
+
+Error ranges
+
+```text
+1:2...1:3
+```
+
+### Unclosed interpolation after Japanese text
+
+Haml (no trailing newline)
+
+```haml
+日本語#{items.map { |x| x }
+```
+
+Parse errors
+
+```text
+unclosed interpolation
+```
+
+Error ranges
+
+```text
+1:3...1:24
+```
+
+### A class variable attribute
+
+Haml
+
+```haml
+%div(a=@@b)
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "div"
+    HtmlAttributes "(a=@@b)"
+      HtmlAttribute "a"
+        RubyExpression "@@b"
+```
+
+### An instance variable attribute
+
+Haml
+
+```haml
+%div(a=@b)
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "div"
+    HtmlAttributes "(a=@b)"
+      HtmlAttribute "a"
+        RubyExpression "@b"
+```
+
+### A global variable attribute
+
+Haml
+
+```haml
+%div(a=$b)
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "div"
+    HtmlAttributes "(a=$b)"
+      HtmlAttribute "a"
+        RubyExpression "$b"
+```
+
+### An object reference and prefix
+
+Haml
+
+```haml
+%div[@user, :greeting]
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "div"
+    ObjectReference "[@user, :greeting]"
+```
+
+### An object reference and a hash
+
+Haml
+
+```haml
+%div[user]{:class => 'alpha bravo'}
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "div"
+    ObjectReference "[user]"
+    HashAttributes "{:class => 'alpha bravo'}"
+```
+
+### A comma continuation
+
+Haml
+
+```haml
+= a,
+    b
+```
+
+Syntax tree
+
+```text
+Document
+  Output "= a, b"
+```
+
+### A blank line after a comma
+
+Haml
+
+```haml
+= a,
+
+  b
+```
+
+Syntax tree
+
+```text
+Document
+  Output "= a, b"
+```
+
+### A pipe continuation
+
+Haml
+
+```haml
+- a |
+  b |
+```
+
+Syntax tree
+
+```text
+Document
+  Control "- a b"
+```
+
+### A block parameter
+
+Haml
+
+```haml
+- a do |b|
+```
+
+Syntax tree
+
+```text
+Document
+  Control "- a do |b|"
+```
+
+### Nested siblings in a Ruby block
+
+Haml
+
+```haml
+- a do |b|
+  .row
+    .cell
+  .row
+    .cell
+```
+
+Syntax tree
+
+```text
+Document
+  Control "- a do |b|"
+    Tag "div"
+      Class ".row"
+      Tag "div"
+        Class ".cell"
+    Tag "div"
+      Class ".row"
+      Tag "div"
+        Class ".cell"
+```
+
+### Multiline interpolation
+
+Haml
+
+```haml
+:javascript
+  #{a(
+    b
+  )}
+```
+
+Syntax tree
+
+```text
+Document
+  Filter "javascript"
+    Interpolation "\#{a(\n    b\n  )}"
+```
+
+## Rendering edge cases
+
+### The first attribute raises after begin
+
+Haml (no trailing newline)
+
+```haml
+- begin
+  %i{title: raise}
+- rescue
+  ok
+```
+
+HTML
+
+```html
+ok
+```
+
+### A yielding helper returns a number
+
+Haml (no trailing newline)
+
+```haml
+= 2.times do
+  inside
+```
+
+HTML (no trailing newline)
+
+```html
+2
+```
+
+### A trimmed tag at the start of a branch
+
+Haml (no trailing newline)
+
+```haml
+a
+- if true
+  %b> c
+```
+
+HTML (no trailing newline)
+
+```html
+a<b>c</b>
+```
+
+### Plain text and LF line endings
+
+Haml (no trailing newline)
+
+```haml
+:plain
+  hello
+```
+
+HTML
+
+```html
+hello
+```
+
+### Multiline Markdown and LF line endings
+
+Haml (no trailing newline)
+
+```haml
+:markdown
+  hello
+  line #{1 +
+    __LINE__}
+```
+
+HTML
+
+```html
+<p>hello
+line 5</p>
+
+```
+
+### An empty plain filter
+
+Haml (no trailing newline)
+
+```haml
+:plain
+```
+
+HTML
+
+```html
+
+```
+
+### A trimmed sibling after a loop and LF line endings
+
+Haml (no trailing newline)
+
+```haml
+- xs.each do |i|
+  %i= i
+%b> B
+```
+
+Local variables
+
+```json
+{"xs":[1,2]}
+```
+
+HTML (no trailing newline)
+
+```html
+<i>1</i>
+<i>2</i>
+<b>B</b>
+```
+
+### A trimmed sibling after unless and LF line endings
+
+Haml (no trailing newline)
+
+```haml
+- unless false
+  A
+%b> B
+```
+
+HTML (no trailing newline)
+
+```html
+A
+<b>B</b>
+```
+
+### Nested conditions before a trimmed tag and LF line endings
+
+Haml (no trailing newline)
+
+```haml
+- if true
+  - if true
+    A
+%b> B
+```
+
+HTML (no trailing newline)
+
+```html
+A<b>B</b>
+```
+
+### A space before a continuation marker and LF line endings
+
+Haml (no trailing newline)
+
+```haml
+one |
+  two |
+%b> B
+```
+
+HTML (no trailing newline)
+
+```html
+one two <b>B</b>
+```
+
+### An interpolated plain filter and LF line endings
+
+Haml (no trailing newline)
+
+```haml
+:plain
+  t #{x}
+%b> B
+```
+
+Local variables
+
+```json
+{"x":"X"}
+```
+
+HTML (no trailing newline)
+
+```html
+t X
+<b>B</b>
+```
+
+### A Haml comment before a trimmed tag and LF line endings
+
+Haml (no trailing newline)
+
+```haml
+A
+-# hidden
+%b> B
+```
+
+HTML (no trailing newline)
+
+```html
+A
+<b>B</b>
 ```

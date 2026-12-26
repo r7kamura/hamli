@@ -230,25 +230,6 @@ RSpec.describe Hamli, '.compile' do
     end
   end
 
-  context 'when the first attribute raises after begin' do
-    let(:haml) do
-      <<~HAML.chomp
-        - begin
-          %i{title: raise}
-        - rescue
-          ok
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        ok
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
   context 'with overlapping nested and individual names' do
     let(:haml) do
       <<~HAML.chomp
@@ -866,23 +847,6 @@ RSpec.describe Hamli, '.compile' do
     end
   end
 
-  context 'when a yielding helper returns a number' do
-    let(:haml) do
-      <<~HAML.chomp
-        = 2.times do
-          inside
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML.chomp
-        2
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
   context 'with capture disabled' do
     let(:haml) do
       <<~HAML.chomp
@@ -1030,24 +994,6 @@ RSpec.describe Hamli, '.compile' do
     it 'rejects ~ blocks on the same line as a tag' do
       expect { described_class.compile(haml) }.to raise_error(Hamli::UnsupportedFeatureError)
     end
-  end
-
-  context 'with a trimmed tag at the start of a branch' do
-    let(:haml) do
-      <<~HAML.chomp
-        a
-        - if true
-          %b> c
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML.chomp
-        a<b>c</b>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
   end
 
   context 'with a conditional comment' do
@@ -1247,20 +1193,6 @@ RSpec.describe Hamli, '.compile' do
     end
   end
 
-  context 'with plain text and LF line endings' do
-    let(:haml) do
-      ":plain\n  hello"
-    end
-
-    let(:html) do
-      <<~HTML
-        hello
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
   context 'with interpolated text and LF line endings' do
     let(:haml) do
       <<~'HAML'.chomp
@@ -1272,23 +1204,6 @@ RSpec.describe Hamli, '.compile' do
 
     let(:html) do
       "hello\nline 3\n\n"
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with multiline Markdown and LF line endings' do
-    let(:haml) do
-      <<~'HAML'.chomp
-        :markdown
-          hello
-          line #{1 +
-            __LINE__}
-      HAML
-    end
-
-    let(:html) do
-      "<p>hello\nline 5</p>\n\n"
     end
 
     it_behaves_like 'a compiled template'
@@ -1805,20 +1720,6 @@ RSpec.describe Hamli, '.compile' do
     it_behaves_like 'a compiled template'
   end
 
-  context 'with an empty plain filter' do
-    let(:haml) do
-      <<~HAML.chomp
-        :plain
-      HAML
-    end
-
-    let(:html) do
-      "\n"
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
   context 'with "#@@foo"' do
     let(:haml) do
       "\#@@foo"
@@ -1955,68 +1856,6 @@ RSpec.describe Hamli, '.compile' do
     end
   end
 
-  context 'with a trimmed sibling after a loop and LF line endings' do
-    let(:haml) do
-      <<~HAML.chomp
-        - xs.each do |i|
-          %i= i
-        %b> B
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML.chomp
-        <i>1</i>
-        <i>2</i>
-        <b>B</b>
-      HTML
-    end
-
-    let(:locals) do
-      { xs: [1, 2] }
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with a trimmed sibling after unless and LF line endings' do
-    let(:haml) do
-      <<~HAML.chomp
-        - unless false
-          A
-        %b> B
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML.chomp
-        A
-        <b>B</b>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with nested conditions before a trimmed tag and LF line endings' do
-    let(:haml) do
-      <<~HAML.chomp
-        - if true
-          - if true
-            A
-        %b> B
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML.chomp
-        A<b>B</b>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
   context 'with a nested comment inside textarea and LF line endings' do
     let(:haml) do
       <<~HAML.chomp
@@ -2032,47 +1871,6 @@ RSpec.describe Hamli, '.compile' do
         <textarea><!--B-->
         C</textarea>
       HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with a space before a continuation marker and LF line endings' do
-    let(:haml) do
-      <<~HAML.chomp
-        one |
-          two |
-        %b> B
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML.chomp
-        one two <b>B</b>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with an interpolated plain filter and LF line endings' do
-    let(:haml) do
-      <<~'HAML'.chomp
-        :plain
-          t #{x}
-        %b> B
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML.chomp
-        t X
-        <b>B</b>
-      HTML
-    end
-
-    let(:locals) do
-      { x: 'X' }
     end
 
     it_behaves_like 'a compiled template'
@@ -2199,25 +1997,6 @@ RSpec.describe Hamli, '.compile' do
 
     let(:locals) do
       { wrap: ->(&block) { block.call } }
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with a Haml comment before a trimmed tag and LF line endings' do
-    let(:haml) do
-      <<~HAML.chomp
-        A
-        -# hidden
-        %b> B
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML.chomp
-        A
-        <b>B</b>
-      HTML
     end
 
     it_behaves_like 'a compiled template'
