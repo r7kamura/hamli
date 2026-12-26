@@ -1,6 +1,6 @@
 # Haml test cases
 
-The [Haml guide](../docs/haml.md) introduces the language. Each example here shows either the rendered HTML or the expected parse errors. Some examples also check the syntax tree or interpolation boundaries.
+The [Haml guide](../docs/haml.md) introduces the language. Examples show the rendered HTML or the expected parse errors. When rendering requires extra Ruby setup, such as instance variables or helper methods, examples check the syntax tree or interpolation boundaries alone.
 
 In syntax error examples, 👉 and 👈 surround the expected error range. Adjacent markers indicate a single position. The test removes both markers before parsing.
 
@@ -4317,6 +4317,203 @@ Parse errors
 unclosed interpolation
 ```
 
+### A class variable attribute
+
+Haml
+
+```haml
+%div(a=@@b)
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "div"
+    HtmlAttributes "(a=@@b)"
+      HtmlAttribute "a"
+        RubyExpression "@@b"
+```
+
+### An instance variable attribute
+
+Haml
+
+```haml
+%div(a=@b)
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "div"
+    HtmlAttributes "(a=@b)"
+      HtmlAttribute "a"
+        RubyExpression "@b"
+```
+
+### A global variable attribute
+
+Haml
+
+```haml
+%div(a=$b)
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "div"
+    HtmlAttributes "(a=$b)"
+      HtmlAttribute "a"
+        RubyExpression "$b"
+```
+
+### An object reference and prefix
+
+Haml
+
+```haml
+%div[@user, :greeting]
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "div"
+    ObjectReference "[@user, :greeting]"
+```
+
+### An object reference and a hash
+
+Haml
+
+```haml
+%div[user]{:class => 'alpha bravo'}
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "div"
+    ObjectReference "[user]"
+    HashAttributes "{:class => 'alpha bravo'}"
+```
+
+### A comma continuation
+
+Haml
+
+```haml
+= a,
+    b
+```
+
+Syntax tree
+
+```text
+Document
+  Output "= a, b"
+```
+
+### A blank line after a comma
+
+Haml
+
+```haml
+= a,
+
+  b
+```
+
+Syntax tree
+
+```text
+Document
+  Output "= a, b"
+```
+
+### A pipe continuation
+
+Haml
+
+```haml
+- a |
+  b |
+```
+
+Syntax tree
+
+```text
+Document
+  Control "- a b"
+```
+
+### A block parameter
+
+Haml
+
+```haml
+- a do |b|
+```
+
+Syntax tree
+
+```text
+Document
+  Control "- a do |b|"
+```
+
+### Nested siblings in a Ruby block
+
+Haml
+
+```haml
+- a do |b|
+  .row
+    .cell
+  .row
+    .cell
+```
+
+Syntax tree
+
+```text
+Document
+  Control "- a do |b|"
+    Tag "div"
+      Class ".row"
+      Tag "div"
+        Class ".cell"
+    Tag "div"
+      Class ".row"
+      Tag "div"
+        Class ".cell"
+```
+
+### Multiline interpolation
+
+Haml
+
+```haml
+:javascript
+  #{a(
+    b
+  )}
+```
+
+Syntax tree
+
+```text
+Document
+  Filter "javascript"
+    Interpolation "\#{a(\n    b\n  )}"
+```
+
 ## Rendering edge cases
 
 ### The first attribute raises after begin
@@ -4533,6 +4730,245 @@ A
 
 Each pair shows the full interpolation and the Ruby expression inside it, in source order. An empty list means the parser found no interpolation nodes.
 
+### Text and tags
+
+Haml
+
+```haml
+#@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+---
+
+Haml
+
+```haml
+#@foo.bar
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+---
+
+Haml
+
+```haml
+#@foo{a: 1}
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+---
+
+Haml
+
+```haml
+%p #@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+---
+
+Haml
+
+```haml
+%p #$PROGRAM_NAME
+```
+
+Interpolations
+
+```json
+[["#$PROGRAM_NAME","$PROGRAM_NAME"]]
+```
+
+---
+
+Haml
+
+```haml
+%p #$0 #$1
+```
+
+Interpolations
+
+```json
+[["#$0","$0"],["#$1","$1"]]
+```
+
+---
+
+Haml
+
+```haml
+%p 日本#@foo語#{1 + 1}#$PROGRAM_NAME
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"],["#{1 + 1}","1 + 1"],["#$PROGRAM_NAME","$PROGRAM_NAME"]]
+```
+
+---
+
+Haml
+
+```haml
+%p!#@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+---
+
+Haml
+
+```haml
+%p{a: 1}#@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+---
+
+Haml
+
+```haml
+%p<#@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+---
+
+Haml
+
+```haml
+== #@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+---
+
+Haml
+
+```haml
+! #@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+---
+
+Haml
+
+```haml
+!#@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+---
+
+Haml
+
+```haml
+\#@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+---
+
+Haml
+
+```haml
+a #@foo |
+  b |
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+---
+
+Haml
+
+```haml
+/ #@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+---
+
+Haml
+
+```haml
+%p{a: 1}##@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
 ### Expressions after tag attributes and whitespace markers
 
 Haml
@@ -4611,6 +5047,111 @@ HTML
 
 ```html
 <div class="a">2</div>
+```
+
+### Filters
+
+Haml
+
+```haml
+:cdata
+  #@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+---
+
+Haml
+
+```haml
+:coffee
+  a = '#@foo'
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+---
+
+Haml
+
+```haml
+:css
+  #@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+---
+
+Haml
+
+```haml
+:escaped
+  #@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+---
+
+Haml
+
+```haml
+:javascript
+  #@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+---
+
+Haml
+
+```haml
+:plain
+  #@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+---
+
+Haml
+
+```haml
+:preserve
+  #@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
 ```
 
 ### Literal text, attributes, and filters
