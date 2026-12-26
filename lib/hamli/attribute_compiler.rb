@@ -5,7 +5,9 @@ require 'prism'
 
 module Hamli
   class AttributeCompiler
-    def initialize(nodes, options)
+    def initialize(nodes, options, generator)
+      @generator = generator
+      @source = nodes.first.location.source.text
       @escape = options.fetch(:escape_attrs, true) != false
       @quote = options.fetch(:attr_quote, '"').to_s
       @xhtml = options[:format] == :xhtml
@@ -17,7 +19,7 @@ module Hamli
       @fields = {}
       @runtime_rendering = false
       collect_arguments(nodes)
-      @variable_prefix = variable_prefix(nodes.first.location.source.text, options[:buffer]) if variables_required?
+      @variable_prefix = variable_prefix(@source, options[:buffer]) if variables_required?
     end
 
     def each_instruction(&)
@@ -106,7 +108,7 @@ module Hamli
       names.concat(expressions.keys) unless expressions.empty?
       names.sort!.each do |name|
         if @constants.key?(name)
-          formatter ||= AttributeRenderer.new(@escape, @quote, @xhtml, @filename)
+          formatter ||= AttributeRenderer.new(@escape, @quote, @xhtml)
           yield :static, formatter.format_valid_attribute(name, @constants[name])
         else
           emit_field(name, expressions.fetch(name), &block)
@@ -147,8 +149,9 @@ module Hamli
     end
 
     def renderer
-      filename_argument = @filename.nil? || @filename.to_s.empty? ? '' : ", #{@filename.to_s.dump}"
-      "::Hamli::AttributeRenderer.new(#{@escape}, #{@quote.dump}, #{@xhtml}#{filename_argument})"
+      return '::Hamli::AttributeRenderer::DEFAULT' if @escape && @quote == '"' && !@xhtml
+
+      @generator.attribute_renderer(@source, @escape, @quote, @xhtml)
     end
 
     def argument(node)

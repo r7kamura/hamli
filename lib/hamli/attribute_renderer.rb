@@ -21,12 +21,13 @@ module Hamli
     MERGED_NAMES = NESTED_PREFIXES.merge(VALUE_METHODS).freeze
     SPECIAL_NAMES = BOOLEAN_NAMES.merge(NESTED_PREFIXES).freeze
 
-    def initialize(escape, quote, xhtml, filename = nil)
+    def initialize(escape, quote, xhtml)
       @escape = escape
       @quote = quote
       @xhtml = xhtml
-      @filename = filename
     end
+
+    DEFAULT = new(true, '"', false).freeze
 
     def self.special?(name)
       SPECIAL_NAMES.key?(name) || name.start_with?('data-', 'aria-')
@@ -152,7 +153,7 @@ module Hamli
 
         value = name if value == true
       end
-      raise UnsupportedFeatureError.new(yield, 'Nested attributes', filename: @filename) if value.is_a?(Hash)
+      raise yield if value.is_a?(Hash)
 
       text = @escape ? ERB::Escape.html_escape(value.to_s) : value.to_s
       " #{name}=#{@quote}#{text}#{@quote}"
@@ -170,17 +171,16 @@ module Hamli
       flattened.sort.map { |key, value| format_attribute(key, value, &block) }.join
     end
 
-    def flatten_attributes(attributes)
+    def flatten_attributes(attributes, parents = {}.compare_by_identity)
       flattened = {}
-      @parents ||= {}.compare_by_identity
-      return flattened if @parents.key?(attributes)
+      return flattened if parents.key?(attributes)
 
-      @parents[attributes] = true
+      parents[attributes] = true
       attributes.each do |key, value|
         next if value.equal?(attributes)
 
         if value.is_a?(::Hash)
-          flatten_attributes(value).each do |nested_key, nested_value|
+          flatten_attributes(value, parents).each do |nested_key, nested_value|
             if nested_key.nil?
               flattened[key] = nested_value
             else
@@ -191,7 +191,7 @@ module Hamli
           flattened[key] = value
         end
       end
-      @parents.delete(attributes)
+      parents.delete(attributes)
       flattened
     end
 
