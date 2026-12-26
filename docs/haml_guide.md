@@ -2087,3 +2087,7 @@ HTML
 ```html
 <p>36</p>
 ```
+
+---
+
+See the [Haml specification](haml_specification.md) for syntax trees, edge cases, and syntax errors.

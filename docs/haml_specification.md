@@ -1,6 +1,6 @@
-# Haml test cases
+# Haml specification
 
-The [Haml guide](../docs/haml_guide.md) introduces the language. Examples show the rendered HTML or the expected parse errors. When rendering requires extra Ruby setup, such as instance variables or helper methods, examples check the syntax tree or interpolation boundaries alone.
+This specification describes how Hamli parses and renders Haml templates. The [Haml guide](haml_guide.md) introduces the language. Examples show the rendered HTML or the expected parse errors. When rendering requires extra Ruby setup, such as instance variables or helper methods, examples check the syntax tree or interpolation boundaries alone.
 
 In syntax error examples, 👉 and 👈 surround the expected error range. Adjacent markers indicate a single position. The test removes both markers before parsing.
 
@@ -3470,7 +3470,7 @@ HTML
 
 ## Filters
 
-See [filter dependencies](../docs/haml_guide.md#filter-dependencies) for the gems needed to render these examples.
+See [filter dependencies](haml_guide.md#filter-dependencies) for the gems needed to render these examples.
 
 ### Plain and escaped text
 

@@ -95,7 +95,7 @@ RSpec.describe 'Haml' do
   end
 
   guide = HamlExamples.read(File.expand_path('../docs/haml_guide.md', __dir__))
-  specifications = HamlExamples.read(File.join(__dir__, 'haml_test_cases.md'))
+  specifications = HamlExamples.read(File.expand_path('../docs/haml_specification.md', __dir__))
 
   guide.each do |title, blocks|
     raise "Missing HTML in #{title}" unless blocks.key?('HTML')
