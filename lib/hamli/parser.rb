@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 module Hamli
-  # document     = lines
-  # lines        = { line }
-  # line         = tag
+  # document     = trees
+  # trees        = { tree }
+  # tree         = tag
   #                | output
   #                | control
   #                | html_comment
@@ -11,10 +11,10 @@ module Hamli
   #                | filter
   #                | doctype
   #                | text
-  # tag          = ( "%" | "." | "#" )         ... [ indented lines ]
-  # output       = [ "!" | "&" ] ( "=" | "~" ) ... [ indented lines ]
-  # control      = "-"                         ... [ indented lines ]
-  # html_comment = "/"                         ... [ indented lines ]
+  # tag          = ( "%" | "." | "#" )         ... [ indented trees ]
+  # output       = [ "!" | "&" ] ( "=" | "~" ) ... [ indented trees ]
+  # control      = "-"                         ... [ indented trees ]
+  # html_comment = "/"                         ... [ indented trees ]
   # haml_comment = "-#"                        ... [ indented text  ]
   # filter       = ":"                         ... [ indented text  ]
   # doctype      = "!!!"                       ...
@@ -39,10 +39,10 @@ module Hamli
 
     def parse_document
       @scanner.seek_nonblank_line
-      Document.new(@source.location, parse_lines)
+      Document.new(@source.location, parse_trees)
     end
 
-    def parse_lines
+    def parse_trees
       nodes = []
       until @scanner.lines_finished?
         if @scanner.unexpected_indentation?
@@ -50,7 +50,7 @@ module Hamli
           next
         end
 
-        node = parse_line
+        node = parse_tree
         next unless node
 
         check_invalid_else(node, nodes)
@@ -59,7 +59,7 @@ module Hamli
       nodes.freeze
     end
 
-    def parse_line
+    def parse_tree
       start = @scanner.pos
       if @scanner.skip(/-#[^\r\n]*/)
         finish_line(HamlCommentNode.new(flat_block_location(start)))
@@ -77,12 +77,12 @@ module Hamli
       end
     end
 
-    def parse_nested_lines
+    def parse_nested_trees
       @scanner.seek_nonblank_line
       return [].freeze unless @scanner.at_child_indentation?
 
       yield if block_given?
-      @scanner.with_child_indentation { parse_lines }
+      @scanner.with_child_indentation { parse_trees }
     end
 
     def finish_line(value)
@@ -111,11 +111,11 @@ module Hamli
         return finish_line([].freeze)
       end
       return finish_self_closing_tag if self_closing
-      return parse_nested_lines if @scanner.end_of_line?
+      return parse_nested_trees if @scanner.end_of_line?
 
       if @scanner.skip(/[ \t]+/)
         @scanner.skip_closing_pipe
-        return parse_nested_lines if @scanner.end_of_line?
+        return parse_nested_trees if @scanner.end_of_line?
 
         content = parse_explicit_text
       else
@@ -155,7 +155,7 @@ module Hamli
       body.rstrip!
       joined = join_script(body, spaced: first > start + operator_bytesize)
       span = location(first, @scanner.pos)
-      children = parse_nested_lines do
+      children = parse_nested_trees do
         next unless RubyScanner.valid?(joined || body)
 
         @errors << Diagnostic.new(span, 'cannot nest content under an output expression')
@@ -174,7 +174,7 @@ module Hamli
 
       joined = join_script(body, spaced: first > start + 1)
       span = location(first, @scanner.pos)
-      ControlNode.new(span, parse_nested_lines, start, 1, joined)
+      ControlNode.new(span, parse_nested_trees, start, 1, joined)
     end
 
     def check_invalid_else(node, siblings)
@@ -301,7 +301,7 @@ module Hamli
       text = @source.text.byteslice(first...last)
       content = InterpolatedTextNode.new(location(first, last), interpolations(text, first).freeze, multiline:) if text.match?(Interpolations::OPENING)
       empty = HtmlCommentNode.normalize_text(text, multiline).empty?
-      body = empty ? parse_nested_lines : finish_line([].freeze)
+      body = empty ? parse_nested_trees : finish_line([].freeze)
       HtmlCommentNode.new(span, body, content, condition:, text:, multiline:)
     end
 
