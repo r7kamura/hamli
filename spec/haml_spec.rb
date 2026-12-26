@@ -64,6 +64,7 @@ RSpec.describe 'Haml' do
   HamlExamples.read(File.join(__dir__, 'haml.md')).each do |title, blocks|
     raise "Missing Haml in #{title}" unless blocks.key?('Haml')
     raise "Expected HTML or parse errors in #{title}" unless blocks.key?('HTML') ^ blocks.key?('Parse errors')
+    raise "Missing syntax tree in #{title}" if blocks.key?('HTML') && !blocks.key?('Syntax tree')
     raise "Empty parse errors in #{title}" if blocks['Parse errors']&.strip == ''
     raise "Missing HTML in #{title}" if !blocks.key?('HTML') && blocks.keys.intersect?(['Local variables', 'Options'])
 
@@ -72,12 +73,10 @@ RSpec.describe 'Haml' do
         blocks.fetch('Haml')
       end
 
-      if blocks.key?('Syntax tree') || blocks.key?('Parse errors')
-        it 'parses the template' do
-          result = Hamli.parse(haml)
-          expect(result.errors.map(&:message)).to eq(blocks.fetch('Parse errors', '').lines(chomp: true))
-          expect(dump_tree(result.document)).to eq(blocks.fetch('Syntax tree')) if blocks.key?('Syntax tree')
-        end
+      it 'parses the template' do
+        result = Hamli.parse(haml)
+        expect(result.errors.map(&:message)).to eq(blocks.fetch('Parse errors', '').lines(chomp: true))
+        expect(dump_tree(result.document)).to eq(blocks.fetch('Syntax tree')) if blocks.key?('Syntax tree')
       end
 
       if blocks.key?('HTML')
