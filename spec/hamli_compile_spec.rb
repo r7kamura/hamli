@@ -13,14 +13,23 @@ RSpec.describe Hamli, '.compile' do
     end
 
     describe 'locals and buffers' do
-      it 'keeps template locals intact' do
-        source = <<~HAML.chomp
-          - _hamli_attribute_0 = 'en'
-          %a{title: name, lang: _hamli_attribute_0}
-          = _hamli_attribute_0
-        HAML
+      context 'with a local named like an internal variable' do
+        let(:haml) do
+          <<~HAML.chomp
+            - _hamli_attribute_0 = 'en'
+            %a{title: name, lang: _hamli_attribute_0}
+            = _hamli_attribute_0
+          HAML
+        end
 
-        expect(render(source, name: 'x')).to eq(%(<a lang="en" title="x"></a>\nen\n))
+        let(:html) do
+          <<~HTML
+            <a lang="en" title="x"></a>
+            en
+          HTML
+        end
+
+        it { expect(render(haml, name: 'x')).to eq(html) }
       end
 
       it 'avoids collisions with the output buffer and template locals' do
@@ -39,38 +48,65 @@ RSpec.describe Hamli, '.compile' do
   end
 
   describe 'tags' do
-    it 'renders nested tags and escapes output' do
-      source = <<~HAML.chomp
-        %ul
-          - items.each do |item|
-            %li.row{title: item}= item
-      HAML
+    context 'with nested tags and untrusted output' do
+      let(:haml) do
+        <<~HAML.chomp
+          %ul
+            - items.each do |item|
+              %li.row{title: item}= item
+        HAML
+      end
 
-      expect(render(source, items: ['<&'])).to eq("<ul>\n<li class=\"row\" title=\"&lt;&amp;\">&lt;&amp;</li>\n</ul>\n")
+      let(:html) do
+        <<~HTML
+          <ul>
+          <li class="row" title="&lt;&amp;">&lt;&amp;</li>
+          </ul>
+        HTML
+      end
+
+      it { expect(render(haml, items: ['<&'])).to eq(html) }
     end
 
-    it 'preserves whitespace control across branches' do
-      source = <<~HAML.chomp
-        - if true
-          a
-        - else
-          b
-        %br>
-        c
-      HAML
+    context 'with whitespace control across branches' do
+      let(:haml) do
+        <<~HAML.chomp
+          - if true
+            a
+          - else
+            b
+          %br>
+          c
+        HAML
+      end
 
-      expect(render(source)).to eq("a<br>c\n")
+      let(:html) do
+        <<~HTML
+          a<br>c
+        HTML
+      end
+
+      it { expect(render(haml)).to eq(html) }
     end
 
-    it 'suppresses the newline after interpolation inside a compact tag' do
-      source = <<~'HAML'.chomp
-        %div<
-          hello
-          #{name}!
-          world
-      HAML
+    context 'with interpolation inside a compact tag' do
+      let(:haml) do
+        <<~'HAML'.chomp
+          %div<
+            hello
+            #{name}!
+            world
+        HAML
+      end
 
-      expect(render(source, name: 'Ruby')).to eq("<div>hello\nRuby!world</div>\n")
+      let(:html) do
+        <<~HTML
+          <div>hello
+          Ruby!world</div>
+        HTML
+      end
+
+      it { expect(render(haml, name: 'Ruby')).to eq(html) }
     end
   end
 
@@ -119,15 +155,23 @@ RSpec.describe Hamli, '.compile' do
         expect(calls).to eq([1, 2, 3])
       end
 
-      it 'discards an opening tag when the first attribute raises after begin' do
-        source = <<~HAML.chomp
-          - begin
-            %i{title: raise}
-          - rescue
-            ok
-        HAML
+      context 'when the first attribute raises after begin' do
+        let(:haml) do
+          <<~HAML.chomp
+            - begin
+              %i{title: raise}
+            - rescue
+              ok
+          HAML
+        end
 
-        expect(render(source)).to eq("ok\n")
+        let(:html) do
+          <<~HTML
+            ok
+          HTML
+        end
+
+        it { expect(render(haml)).to eq(html) }
       end
 
       it 'keeps nested attributes before individual attributes with the same prefix' do
@@ -182,14 +226,36 @@ RSpec.describe Hamli, '.compile' do
     end
 
     describe 'boolean attributes' do
-      it 'preserves class and id handling for false and nil' do
-        expect(render('%p{class: false, id: nil}')).to eq(%(<p class="" id=""></p>\n))
+      context 'with false and nil class and id values' do
+        let(:haml) do
+          <<~HAML.chomp
+            %p{class: false, id: nil}
+          HAML
+        end
+
+        let(:html) do
+          <<~HTML
+            <p class="" id=""></p>
+          HTML
+        end
+
+        it { expect(render(haml)).to eq(html) }
       end
 
-      it 'omits false boolean attributes and preserves false values on ordinary attributes' do
-        source = '%div{custom: false, nomodule: false, pubdate: false, scoped: false, seamless: false, sortable: false, truespeed: false, typemustmatch: false}'
+      context 'with false boolean and ordinary attributes' do
+        let(:haml) do
+          <<~HAML.chomp
+            %div{custom: false, nomodule: false, pubdate: false, scoped: false, seamless: false, sortable: false, truespeed: false, typemustmatch: false}
+          HAML
+        end
 
-        expect(render(source)).to eq(%(<div custom="false" nomodule="false"></div>\n))
+        let(:html) do
+          <<~HTML
+            <div custom="false" nomodule="false"></div>
+          HTML
+        end
+
+        it { expect(render(haml)).to eq(html) }
       end
 
       it 'minimizes true boolean attributes from a dynamic hash' do
@@ -222,8 +288,20 @@ RSpec.describe Hamli, '.compile' do
     end
 
     describe 'interpolation and whitespace' do
-      it 'keeps interpolated HTML attributes dynamic' do
-        expect(render('%p(title="Hi #{name}")', name: '<&')).to eq(%(<p title="Hi &lt;&amp;"></p>\n))
+      context 'with a dynamic HTML attribute' do
+        let(:haml) do
+          <<~'HAML'.chomp
+            %p(title="Hi #{name}")
+          HAML
+        end
+
+        let(:html) do
+          <<~HTML
+            <p title="Hi &lt;&amp;"></p>
+          HTML
+        end
+
+        it { expect(render(haml, name: '<&')).to eq(html) }
       end
 
       it 'interpolates single-quoted HTML attributes but preserves single-quoted Ruby strings' do
@@ -232,21 +310,38 @@ RSpec.describe Hamli, '.compile' do
         expect(render(source, name: 'Alice')).to eq(%(<a alt="Hi \#{name}" title="Hi Alice"></a>\n))
       end
 
-      it 'distinguishes escaped interpolation from a literal backslash before an expression' do
-        source = <<~'HAML'
-          %a(title='あ "Hi" it\'s \#{name} \\#{name} &')
-        HAML
+      context 'with escaped interpolation and literal backslashes' do
+        let(:haml) do
+          <<~'HAML'
+            %a(title='あ "Hi" it\'s \#{name} \\#{name} &')
+          HAML
+        end
 
-        expect(render(source, name: '<')).to eq(%(<a title="あ &quot;Hi&quot; it&#39;s \#{name} \\&lt; &amp;"></a>\n))
+        let(:html) do
+          <<~'HTML'
+            <a title="あ &quot;Hi&quot; it&#39;s #{name} \&lt; &amp;"></a>
+          HTML
+        end
+
+        it { expect(render(haml, name: '<')).to eq(html) }
       end
 
-      it 'removes indentation from continued attribute strings' do
-        source = <<~'HAML'.chomp
-          %div{title: "hello
-            world #{name}"}
-        HAML
+      context 'with a continued attribute string' do
+        let(:haml) do
+          <<~'HAML'.chomp
+            %div{title: "hello
+              world #{name}"}
+          HAML
+        end
 
-        expect(render(source, name: '<&')).to eq(%(<div title="hello\nworld &lt;&amp;"></div>\n))
+        let(:html) do
+          <<~HTML
+            <div title="hello
+            world &lt;&amp;"></div>
+          HTML
+        end
+
+        it { expect(render(haml, name: '<&')).to eq(html) }
       end
     end
 
@@ -283,8 +378,20 @@ RSpec.describe Hamli, '.compile' do
         expect(render('.row{class: value}', value: ['a row', nil, ['b a']])).to eq(%(<div class="row a b"></div>\n))
       end
 
-      it 'merges shorthand and computed attributes' do
-        expect(render('.box{props}', props: { class: %w[box large] })).to eq(%(<div class="box large"></div>\n))
+      context 'with shorthand and computed attributes' do
+        let(:haml) do
+          <<~HAML.chomp
+            .box{props}
+          HAML
+        end
+
+        let(:html) do
+          <<~HTML
+            <div class="box large"></div>
+          HTML
+        end
+
+        it { expect(render(haml, props: { class: %w[box large] })).to eq(html) }
       end
 
       it 'handles recursive data attributes' do
@@ -296,28 +403,88 @@ RSpec.describe Hamli, '.compile' do
     end
 
     describe 'escaping and invalid attributes' do
-      it 'supports attribute names starting with a hash' do
-        expect(render('%p(#foo=name)', name: '<&')).to eq(%(<p #foo="&lt;&amp;"></p>\n))
+      context 'with an attribute name starting with a hash' do
+        let(:haml) do
+          <<~HAML.chomp
+            %p(#foo=name)
+          HAML
+        end
+
+        let(:html) do
+          <<~HTML
+            <p #foo="&lt;&amp;"></p>
+          HTML
+        end
+
+        it { expect(render(haml, name: '<&')).to eq(html) }
       end
 
       it 'rejects unsafe attribute names even after a hash' do
         expect { render('%p{attributes}', attributes: { '#foo bar' => 'x' }) }.to raise_error(ArgumentError)
       end
 
-      it 'escapes html_safe values in dynamic attribute hashes' do
-        expect(render('%p{attributes}', attributes: { title: '<"&'.html_safe })).to eq(%(<p title="&lt;&quot;&amp;"></p>\n))
+      context 'with safe HTML in a dynamic attribute hash' do
+        let(:haml) do
+          <<~HAML.chomp
+            %p{attributes}
+          HAML
+        end
+
+        let(:html) do
+          <<~HTML
+            <p title="&lt;&quot;&amp;"></p>
+          HTML
+        end
+
+        it { expect(render(haml, attributes: { title: '<"&'.html_safe })).to eq(html) }
       end
 
-      it 'escapes html_safe values interpolated into attributes' do
-        expect(render('%p(title="a#{value}b")', value: '<"&'.html_safe)).to eq(%(<p title="a&lt;&quot;&amp;b"></p>\n))
+      context 'with safe HTML interpolated into an attribute' do
+        let(:haml) do
+          <<~'HAML'.chomp
+            %p(title="a#{value}b")
+          HAML
+        end
+
+        let(:html) do
+          <<~HTML
+            <p title="a&lt;&quot;&amp;b"></p>
+          HTML
+        end
+
+        it { expect(render(haml, value: '<"&'.html_safe)).to eq(html) }
       end
 
-      it 'escapes html_safe elements of class arrays' do
-        expect(render('%p{class: [value]}', value: '<"&'.html_safe)).to eq(%(<p class="&lt;&quot;&amp;"></p>\n))
+      context 'with safe HTML in a class array' do
+        let(:haml) do
+          <<~HAML.chomp
+            %p{class: [value]}
+          HAML
+        end
+
+        let(:html) do
+          <<~HTML
+            <p class="&lt;&quot;&amp;"></p>
+          HTML
+        end
+
+        it { expect(render(haml, value: '<"&'.html_safe)).to eq(html) }
       end
 
-      it 'escapes html_safe values in nested data attributes' do
-        expect(render('%p{data: { value: value }}', value: '<"&'.html_safe)).to eq(%(<p data-value="&lt;&quot;&amp;"></p>\n))
+      context 'with safe HTML in a nested data attribute' do
+        let(:haml) do
+          <<~HAML.chomp
+            %p{data: { value: value }}
+          HAML
+        end
+
+        let(:html) do
+          <<~HTML
+            <p data-value="&lt;&quot;&amp;"></p>
+          HTML
+        end
+
+        it { expect(render(haml, value: '<"&'.html_safe)).to eq(html) }
       end
 
       ['foo bar', 'foo"bar', "foo'bar", 'foo=bar', 'foo/bar'].each do |name|
@@ -353,8 +520,20 @@ RSpec.describe Hamli, '.compile' do
 
   describe 'output' do
     describe 'escaping' do
-      it 'keeps safe HTML outside Rails' do
-        expect(render('= html', html: '<b>&</b>'.html_safe)).to eq("<b>&</b>\n")
+      context 'with safe HTML outside Rails' do
+        let(:haml) do
+          <<~HAML.chomp
+            = html
+          HAML
+        end
+
+        let(:html) do
+          <<~HTML
+            <b>&</b>
+          HTML
+        end
+
+        it { expect(render(haml, html: '<b>&</b>'.html_safe)).to eq(html) }
       end
 
       it 'does not escape interpolated strings when escape_html is false' do
@@ -363,13 +542,21 @@ RSpec.describe Hamli, '.compile' do
     end
 
     describe 'blocks and captures' do
-      it 'renders only the return value of a helper that yields' do
-        source = <<~HAML.chomp
-          = 2.times do
-            inside
-        HAML
+      context 'when a yielding helper returns a number' do
+        let(:haml) do
+          <<~HAML.chomp
+            = 2.times do
+              inside
+          HAML
+        end
 
-        expect(render(source)).to eq('2')
+        let(:html) do
+          <<~HTML.chomp
+            2
+          HTML
+        end
+
+        it { expect(render(haml)).to eq(html) }
       end
 
       it 'renders each iteration before the return value when capture is disabled' do
@@ -378,28 +565,45 @@ RSpec.describe Hamli, '.compile' do
         expect(template.render).to eq("0\n1\n2\n3")
       end
 
-      it 'returns the captured body to the helper' do
-        source = <<~HAML.chomp
-          = tapper.call do
-            one
-            = value
-        HAML
+      context 'when a helper returns its captured body' do
+        let(:haml) do
+          <<~HAML.chomp
+            = tapper.call do
+              one
+              = value
+          HAML
+        end
 
-        expect(render(source, tapper: ->(&block) { block.call }, value: 'two')).to eq("one\ntwo\n")
+        let(:html) do
+          <<~HTML
+            one
+            two
+          HTML
+        end
+
+        it { expect(render(haml, tapper: ->(&block) { block.call }, value: 'two')).to eq(html) }
       end
 
-      it 'closes an output block after its rescue and ensure clauses' do
-        source = <<~HAML.chomp
-          = 1.times do
-            - raise 'error'
-          - rescue
-            recovered
-          - ensure
-            done
-          %p after
-        HAML
+      context 'with rescue and ensure inside an output block' do
+        let(:haml) do
+          <<~HAML.chomp
+            = 1.times do
+              - raise 'error'
+            - rescue
+              recovered
+            - ensure
+              done
+            %p after
+          HAML
+        end
 
-        expect(render(source)).to eq("1<p>after</p>\n")
+        let(:html) do
+          <<~HTML
+            1<p>after</p>
+          HTML
+        end
+
+        it { expect(render(haml)).to eq(html) }
       end
 
       it 'separates the buffers of nested output blocks' do
@@ -441,34 +645,64 @@ RSpec.describe Hamli, '.compile' do
   end
 
   describe 'control flow' do
-    it 'renders a trimmed tag at the start of a branch' do
-      source = <<~HAML.chomp
-        a
-        - if true
-          %b> c
-      HAML
-      expect(render(source)).to eq('a<b>c</b>')
+    context 'with a trimmed tag at the start of a branch' do
+      let(:haml) do
+        <<~HAML.chomp
+          a
+          - if true
+            %b> c
+        HAML
+      end
+
+      let(:html) do
+        <<~HTML.chomp
+          a<b>c</b>
+        HTML
+      end
+
+      it { expect(render(haml)).to eq(html) }
     end
 
-    it 'renders an empty else' do
-      source = <<~HAML.chomp
-        - if false
-          a
-        - else
-        b
-      HAML
-      expect(render(source)).to eq("b\n")
+    context 'with an empty else' do
+      let(:haml) do
+        <<~HAML.chomp
+          - if false
+            a
+          - else
+          b
+        HAML
+      end
+
+      let(:html) do
+        <<~HTML
+          b
+        HTML
+      end
+
+      it { expect(render(haml)).to eq(html) }
     end
   end
 
   describe 'HTML comments' do
-    it 'renders a conditional comment' do
-      source = <<~HAML.chomp
-        /[if IE]
-          %p a
-        b
-      HAML
-      expect(render(source)).to eq("<!--[if IE]>\n<p>a</p>\n<![endif]-->\nb\n")
+    context 'with a conditional comment' do
+      let(:haml) do
+        <<~HAML.chomp
+          /[if IE]
+            %p a
+          b
+        HAML
+      end
+
+      let(:html) do
+        <<~HTML
+          <!--[if IE]>
+          <p>a</p>
+          <![endif]-->
+          b
+        HTML
+      end
+
+      it { expect(render(haml)).to eq(html) }
     end
 
     it 'renders HTML comments and does not join branches across them' do
@@ -503,8 +737,20 @@ RSpec.describe Hamli, '.compile' do
       end
     end
 
-    it 'interpolates HTML comments and escapes values' do
-      expect(render('/ 日本語 #{name} \#{name}', name: '<&')).to eq("<!-- 日本語 &lt;&amp; \#{name} -->\n")
+    context 'with interpolation in an HTML comment' do
+      let(:haml) do
+        <<~'HAML'.chomp
+          / 日本語 #{name} \#{name}
+        HAML
+      end
+
+      let(:html) do
+        <<~'HTML'
+          <!-- 日本語 &lt;&amp; #{name} -->
+        HTML
+      end
+
+      it { expect(render(haml, name: '<&')).to eq(html) }
     end
 
     it 'reports content nested under an inline HTML comment' do
@@ -787,38 +1033,76 @@ RSpec.describe Hamli, '.compile' do
     end
 
     describe 'indentation and interpolation' do
-      it 'keeps extra indentation in a second JavaScript filter inside a template literal' do
-        source = <<~HAML.chomp
-          :javascript
-           void 0;
-          :javascript
-             const text = `a
-             b`;
-        HAML
+      context 'with a template literal in a second JavaScript filter' do
+        let(:haml) do
+          <<~HAML.chomp
+            :javascript
+             void 0;
+            :javascript
+               const text = `a
+               b`;
+          HAML
+        end
 
-        expect(render(source)).to eq("<script>\n  void 0;\n</script>\n<script>\n    const text = `a\n    b`;\n</script>\n")
+        let(:html) do
+          <<~HTML
+            <script>
+              void 0;
+            </script>
+            <script>
+                const text = `a
+                b`;
+            </script>
+          HTML
+        end
+
+        it { expect(render(haml)).to eq(html) }
       end
 
-      it 'removes the enclosing tag and filter indentation from nested JavaScript' do
-        source = <<~HAML.chomp
-          %div
-            :javascript
+      context 'with nested JavaScript' do
+        let(:haml) do
+          <<~HAML.chomp
+            %div
+              :javascript
+                if (ok) {
+                  run();
+                }
+          HAML
+        end
+
+        let(:html) do
+          <<~HTML
+            <div>
+            <script>
               if (ok) {
                 run();
               }
-        HAML
+            </script>
+            </div>
+          HTML
+        end
 
-        expect(render(source)).to eq("<div>\n<script>\n  if (ok) {\n    run();\n  }\n</script>\n</div>\n")
+        it { expect(render(haml)).to eq(html) }
       end
 
-      it 'renders a multiline JavaScript interpolation' do
-        source = <<~'HAML'
-          :javascript
-            x = #{[1,
-              2].size};
-        HAML
+      context 'with a multiline JavaScript interpolation' do
+        let(:haml) do
+          <<~'HAML'
+            :javascript
+              x = #{[1,
+                2].size};
+          HAML
+        end
 
-        expect(render(source)).to eq("<script>\n  x = 2;\n</script>\n")
+        let(:html) do
+          <<~HTML
+            <script>
+              x = 2;
+            </script>
+          HTML
+        end
+
+        it { expect(render(haml)).to eq(html) }
       end
 
       it 'keeps indentation and blank lines around multiline interpolations with CRLF' do
@@ -827,23 +1111,40 @@ RSpec.describe Hamli, '.compile' do
         expect(render(source)).to eq("<script>\n  if (ok) {\n    log(\"名前\", 2, 3);\n  \n  }\n</script>\n")
       end
 
-      it 'escapes both literals and multiline expressions in an escaped filter' do
-        source = <<~'HAML'.chomp
-          :escaped
-            <#{[1,
-              2].join('&')}>
-        HAML
+      context 'with multiline expressions in an escaped filter' do
+        let(:haml) do
+          <<~'HAML'.chomp
+            :escaped
+              <#{[1,
+                2].join('&')}>
+          HAML
+        end
 
-        expect(render(source)).to eq("&lt;1&amp;2&gt;\n")
+        let(:html) do
+          <<~HTML
+            &lt;1&amp;2&gt;
+          HTML
+        end
+
+        it { expect(render(haml)).to eq(html) }
       end
 
-      it 'interpolates only the unescaped occurrence of the same expression' do
-        source = <<~'HAML'
-          :plain
-            \#{1} #{1}
-        HAML
+      context 'with escaped and unescaped occurrences of the same expression' do
+        let(:haml) do
+          <<~'HAML'
+            :plain
+              \#{1} #{1}
+          HAML
+        end
 
-        expect(render(source)).to eq("\#{1} 1\n\n")
+        let(:html) do
+          <<~'HTML'
+            #{1} 1
+
+          HTML
+        end
+
+        it { expect(render(haml)).to eq(html) }
       end
     end
 
@@ -852,54 +1153,104 @@ RSpec.describe Hamli, '.compile' do
         expect(render(':plain')).to eq("\n")
       end
 
-      it 'keeps the newline before a multiline expression after an empty plain filter' do
-        source = <<~HAML
-          :plain
-          = { :a => "Bar",      |
-              :b => "Baz" }[:a] |
-        HAML
-
-        expect(render(source)).to eq("\nBar\n")
-      end
-
-      it 'keeps a blank line between preformatted lines around an empty plain filter' do
-        source = <<~HAML.chomp
-          %pre
-            Foo
+      context 'with an empty plain filter before a multiline expression' do
+        let(:haml) do
+          <<~HAML
             :plain
-            Bar
-        HAML
+            = { :a => "Bar",      |
+                :b => "Baz" }[:a] |
+          HAML
+        end
 
-        expect(render(source)).to eq("<pre>Foo\n\nBar</pre>\n")
+        let(:html) do
+          <<~HTML
+
+            Bar
+          HTML
+        end
+
+        it { expect(render(haml)).to eq(html) }
       end
 
-      it 'keeps source lines across a Ruby filter' do
-        source = <<~HAML.chomp
-          :ruby
-            line = __LINE__
-          = line
-          = __LINE__
-        HAML
+      context 'with an empty plain filter between preformatted lines' do
+        let(:haml) do
+          <<~HAML.chomp
+            %pre
+              Foo
+              :plain
+              Bar
+          HAML
+        end
 
-        expect(render(source)).to eq("2\n4\n")
+        let(:html) do
+          <<~HTML
+            <pre>Foo
+
+            Bar</pre>
+          HTML
+        end
+
+        it { expect(render(haml)).to eq(html) }
+      end
+
+      context 'with line numbers across a Ruby filter' do
+        let(:haml) do
+          <<~HAML.chomp
+            :ruby
+              line = __LINE__
+            = line
+            = __LINE__
+          HAML
+        end
+
+        let(:html) do
+          <<~HTML
+            2
+            4
+          HTML
+        end
+
+        it { expect(render(haml)).to eq(html) }
       end
     end
   end
 
   describe 'doctypes' do
-    it 'renders an HTML5 doctype' do
-      expect(render('!!! 5')).to eq("<!DOCTYPE html>\n")
+    context 'with an HTML5 doctype' do
+      let(:haml) do
+        <<~HAML.chomp
+          !!! 5
+        HAML
+      end
+
+      let(:html) do
+        <<~HTML
+          <!DOCTYPE html>
+        HTML
+      end
+
+      it { expect(render(haml)).to eq(html) }
     end
   end
 
   describe 'text' do
-    it 'renders code content without extra newlines' do
-      source = <<~HAML.chomp
-        %code
-          a
-          b
-      HAML
-      expect(render(source)).to eq("<code>a\nb</code>\n")
+    context 'with multiple lines inside code' do
+      let(:haml) do
+        <<~HAML.chomp
+          %code
+            a
+            b
+        HAML
+      end
+
+      let(:html) do
+        <<~HTML
+          <code>a
+          b</code>
+        HTML
+      end
+
+      it { expect(render(haml)).to eq(html) }
     end
 
     it 'renders quotes in a literal' do
@@ -909,8 +1260,20 @@ RSpec.describe Hamli, '.compile' do
   end
 
   describe 'interpolation' do
-    it 'renders interpolated text' do
-      expect(render('%p Hello #{name}', name: '<Ruby>')).to eq("<p>Hello &lt;Ruby&gt;</p>\n")
+    context 'with interpolated text' do
+      let(:haml) do
+        <<~'HAML'.chomp
+          %p Hello #{name}
+        HAML
+      end
+
+      let(:html) do
+        <<~HTML
+          <p>Hello &lt;Ruby&gt;</p>
+        HTML
+      end
+
+      it { expect(render(haml, name: '<Ruby>')).to eq(html) }
     end
 
     describe 'variable interpolation' do
@@ -1048,25 +1411,42 @@ RSpec.describe Hamli, '.compile' do
       expect(render("a |  \r\n\r\n  \#{value} |", value: '<')).to eq("a &lt; \n")
     end
 
-    it 'joins hash attributes without rendering the closing pipe as content' do
-      source = <<~HAML.chomp
-        %input{ |
-          type: "checkbox" |
-        } |
-        %hr
-      HAML
+    context 'with pipe-continued hash attributes' do
+      let(:haml) do
+        <<~HAML.chomp
+          %input{ |
+            type: "checkbox" |
+          } |
+          %hr
+        HAML
+      end
 
-      expect(render(source)).to eq("<input type=\"checkbox\">\n<hr>\n")
+      let(:html) do
+        <<~HTML
+          <input type="checkbox">
+          <hr>
+        HTML
+      end
+
+      it { expect(render(haml)).to eq(html) }
     end
 
-    it 'keeps Ruby operators and block parameters in ordinary multiline attributes' do
-      source = <<~HAML.chomp
-        %p{title: [1].map { |x |
-          x |
-          2 }.first || 0}
-      HAML
+    context 'with Ruby operators and block parameters in multiline attributes' do
+      let(:haml) do
+        <<~HAML.chomp
+          %p{title: [1].map { |x |
+            x |
+            2 }.first || 0}
+        HAML
+      end
 
-      expect(render(source)).to eq("<p title=\"3\"></p>\n")
+      let(:html) do
+        <<~HTML
+          <p title="3"></p>
+        HTML
+      end
+
+      it { expect(render(haml)).to eq(html) }
     end
 
     it 'joins arguments inside a text interpolation' do
@@ -1088,45 +1468,80 @@ RSpec.describe Hamli, '.compile' do
       expect(render(source)).to eq("x = A \n")
     end
 
-    it 'strips trailing whitespace from joined inline text' do
-      source = <<~HAML.chomp
-        %p a |
-          b |
-      HAML
+    context 'with trailing whitespace in joined inline text' do
+      let(:haml) do
+        <<~HAML.chomp
+          %p a |
+            b |
+        HAML
+      end
 
-      expect(render(source)).to eq("<p>a b</p>\n")
+      let(:html) do
+        <<~HTML
+          <p>a b</p>
+        HTML
+      end
+
+      it { expect(render(haml)).to eq(html) }
     end
 
-    it 'leaves literal pipes and Ruby block parameters intact' do
-      source = <<~HAML.chomp
-        a|
-        - [1].each do |x |
-          = x
-      HAML
+    context 'with literal pipes and block parameters' do
+      let(:haml) do
+        <<~HAML.chomp
+          a|
+          - [1].each do |x |
+            = x
+        HAML
+      end
 
-      expect(render(source)).to eq("a|\n1\n")
+      let(:html) do
+        <<~HTML
+          a|
+          1
+        HTML
+      end
+
+      it { expect(render(haml)).to eq(html) }
     end
 
-    it 'evaluates pipe-terminated Ruby separately from the next text line' do
-      source = <<~HAML.chomp
-        = 'a' +  |
-          'b' + |
-          'c' |
-        'd'
-      HAML
+    context 'with pipe-terminated Ruby followed by text' do
+      let(:haml) do
+        <<~HAML.chomp
+          = 'a' +  |
+            'b' + |
+            'c' |
+          'd'
+        HAML
+      end
 
-      expect(render(source)).to eq("abc\n'd'\n")
+      let(:html) do
+        <<~HTML
+          abc
+          'd'
+        HTML
+      end
+
+      it { expect(render(haml)).to eq(html) }
     end
 
-    it 'keeps line numbers after multiline attributes in a branch' do
-      source = <<~HAML.chomp
-        - if true
-          %p{a: 1 + 1,
-            b: 2 + 2}
-          = __LINE__
-      HAML
+    context 'with line numbers after multiline attributes in a branch' do
+      let(:haml) do
+        <<~HAML.chomp
+          - if true
+            %p{a: 1 + 1,
+              b: 2 + 2}
+            = __LINE__
+        HAML
+      end
 
-      expect(render(source)).to eq(%(<p a="2" b="4"></p>\n4\n))
+      let(:html) do
+        <<~HTML
+          <p a="2" b="4"></p>
+          4
+        HTML
+      end
+
+      it { expect(render(haml)).to eq(html) }
     end
 
     it 'reports the opening brace of unclosed hash attributes' do

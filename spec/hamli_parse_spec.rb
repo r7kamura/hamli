@@ -3,8 +3,11 @@
 require 'hamli'
 require_relative 'support/parser_samples'
 require_relative 'support/syntax_samples'
+require_relative 'support/tree_dump'
 
 RSpec.describe Hamli, '.parse' do
+  include TreeDump
+
   describe 'document' do
     let(:text) do
       ParserSamples::JAPANESE.gsub("\n", "\r\n")
@@ -44,84 +47,6 @@ RSpec.describe Hamli, '.parse' do
       expect(location.slice).to eq('名前')
       expect(location.end_byte_offset - location.start_byte_offset).to eq(6)
       expect(Hamli::Location.new(location.source, 11, 14).start_character_column).to eq(9)
-    end
-
-    describe 'node order' do
-      def node_types(document)
-        document.each_descendant.map do |node|
-          node.class.name.delete_prefix('Hamli::').delete_suffix('Node')
-        end
-      end
-
-      {
-        '%div' => ['Tag'],
-        '%div a b' => %w[Tag Text],
-        "%div\n  %div" => %w[Tag Tag],
-        '%p /a' => %w[Tag Text],
-
-        '#a' => %w[Tag Id],
-        '.a' => %w[Tag Class],
-        '.a#b' => %w[Tag Class Id],
-
-        '%div{ :a => b }' => %w[Tag HashAttributes],
-        '%div{ :data => { a => b } }' => %w[Tag HashAttributes],
-        "%div{ :a => b,\n      :c => d}" => %w[Tag HashAttributes],
-
-        '%div(a)' => %w[Tag HtmlAttributes HtmlAttribute],
-        '%div(a=b)' => %w[Tag HtmlAttributes HtmlAttribute RubyExpression],
-        '%div(a=@@b)' => %w[Tag HtmlAttributes HtmlAttribute RubyExpression],
-        '%div(a=@b)' => %w[Tag HtmlAttributes HtmlAttribute RubyExpression],
-        '%div(a=$b)' => %w[Tag HtmlAttributes HtmlAttribute RubyExpression],
-        '%div(key1=value1 key2=value2)' => %w[Tag HtmlAttributes HtmlAttribute RubyExpression HtmlAttribute RubyExpression],
-        "%div(key1=value1\n     key2=value2)" => %w[Tag HtmlAttributes HtmlAttribute RubyExpression HtmlAttribute RubyExpression],
-        '%div(a="b")' => %w[Tag HtmlAttributes HtmlAttribute String],
-        '%div(@a.b="}")' => %w[Tag HtmlAttributes HtmlAttribute String],
-
-        '%div[@user, :greeting]' => %w[Tag ObjectReference],
-        '%div[user]{:class => \'alpha bravo\'}' => %w[Tag ObjectReference HashAttributes],
-
-        '%div= a' => %w[Tag Output],
-        "%p<>\n  = a" => %w[Tag Output],
-        '%p&= a' => %w[Tag Output],
-        '%p!= a' => %w[Tag Output],
-        '= a' => ['Output'],
-        "= a,\n    b" => ['Output'],
-        "= a,\n\n  b" => ['Output'],
-        '&= a' => ['Output'],
-        '!= a' => ['Output'],
-        '~ a' => ['Output'],
-
-        '- a' => ['Control'],
-        "- a |\n  b |" => ['Control'],
-        "- a + |\n  b |\n= c" => %w[Control Output],
-        '- a do |b|' => ['Control'],
-        "- a do |b|\n  .row\n    .cell\n  .row\n    .cell" => %w[Control Tag Class Tag Class Tag Class Tag Class],
-
-        '/ a' => ['HtmlComment'],
-        "/\n  %div a" => %w[HtmlComment Tag Text],
-        "/[if IE]\n  %div a" => %w[HtmlComment Tag Text],
-
-        '-# a' => ['HamlComment'],
-        "-#\n  a\n    b" => ['HamlComment'],
-        "%div\n  -# a" => %w[Tag HamlComment],
-
-        ":javascript\n  a" => ['Filter'],
-        ":javascript\n  \#{a(\n    b\n  )}" => %w[Filter Interpolation],
-
-        'a' => ['Text'],
-        '#{a} b' => %w[InterpolatedText Interpolation],
-        '\#{a}' => %w[InterpolatedText Interpolation],
-        '== a' => ['Text'],
-        '%p== a' => %w[Tag Text],
-        '%p = a' => %w[Tag Text]
-      }.each do |source, expected|
-        it "#{source.inspect} -> #{expected.join(' ')}" do
-          result = described_class.parse("#{source}\n")
-
-          expect(result.errors).to be_empty
-          expect(node_types(result.document)).to eq(expected)
-        end
-      end
     end
   end
 
@@ -201,6 +126,250 @@ RSpec.describe Hamli, '.parse' do
             expect(tag.body.first.slice).to eq(body)
           end
         end
+      end
+    end
+
+    context 'with a div' do
+      let(:haml) do
+        <<~HAML
+          %div
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "div"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with inline text' do
+      let(:haml) do
+        <<~HAML
+          %div a b
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "div"
+              Text "a b"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with nested divs' do
+      let(:haml) do
+        <<~HAML
+          %div
+            %div
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "div"
+              Tag "div"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with a slash in inline text' do
+      let(:haml) do
+        <<~HAML
+          %p /a
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+              Text "/a"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with inline Ruby output' do
+      let(:haml) do
+        <<~HAML
+          %div= a
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "div"
+              Output "= a"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with whitespace control and nested output' do
+      let(:haml) do
+        <<~HAML
+          %p<>
+            = a
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+              Output "= a"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with escaped inline output' do
+      let(:haml) do
+        <<~HAML
+          %p&= a
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+              Output "&= a"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with unescaped inline output' do
+      let(:haml) do
+        <<~HAML
+          %p!= a
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+              Output "!= a"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with a nested Haml comment' do
+      let(:haml) do
+        <<~HAML
+          %div
+            -# a
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "div"
+              HamlComment "-# a"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with inline interpolated text' do
+      let(:haml) do
+        <<~HAML
+          %p== a
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+              Text "a"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with a space before the equals sign' do
+      let(:haml) do
+        <<~HAML
+          %p = a
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "p"
+              Text "= a"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
       end
     end
   end
@@ -349,6 +518,405 @@ RSpec.describe Hamli, '.parse' do
       expect(result.errors.first.location.start_line).to eq(2)
       expect(result.errors.first.location.start_character_column).to eq(6)
     end
+
+    context 'with an implicit div and id' do
+      let(:haml) do
+        <<~HAML
+          #a
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "div"
+              Id "#a"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with an implicit div and class' do
+      let(:haml) do
+        <<~HAML
+          .a
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "div"
+              Class ".a"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with class and id shortcuts' do
+      let(:haml) do
+        <<~HAML
+          .a#b
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "div"
+              Class ".a"
+              Id "#b"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with a hash attribute' do
+      let(:haml) do
+        <<~HAML
+          %div{ :a => b }
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "div"
+              HashAttributes "{ :a => b }"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with a nested attribute hash' do
+      let(:haml) do
+        <<~HAML
+          %div{ :data => { a => b } }
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "div"
+              HashAttributes "{ :data => { a => b } }"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with a multiline attribute hash' do
+      let(:haml) do
+        <<~HAML
+          %div{ :a => b,
+                :c => d}
+        HAML
+      end
+
+      let(:tree) do
+        <<~'TREE'
+          Document
+            Tag "div"
+              HashAttributes "{ :a => b,\n      :c => d}"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with a boolean HTML attribute' do
+      let(:haml) do
+        <<~HAML
+          %div(a)
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "div"
+              HtmlAttributes "(a)"
+                HtmlAttribute "a"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with a local variable attribute' do
+      let(:haml) do
+        <<~HAML
+          %div(a=b)
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "div"
+              HtmlAttributes "(a=b)"
+                HtmlAttribute "a"
+                  RubyExpression "b"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with a class variable attribute' do
+      let(:haml) do
+        <<~HAML
+          %div(a=@@b)
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "div"
+              HtmlAttributes "(a=@@b)"
+                HtmlAttribute "a"
+                  RubyExpression "@@b"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with an instance variable attribute' do
+      let(:haml) do
+        <<~HAML
+          %div(a=@b)
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "div"
+              HtmlAttributes "(a=@b)"
+                HtmlAttribute "a"
+                  RubyExpression "@b"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with a global variable attribute' do
+      let(:haml) do
+        <<~HAML
+          %div(a=$b)
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "div"
+              HtmlAttributes "(a=$b)"
+                HtmlAttribute "a"
+                  RubyExpression "$b"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with two HTML attributes' do
+      let(:haml) do
+        <<~HAML
+          %div(key1=value1 key2=value2)
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "div"
+              HtmlAttributes "(key1=value1 key2=value2)"
+                HtmlAttribute "key1"
+                  RubyExpression "value1"
+                HtmlAttribute "key2"
+                  RubyExpression "value2"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with multiline HTML attributes' do
+      let(:haml) do
+        <<~HAML
+          %div(key1=value1
+               key2=value2)
+        HAML
+      end
+
+      let(:tree) do
+        <<~'TREE'
+          Document
+            Tag "div"
+              HtmlAttributes "(key1=value1\n     key2=value2)"
+                HtmlAttribute "key1"
+                  RubyExpression "value1"
+                HtmlAttribute "key2"
+                  RubyExpression "value2"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with a quoted attribute' do
+      let(:haml) do
+        <<~HAML
+          %div(a="b")
+        HAML
+      end
+
+      let(:tree) do
+        <<~'TREE'
+          Document
+            Tag "div"
+              HtmlAttributes "(a=\"b\")"
+                HtmlAttribute "a"
+                  String "\"b\""
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with a closing brace inside a quoted attribute' do
+      let(:haml) do
+        <<~HAML
+          %div(@a.b="}")
+        HAML
+      end
+
+      let(:tree) do
+        <<~'TREE'
+          Document
+            Tag "div"
+              HtmlAttributes "(@a.b=\"}\")"
+                HtmlAttribute "@a.b"
+                  String "\"}\""
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with an object reference and prefix' do
+      let(:haml) do
+        <<~HAML
+          %div[@user, :greeting]
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "div"
+              ObjectReference "[@user, :greeting]"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with an object reference and a hash' do
+      let(:haml) do
+        <<~HAML
+          %div[user]{:class => 'alpha bravo'}
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Tag "div"
+              ObjectReference "[user]"
+              HashAttributes "{:class => 'alpha bravo'}"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
   end
 
   describe 'output' do
@@ -389,6 +957,135 @@ RSpec.describe Hamli, '.parse' do
           = item
       HAML
     end
+
+    context 'with a Ruby expression' do
+      let(:haml) do
+        <<~HAML
+          = a
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Output "= a"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with a comma continuation' do
+      let(:haml) do
+        <<~HAML
+          = a,
+              b
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Output "= a, b"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with a blank line after a comma' do
+      let(:haml) do
+        <<~HAML
+          = a,
+
+            b
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Output "= a, b"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with escaped output' do
+      let(:haml) do
+        <<~HAML
+          &= a
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Output "&= a"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with unescaped output' do
+      let(:haml) do
+        <<~HAML
+          != a
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Output "!= a"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with preserved output' do
+      let(:haml) do
+        <<~HAML
+          ~ a
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Output "~ a"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
   end
 
   describe 'control flow' do
@@ -410,6 +1107,127 @@ RSpec.describe Hamli, '.parse' do
 
     it 'accepts an else across silent comments' do
       expect(described_class.parse("- if ok\r\n  日本語\r\n-# note\r\n- else\r\n  no").errors).to be_empty
+    end
+
+    context 'with a silent script' do
+      let(:haml) do
+        <<~HAML
+          - a
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Control "- a"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with a pipe continuation' do
+      let(:haml) do
+        <<~HAML
+          - a |
+            b |
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Control "- a b"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with continued Ruby followed by output' do
+      let(:haml) do
+        <<~HAML
+          - a + |
+            b |
+          = c
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Control "- a + b"
+            Output "= c"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with a block parameter' do
+      let(:haml) do
+        <<~HAML
+          - a do |b|
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Control "- a do |b|"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with nested siblings in a Ruby block' do
+      let(:haml) do
+        <<~HAML
+          - a do |b|
+            .row
+              .cell
+            .row
+              .cell
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Control "- a do |b|"
+              Tag "div"
+                Class ".row"
+                Tag "div"
+                  Class ".cell"
+              Tag "div"
+                Class ".row"
+                Tag "div"
+                  Class ".cell"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
     end
   end
 
@@ -472,6 +1290,75 @@ RSpec.describe Hamli, '.parse' do
       expect(tree.body.map(&:class)).to eq([Hamli::HtmlCommentNode, Hamli::HamlCommentNode])
       expect(tree.each_descendant(type: Hamli::OutputNode).map(&:slice)).to eq(['title'])
     end
+
+    context 'with an inline HTML comment' do
+      let(:haml) do
+        <<~HAML
+          / a
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            HtmlComment "/ a"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with a nested tag' do
+      let(:haml) do
+        <<~HAML
+          /
+            %div a
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            HtmlComment "/"
+              Tag "div"
+                Text "a"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with a conditional comment' do
+      let(:haml) do
+        <<~HAML
+          /[if IE]
+            %div a
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            HtmlComment "/[if IE]"
+              Tag "div"
+                Text "a"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
   end
 
   describe 'Haml comments' do
@@ -502,6 +1389,50 @@ RSpec.describe Hamli, '.parse' do
       expect(result.errors).to be_empty
       expect(result.document.body.map(&:class)).to eq([Hamli::ControlNode, Hamli::HamlCommentNode])
       expect(result.document.body.first.ruby_source).to eq('# rubocop:disable Style/StringLiterals')
+    end
+
+    context 'with an inline Haml comment' do
+      let(:haml) do
+        <<~HAML
+          -# a
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            HamlComment "-# a"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with an indented Haml comment' do
+      let(:haml) do
+        <<~HAML
+          -#
+            a
+              b
+        HAML
+      end
+
+      let(:tree) do
+        <<~'TREE'
+          Document
+            HamlComment "-#\n  a\n    b"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
     end
   end
 
@@ -540,6 +1471,53 @@ RSpec.describe Hamli, '.parse' do
           puts "#{user.name}"
       HAML
       expect(filter.children).to be_empty
+    end
+
+    context 'with plain JavaScript' do
+      let(:haml) do
+        <<~HAML
+          :javascript
+            a
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Filter "javascript"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with multiline interpolation' do
+      let(:haml) do
+        <<~'HAML'
+          :javascript
+            #{a(
+              b
+            )}
+        HAML
+      end
+
+      let(:tree) do
+        <<~'TREE'
+          Document
+            Filter "javascript"
+              Interpolation "\#{a(\n    b\n  )}"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
     end
   end
 
@@ -647,6 +1625,48 @@ RSpec.describe Hamli, '.parse' do
       expect(result.document.each_descendant(type: Hamli::ScriptNode).to_a).to be_empty
       expect(result.document.body.last.body.first.name).to eq('li')
     end
+
+    context 'with plain text' do
+      let(:haml) do
+        <<~HAML
+          a
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Text "a"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with an explicit text marker' do
+      let(:haml) do
+        <<~HAML
+          == a
+        HAML
+      end
+
+      let(:tree) do
+        <<~TREE
+          Document
+            Text "a"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
   end
 
   describe 'interpolation' do
@@ -708,6 +1728,50 @@ RSpec.describe Hamli, '.parse' do
         it 'has no interpolation node' do
           expect(interpolations).to be_empty
         end
+      end
+    end
+
+    context 'with interpolation followed by text' do
+      let(:haml) do
+        <<~'HAML'
+          #{a} b
+        HAML
+      end
+
+      let(:tree) do
+        <<~'TREE'
+          Document
+            InterpolatedText "\#{a} b"
+              Interpolation "\#{a}"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
+      end
+    end
+
+    context 'with escaped interpolation' do
+      let(:haml) do
+        <<~'HAML'
+          \#{a}
+        HAML
+      end
+
+      let(:tree) do
+        <<~'TREE'
+          Document
+            InterpolatedText "\#{a}"
+              Interpolation "\#{a}"
+        TREE
+      end
+
+      it 'parses the tree' do
+        result = described_class.parse(haml)
+        expect(result.errors).to be_empty
+        expect(dump_tree(result.document)).to eq(tree)
       end
     end
   end
