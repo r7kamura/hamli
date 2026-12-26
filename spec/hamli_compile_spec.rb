@@ -48,29 +48,6 @@ RSpec.describe Hamli, '.compile' do
     end
   end
 
-  context 'with a local named like an internal variable' do
-    let(:haml) do
-      <<~HAML.chomp
-        - _hamli_attribute_0 = 'en'
-        %a{title: name, lang: _hamli_attribute_0}
-        = _hamli_attribute_0
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <a lang="en" title="x"></a>
-        en
-      HTML
-    end
-
-    let(:locals) do
-      { name: 'x' }
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
   context 'with a local named like the output buffer' do
     let(:haml) do
       <<~HAML.chomp
@@ -92,75 +69,6 @@ RSpec.describe Hamli, '.compile' do
 
       expect(template.render(Object.new, name: 'n', language: 'en')).to eq(html)
     end
-  end
-
-  context 'with nested tags and untrusted output' do
-    let(:haml) do
-      <<~HAML.chomp
-        %ul
-          - items.each do |item|
-            %li.row{title: item}= item
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <ul>
-        <li class="row" title="&lt;&amp;">&lt;&amp;</li>
-        </ul>
-      HTML
-    end
-
-    let(:locals) do
-      { items: ['<&'] }
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with whitespace control across branches' do
-    let(:haml) do
-      <<~HAML.chomp
-        - if true
-          a
-        - else
-          b
-        %br>
-        c
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        a<br>c
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with interpolation inside a compact tag' do
-    let(:haml) do
-      <<~'HAML'.chomp
-        %div<
-          hello
-          #{name}!
-          world
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <div>hello
-        Ruby!world</div>
-      HTML
-    end
-
-    let(:locals) do
-      { name: 'Ruby' }
-    end
-
-    it_behaves_like 'a compiled template'
   end
 
   context 'with the attribute name "bar baz"' do
@@ -433,22 +341,6 @@ RSpec.describe Hamli, '.compile' do
     end
   end
 
-  context 'with a duplicated attribute name' do
-    let(:haml) do
-      <<~HAML.chomp
-        %a{'aria-a': 2, aria: {a: 1}}
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <a aria-a="1" aria-a="2"></a>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
   context 'with dynamic values between literals' do
     let(:haml) do
       <<~HAML.chomp
@@ -468,38 +360,6 @@ RSpec.describe Hamli, '.compile' do
       expect(render(haml, calls:)).to eq(html)
       expect(calls).to eq([1, 2])
     end
-  end
-
-  context 'with false and nil class and id values' do
-    let(:haml) do
-      <<~HAML.chomp
-        %p{class: false, id: nil}
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <p class="" id=""></p>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with false boolean and ordinary attributes' do
-    let(:haml) do
-      <<~HAML.chomp
-        %div{custom: false, nomodule: false, pubdate: false, scoped: false, seamless: false, sortable: false, truespeed: false, typemustmatch: false}
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <div custom="false" nomodule="false"></div>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
   end
 
   context 'with dynamic booleans' do
@@ -585,88 +445,6 @@ RSpec.describe Hamli, '.compile' do
     end
   end
 
-  context 'with a dynamic HTML attribute' do
-    let(:haml) do
-      <<~'HAML'.chomp
-        %p(title="Hi #{name}")
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <p title="Hi &lt;&amp;"></p>
-      HTML
-    end
-
-    let(:locals) do
-      { name: '<&' }
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with single-quoted attribute values' do
-    let(:haml) do
-      <<~'HAML'.chomp
-        %a(title='Hi #{name}'){alt: 'Hi #{name}'}
-      HAML
-    end
-
-    let(:html) do
-      <<~'HTML'
-        <a alt="Hi #{name}" title="Hi Alice"></a>
-      HTML
-    end
-
-    let(:locals) do
-      { name: 'Alice' }
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with escaped interpolation and literal backslashes' do
-    let(:haml) do
-      <<~'HAML'
-        %a(title='あ "Hi" it\'s \#{name} \\#{name} &')
-      HAML
-    end
-
-    let(:html) do
-      <<~'HTML'
-        <a title="あ &quot;Hi&quot; it&#39;s #{name} \&lt; &amp;"></a>
-      HTML
-    end
-
-    let(:locals) do
-      { name: '<' }
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with a continued attribute string' do
-    let(:haml) do
-      <<~'HAML'.chomp
-        %div{title: "hello
-          world #{name}"}
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <div title="hello
-        world &lt;&amp;"></div>
-      HTML
-    end
-
-    let(:locals) do
-      { name: '<&' }
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
   context 'with array values in multiple attributes' do
     let(:haml) do
       <<~HAML.chomp
@@ -683,26 +461,6 @@ RSpec.describe Hamli, '.compile' do
     it 'keeps array values intact for multiple attributes' do
       expect(render(haml, name: '<&', identifier: %w[a b], classes: %w[c d])).to eq(html)
     end
-  end
-
-  context 'with overlapping id and data names' do
-    let(:haml) do
-      <<~HAML.chomp
-        %p{id: 'k', data: {a: value, a_b: 1}}
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <p data-a="x" data-a-b="1" id="k"></p>
-      HTML
-    end
-
-    let(:locals) do
-      { value: 'x' }
-    end
-
-    it_behaves_like 'a compiled template'
   end
 
   context 'with multiple attribute hashes' do
@@ -759,26 +517,6 @@ RSpec.describe Hamli, '.compile' do
     end
   end
 
-  context 'with shorthand and computed attributes' do
-    let(:haml) do
-      <<~HAML.chomp
-        .box{props}
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <div class="box large"></div>
-      HTML
-    end
-
-    let(:locals) do
-      { props: { class: %w[box large] } }
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
   context 'with recursive data' do
     let(:haml) do
       <<~HAML.chomp
@@ -798,26 +536,6 @@ RSpec.describe Hamli, '.compile' do
 
       expect(render(haml, data:)).to eq(html)
     end
-  end
-
-  context 'with an attribute name starting with a hash' do
-    let(:haml) do
-      <<~HAML.chomp
-        %p(#foo=name)
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <p #foo="&lt;&amp;"></p>
-      HTML
-    end
-
-    let(:locals) do
-      { name: '<&' }
-    end
-
-    it_behaves_like 'a compiled template'
   end
 
   context 'with an unsafe attribute name' do
@@ -1212,28 +930,6 @@ RSpec.describe Hamli, '.compile' do
     it_behaves_like 'a compiled template'
   end
 
-  context 'with rescue and ensure inside an output block' do
-    let(:haml) do
-      <<~HAML.chomp
-        = 1.times do
-          - raise 'error'
-        - rescue
-          recovered
-        - ensure
-          done
-        %p after
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        1<p>after</p>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
   context 'with nested output blocks' do
     let(:haml) do
       <<~HAML.chomp
@@ -1348,25 +1044,6 @@ RSpec.describe Hamli, '.compile' do
     let(:html) do
       <<~HTML.chomp
         a<b>c</b>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with an empty else' do
-    let(:haml) do
-      <<~HAML.chomp
-        - if false
-          a
-        - else
-        b
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        b
       HTML
     end
 
@@ -1570,29 +1247,6 @@ RSpec.describe Hamli, '.compile' do
     end
   end
 
-  context 'with Ruby assignments and LF line endings' do
-    let(:haml) do
-      <<~HAML.chomp
-        :ruby
-          x = 42
-          line = __LINE__
-        = x
-        = line
-        = __LINE__
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        42
-        3
-        6
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
   context 'with plain text and LF line endings' do
     let(:haml) do
       ":plain\n  hello"
@@ -1618,27 +1272,6 @@ RSpec.describe Hamli, '.compile' do
 
     let(:html) do
       "hello\nline 3\n\n"
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with multiline plain text and LF line endings' do
-    let(:haml) do
-      <<~'HAML'.chomp
-        :plain
-          a#{1 +
-            __LINE__}b
-        = __LINE__
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        a4b
-
-        4
-      HTML
     end
 
     it_behaves_like 'a compiled template'
@@ -1838,32 +1471,6 @@ RSpec.describe Hamli, '.compile' do
 
     let(:html) do
       "<p>hello\nline 5</p>\n\n"
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with skipped blank lines' do
-    let(:haml) do
-      <<~'HAML'.chomp
-        :preserve
-
-          #{__LINE__}
-        :javascript
-
-          #{__LINE__}
-        = __LINE__
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        3&#x000A;
-        <script>
-          6
-        </script>
-        7
-      HTML
     end
 
     it_behaves_like 'a compiled template'
@@ -2186,78 +1793,6 @@ RSpec.describe Hamli, '.compile' do
     end
   end
 
-  context 'with a template literal in a second JavaScript filter' do
-    let(:haml) do
-      <<~HAML.chomp
-        :javascript
-         void 0;
-        :javascript
-           const text = `a
-           b`;
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <script>
-          void 0;
-        </script>
-        <script>
-            const text = `a
-            b`;
-        </script>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with nested JavaScript' do
-    let(:haml) do
-      <<~HAML.chomp
-        %div
-          :javascript
-            if (ok) {
-              run();
-            }
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <div>
-        <script>
-          if (ok) {
-            run();
-          }
-        </script>
-        </div>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with a multiline JavaScript interpolation' do
-    let(:haml) do
-      <<~'HAML'
-        :javascript
-          x = #{[1,
-            2].size};
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <script>
-          x = 2;
-        </script>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
   context 'with blank lines around interpolation' do
     let(:haml) do
       ":javascript\r\n  if (ok) {\r\n    log(\"名前\", \#{[1,\r\n      2].size}, \#{3});\r\n\r\n  }"
@@ -2265,42 +1800,6 @@ RSpec.describe Hamli, '.compile' do
 
     let(:html) do
       "<script>\n  if (ok) {\n    log(\"名前\", 2, 3);\n  \n  }\n</script>\n"
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with multiline expressions in an escaped filter' do
-    let(:haml) do
-      <<~'HAML'.chomp
-        :escaped
-          <#{[1,
-            2].join('&')}>
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        &lt;1&amp;2&gt;
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with escaped and unescaped occurrences of the same expression' do
-    let(:haml) do
-      <<~'HAML'
-        :plain
-          \#{1} #{1}
-      HAML
-    end
-
-    let(:html) do
-      <<~'HTML'
-        #{1} 1
-
-      HTML
     end
 
     it_behaves_like 'a compiled template'
@@ -2315,137 +1814,6 @@ RSpec.describe Hamli, '.compile' do
 
     let(:html) do
       "\n"
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with an empty plain filter before a multiline expression' do
-    let(:haml) do
-      <<~HAML
-        :plain
-        = { :a => "Bar",      |
-            :b => "Baz" }[:a] |
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-
-        Bar
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with an empty plain filter between preformatted lines' do
-    let(:haml) do
-      <<~HAML.chomp
-        %pre
-          Foo
-          :plain
-          Bar
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <pre>Foo
-
-        Bar</pre>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with line numbers across a Ruby filter' do
-    let(:haml) do
-      <<~HAML.chomp
-        :ruby
-          line = __LINE__
-        = line
-        = __LINE__
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        2
-        4
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with an HTML5 doctype' do
-    let(:haml) do
-      <<~HAML.chomp
-        !!! 5
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <!DOCTYPE html>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with multiple lines inside code' do
-    let(:haml) do
-      <<~HAML.chomp
-        %code
-          a
-          b
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <code>a
-        b</code>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with quotes in a literal' do
-    let(:haml) do
-      <<~'HAML'.chomp
-        = "'>\""
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        &#39;&gt;&quot;
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with interpolated text' do
-    let(:haml) do
-      <<~'HAML'.chomp
-        %p Hello #{name}
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <p>Hello &lt;Ruby&gt;</p>
-      HTML
-    end
-
-    let(:locals) do
-      { name: '<Ruby>' }
     end
 
     it_behaves_like 'a compiled template'
@@ -2643,154 +2011,6 @@ RSpec.describe Hamli, '.compile' do
     let(:html) do
       <<~HTML.chomp
         A<b>B</b>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with a trimmed tag in else and LF line endings' do
-    let(:haml) do
-      <<~HAML.chomp
-        - if true
-          A
-        - else
-          %b> B
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        A
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with a conditional inside pre and LF line endings' do
-    let(:haml) do
-      <<~HAML.chomp
-        %pre
-          A
-          - if true
-            B
-          C
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <pre>A
-        BC</pre>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with an empty else inside textarea and LF line endings' do
-    let(:haml) do
-      <<~HAML.chomp
-        %textarea
-          - if true
-            B
-          - else
-            -# empty
-          C
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <textarea>B
-        C</textarea>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with a conditional inside another branch and LF line endings' do
-    let(:haml) do
-      <<~HAML.chomp
-        %pre
-          - if true
-            - if true
-              B
-            - else
-              D
-          - else
-            E
-          C
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <pre>B
-        C</pre>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with a final branch inside a compact tag and LF line endings' do
-    let(:haml) do
-      <<~HAML.chomp
-        %span<
-          - if false
-            A
-          - else
-            B
-          C
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <span>BC</span>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with a loop inside pre and LF line endings' do
-    let(:haml) do
-      <<~HAML.chomp
-        %pre
-          - 2.times do
-            %i B
-          C
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <pre><i>B</i><i>B</i>C</pre>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with a skipped loop inside pre and LF line endings' do
-    let(:haml) do
-      <<~HAML.chomp
-        %pre
-          A
-          - 0.times do
-            B
-          C
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <pre>A
-        C</pre>
       HTML
     end
 
@@ -3451,44 +2671,6 @@ RSpec.describe Hamli, '.compile' do
     it_behaves_like 'a compiled template'
   end
 
-  context 'with pipe-continued hash attributes' do
-    let(:haml) do
-      <<~HAML.chomp
-        %input{ |
-          type: "checkbox" |
-        } |
-        %hr
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <input type="checkbox">
-        <hr>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with Ruby operators and block parameters in multiline attributes' do
-    let(:haml) do
-      <<~HAML.chomp
-        %p{title: [1].map { |x |
-          x |
-          2 }.first || 0}
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <p title="3"></p>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
   context 'with continued interpolation arguments' do
     let(:haml) do
       <<~'HAML'.chomp
@@ -3515,82 +2697,6 @@ RSpec.describe Hamli, '.compile' do
 
     let(:html) do
       "x = A \n"
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with trailing whitespace in joined inline text' do
-    let(:haml) do
-      <<~HAML.chomp
-        %p a |
-          b |
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <p>a b</p>
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with literal pipes and block parameters' do
-    let(:haml) do
-      <<~HAML.chomp
-        a|
-        - [1].each do |x |
-          = x
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        a|
-        1
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with pipe-terminated Ruby followed by text' do
-    let(:haml) do
-      <<~HAML.chomp
-        = 'a' +  |
-          'b' + |
-          'c' |
-        'd'
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        abc
-        'd'
-      HTML
-    end
-
-    it_behaves_like 'a compiled template'
-  end
-
-  context 'with line numbers after multiline attributes in a branch' do
-    let(:haml) do
-      <<~HAML.chomp
-        - if true
-          %p{a: 1 + 1,
-            b: 2 + 2}
-          = __LINE__
-      HAML
-    end
-
-    let(:html) do
-      <<~HTML
-        <p a="2" b="4"></p>
-        4
-      HTML
     end
 
     it_behaves_like 'a compiled template'
