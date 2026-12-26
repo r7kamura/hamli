@@ -5,6 +5,7 @@ require 'erb/escape'
 module Hamli
   # rubocop:disable Naming/BlockForwarding, Style/ArgumentsForwarding -- Ruby 3.3.0 rejects anonymous block forwarding inside a block.
   class AttributeRenderer
+    CACHE_LIMIT = 8
     INVALID_ASCII_NAME_CHARACTER = %r{[\x00-\x20\x7f"'>/=]}
     INVALID_NAME_CHARACTER = %r{[\p{Cc}\p{Noncharacter_Code_Point} "'>/=]}
     NESTED_PREFIXES = { 'aria' => 'aria-', 'data' => 'data-' }.freeze
@@ -62,9 +63,19 @@ module Hamli
     end
 
     def render(*groups, &block)
+      render_cached({}, *groups, &block)
+    end
+
+    def render_cached(special_names, *groups, &block)
       attributes = collect_attributes(groups)
       attributes.keys.sort!.map! do |name|
-        format_attribute(name, merged_value(name, attributes[name]), &block)
+        value = merged_value(name, attributes[name])
+        special = special_names[name]
+        if special.nil?
+          special = special_after_validation?(name)
+          special_names[name] = special if special_names.size < CACHE_LIMIT
+        end
+        format_valid_attribute(name, value, special, &block)
       end.join
     end
 
@@ -140,14 +151,14 @@ module Hamli
       end
     end
 
-    def format_attribute(name, value, &block)
+    def special_after_validation?(name)
       raise ArgumentError, 'Invalid attribute name' unless self.class.valid_name?(name)
 
-      format_valid_attribute(name, value, &block)
+      self.class.special?(name)
     end
 
-    def format_valid_attribute(name, value, &block)
-      if self.class.special?(name)
+    def format_valid_attribute(name, value, special = self.class.special?(name), &block)
+      if special
         return nested_attributes(name, value, &block) if value.is_a?(Hash)
         return '' if value.nil? || value == false
         return " #{name}" if value == true && !@xhtml
@@ -169,7 +180,7 @@ module Hamli
           flattened["#{name}-#{normalize_key(key)}"] = value
         end
       end
-      flattened.sort.map { |key, value| format_attribute(key, value, &block) }.join
+      flattened.sort.map { |key, value| format_valid_attribute(key, value, special_after_validation?(key), &block) }.join
     end
 
     def flatten_attributes(attributes, parents = {}.compare_by_identity)

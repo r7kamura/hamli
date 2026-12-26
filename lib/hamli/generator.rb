@@ -43,6 +43,11 @@ module Hamli
       @output.escape_expression(code)
     end
 
+    def attribute_name_cache(template)
+      @template ||= template
+      @attribute_name_cache ||= local_variable('_hamli_attribute_names')
+    end
+
     def attribute_renderer(template, escape, quote, xhtml)
       @template ||= template
       @renderer_variable ||= local_variable('_hamli_renderer')
@@ -107,6 +112,7 @@ module Hamli
       end
       @source << @buffer
       @source << "; ensure; #{@buffer} = _hamli_saved_buffer; end" if @save_buffer
+      @source.prepend("#{@attribute_name_cache} = {}; ") if @attribute_name_cache
       @source.prepend(@renderer_assignment) if @renderer_assignment
       @source.prepend("#{@template_variable} = #{@template.inspect}.freeze; ") if @template
       @source

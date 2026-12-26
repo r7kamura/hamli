@@ -35,7 +35,7 @@ module Hamli
     private
 
     def emit_runtime_rendering
-      yield :attributes, "#{renderer}.render(#{@arguments.join(', ')})"
+      yield :attributes, "#{renderer}.render_cached(#{@generator.attribute_name_cache(@source)}, #{@arguments.join(', ')})"
     end
 
     def emit_fields_through_variables(&)

@@ -715,6 +715,45 @@ RSpec.describe Hamli, '.compile' do
       expect(renderer.render(data: data)).to eq(' data-child-id="2"')
     end
 
+    context 'with dynamic attribute names' do
+      let(:template) do
+        Hamli::Template.new { "- items.each do |attributes|\n  %a{attributes}= _hamli_attribute_names" }
+      end
+
+      def render_items(items)
+        template.render(Object.new, items: items, _hamli_attribute_names: 'x')
+      end
+
+      def changing_attributes(*entries)
+        attributes = {}.compare_by_identity
+        key = +''
+        Enumerator.new do |rows|
+          entries.each do |name, value|
+            key.replace(name)
+            attributes[key] = value
+            rows << attributes
+          end
+        end
+      end
+
+      it 'reads the current keys and values of a reused hash' do
+        items = changing_attributes(['title', '&'], ['disabled', true], ['disabled', false])
+        expect(render_items(items)).to eq("<a title=\"&amp;\">x</a>\n<a disabled>x</a>\n<a>x</a>\n")
+      end
+
+      it 'rejects a key changed after validation' do
+        items = changing_attributes(['名前', 1], ['名前 invalid', 1])
+        expect { render_items(items) }.to raise_error(ArgumentError, 'Invalid attribute name')
+      end
+
+      it 'keeps the cache bounded and validates subsequent names' do
+        names = {}
+        128.times { |index| renderer.render_cached(names, "title#{index}" => index) }
+        expect(names.size).to eq(Hamli::AttributeRenderer::CACHE_LIMIT)
+        expect { renderer.render_cached(names, 'bad name' => 1) }.to raise_error(ArgumentError)
+      end
+    end
+
     context 'with custom settings' do
       let(:source) do
         "- items.each do |attributes|\n  %a{attributes}= _hamli_renderer"
