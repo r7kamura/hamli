@@ -13,7 +13,7 @@ module Hamli
       @source = Source.new(text)
       @scanner = Scanner.new(@source.text)
       @errors = []
-      @indentation = Indentation.new(@source, @scanner, @errors)
+      @indentation_cursor = IndentationCursor.new(@source, @scanner, @errors)
       @attribute_parser = AttributeParser.new(@source, @scanner)
     end
 
@@ -28,18 +28,18 @@ module Hamli
     private
 
     def parse_document
-      @indentation.seek_nonblank_line
+      @indentation_cursor.seek_nonblank_line
       Document.new(@source.location, parse_body)
     end
 
     def parse_body
       nodes = []
-      until @indentation.body_finished?
-        if @indentation.same_level?
+      until @indentation_cursor.body_finished?
+        if @indentation_cursor.same_level?
           node = parse_line(nodes)
           nodes << node if node
         else
-          @indentation.reject_line
+          @indentation_cursor.reject_line
         end
       end
       nodes.freeze
@@ -65,15 +65,15 @@ module Hamli
 
     # Only a header that accepts children can open a body one level deeper.
     def parse_nested_body
-      @indentation.seek_nonblank_line
-      return [].freeze unless @indentation.child_level?
+      @indentation_cursor.seek_nonblank_line
+      return [].freeze unless @indentation_cursor.child_level?
 
       yield if block_given?
-      @indentation.within_child_body { parse_body }
+      @indentation_cursor.within_child_body { parse_body }
     end
 
     def finish_line(value)
-      @indentation.seek_nonblank_line
+      @indentation_cursor.seek_nonblank_line
       value
     end
 
@@ -295,13 +295,13 @@ module Hamli
       expressions = FilterNode.supports_interpolation?(name) ? interpolations(span.slice, span.start_byte_offset) : []
       FilterNode.new(
         span, name, expressions,
-        indentation: @indentation.current_width,
-        body_indentation: @indentation.child_width
+        indentation: @indentation_cursor.current_width,
+        body_indentation: @indentation_cursor.child_width
       )
     end
 
     def flat_block_location(start)
-      @indentation.skip_flat_body
+      @indentation_cursor.skip_flat_body
       location(start, @scanner.pos)
     end
 

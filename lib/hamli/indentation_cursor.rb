@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Hamli
-  class Indentation
+  class IndentationCursor
     def initialize(source, scanner, errors)
       @source = source
       @scanner = scanner

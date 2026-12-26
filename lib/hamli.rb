@@ -29,7 +29,7 @@ module Hamli
   autoload :IdNode, 'hamli/id_node'
   autoload :InterpolatedStringNode, 'hamli/interpolated_string_node'
   autoload :InterpolatedTextNode, 'hamli/interpolated_text_node'
-  autoload :Indentation, 'hamli/indentation'
+  autoload :IndentationCursor, 'hamli/indentation_cursor'
   autoload :InterpolationNode, 'hamli/interpolation_node'
   autoload :Interpolations, 'hamli/interpolations'
   autoload :Literal, 'hamli/literal'
@@ -66,7 +66,7 @@ module Hamli
     :Generator,
     :Helpers,
     :HtmlCommentHeader,
-    :Indentation,
+    :IndentationCursor,
     :Interpolations,
     :Literal,
     :OriginalOffsetMap,
