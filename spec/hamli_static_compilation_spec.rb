@@ -25,7 +25,11 @@ RSpec.describe Hamli do
   end
 
   it 'renders multiline static attributes as a single literal' do
-    source = "%div{title: 'hi',\n  id: 'main',\n  class: 'card'}"
+    source = <<~HAML.chomp
+      %div{title: 'hi',
+        id: 'main',
+        class: 'card'}
+    HAML
 
     expect(described_class.compile(source)).to eq(described_class.compile('.card#main{title: "hi"}'))
   end
@@ -81,11 +85,18 @@ RSpec.describe Hamli do
   end
 
   it 'preserves line numbers when multiline attributes contain Ruby expressions' do
-    expect(render("%p{a: 1,\n  b: __LINE__}\n= __LINE__")).to eq(%(<p a="1" b="2"></p>\n3\n))
+    expect(render(<<~HAML.chomp)).to eq(%(<p a="1" b="2"></p>\n3\n))
+      %p{a: 1,
+        b: __LINE__}
+      = __LINE__
+    HAML
   end
 
   it 'preserves trailing spaces before a whitespace control marker' do
-    expect(render("= 'hello '\n%br>")).to eq('hello <br>')
+    expect(render(<<~HAML.chomp)).to eq('hello <br>')
+      = 'hello '
+      %br>
+    HAML
   end
 
   it 'compiles literal hash attributes into one static string' do

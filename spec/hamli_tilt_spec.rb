@@ -29,7 +29,10 @@ RSpec.describe Hamli do
     end
 
     it 'respects explicit interpolation escaping regardless of the default' do
-      source = "%p!== \#{name}\n%p&== \#{name}"
+      source = <<~'HAML'.chomp
+        %p!== #{name}
+        %p&== #{name}
+      HAML
       template = Hamli::Template.new(escape_html: false) { source }
 
       expect(template.render(Object.new, name: '<&')).to eq("<p><&</p>\n<p>&lt;&amp;</p>\n")
@@ -81,7 +84,10 @@ RSpec.describe Hamli do
 
   describe 'scope and helpers' do
     it 'provides the preserve helper through Tilt' do
-      source = "= preserve(text)\n!= preserve(text)"
+      source = <<~HAML.chomp
+        = preserve(text)
+        != preserve(text)
+      HAML
       text = "<b>a & b</b>\nsecond\r\nthird\n\n"
       expected = Haml::Template.new { source.dup }.render(Object.new, text:)
 
@@ -95,6 +101,47 @@ RSpec.describe Hamli do
 
     it 'renders a plain template in a frozen scope' do
       expect(Hamli::Template.new { '%p hi' }.render(Object.new.freeze)).to eq("<p>hi</p>\n")
+    end
+  end
+
+  describe 'options' do
+    def tilt_integration_options
+      {
+        default_encoding: 'UTF-8',
+        mime_type: 'text/html',
+        outvar: '_out',
+        scope_class: Object
+      }
+    end
+
+    it 'warns about a misspelled option name without changing the rendering' do
+      rendered = nil
+      expect do
+        rendered = Hamli::Template.new(escape_hmtl: false) { '%p hi' }.render
+      end.to output("Hamli: ignoring unknown or unsupported options: :escape_hmtl\n").to_stderr
+      expect(rendered).to eq("<p>hi</p>\n")
+    end
+
+    it 'warns about an unsupported Haml option name' do
+      expect do
+        Hamli::Template.new(generator: Object.new) { '%p hi' }.render
+      end.to output("Hamli: ignoring unknown or unsupported options: :generator\n").to_stderr
+    end
+
+    it 'does not warn about Tilt integration option names' do
+      rendered = nil
+      expect do
+        rendered = Hamli::Template.new(**tilt_integration_options) { '%p hi' }.render
+      end.not_to output.to_stderr
+      expect(rendered).to eq("<p>hi</p>\n")
+    end
+
+    it 'does not warn about a supported option name' do
+      rendered = nil
+      expect do
+        rendered = Hamli::Template.new(escape_html: false) { '%p= "<x>"' }.render
+      end.not_to output.to_stderr
+      expect(rendered).to eq("<p><x></p>\n")
     end
   end
 end
