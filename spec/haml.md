@@ -1,25 +1,32 @@
 # Haml
 
-Each example starts with a Haml template. The tree shows how Hamli parses it.
-The HTML shows what the template renders. An error block lists parser diagnostics in order.
-Code blocks preserve whitespace, including the final newline unless marked `no-newline`.
+Each example shows a template and its rendered HTML or the errors reported by the parser.
+Some examples also show how Hamli parses the template.
 
 ## Implicit div
+
+### Haml
 
 ```haml
 .notice Hello
 ```
 
-```json options
+### Options
+
+```json
 {"attr_quote":"'"}
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   Tag "div"
     Class ".notice"
     Text "Hello"
 ```
+
+### HTML
 
 ```html
 <div class='notice'>Hello</div>
@@ -27,17 +34,23 @@ Document
 
 ## Nested tags
 
+### Haml
+
 ```haml
 %article
   %h2 Hello
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   Tag "article"
     Tag "h2"
       Text "Hello"
 ```
+
+### HTML
 
 ```html
 <article>
@@ -47,19 +60,27 @@ Document
 
 ## Escaping a local variable
 
+### Haml
+
 ```haml
 %p= greeting
 ```
 
-```json locals
+### Local variables
+
+```json
 {"greeting":"A & B"}
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   Tag "p"
     Output "= greeting"
 ```
+
+### HTML
 
 ```html
 <p>A &amp; B</p>
@@ -67,59 +88,79 @@ Document
 
 ## Unclosed object reference
 
+### Haml
+
 ```haml
 %p[user
 ```
 
-```error
+### Parse errors
+
+```text
 unclosed object reference
 ```
 
 ## A div
 
+### Haml
+
 ```haml
 %div
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   Tag "div"
 ```
+
+### HTML
 
 ```html
 <div></div>
 ```
 
-
 ## Inline text
+
+### Haml
 
 ```haml
 %div a b
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   Tag "div"
     Text "a b"
 ```
 
+### HTML
+
 ```html
 <div>a b</div>
 ```
 
-
 ## Nested divs
+
+### Haml
 
 ```haml
 %div
   %div
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   Tag "div"
     Tag "div"
 ```
+
+### HTML
 
 ```html
 <div>
@@ -127,231 +168,401 @@ Document
 </div>
 ```
 
-
 ## A slash in inline text
+
+### Haml
 
 ```haml
 %p /a
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   Tag "p"
     Text "/a"
 ```
 
+### HTML
+
 ```html
 <p>/a</p>
 ```
 
-
 ## Inline Ruby output
+
+### Haml
 
 ```haml
 %div= a
 ```
 
-```json locals
+### Local variables
+
+```json
 {"a":"A & B"}
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   Tag "div"
     Output "= a"
 ```
 
+### HTML
+
 ```html
 <div>A &amp; B</div>
 ```
 
-
 ## Whitespace control and nested output
+
+### Haml
 
 ```haml
 %p<>
   = a
 ```
 
-```tree
+### Local variables
+
+```json
+{"a": "Hello"}
+```
+
+### Syntax tree
+
+```text
 Document
   Tag "p"
     Output "= a"
 ```
 
+### HTML (no trailing newline)
+
+```html
+<p>Hello</p>
+```
+
 ## Escaped inline output
+
+### Haml
 
 ```haml
 %p&= a
 ```
 
-```json locals
+### Local variables
+
+```json
 {"a":"A & B"}
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   Tag "p"
     Output "&= a"
 ```
 
+### HTML
+
 ```html
 <p>A &amp; B</p>
 ```
 
-
 ## Unescaped inline output
+
+### Haml
 
 ```haml
 %p!= a
 ```
 
-```json locals
+### Local variables
+
+```json
 {"a":"A & B"}
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   Tag "p"
     Output "!= a"
 ```
 
+### HTML
+
 ```html
 <p>A & B</p>
 ```
 
-
 ## A nested Haml comment
+
+### Haml
 
 ```haml
 %div
   -# a
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   Tag "div"
     HamlComment "-# a"
 ```
 
+### HTML
+
+```html
+<div>
+</div>
+```
+
 ## Inline interpolated text
+
+### Haml
 
 ```haml
 %p== a
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   Tag "p"
     Text "a"
 ```
 
+### HTML
+
+```html
+<p>a</p>
+```
+
 ## A space before the equals sign
+
+### Haml
 
 ```haml
 %p = a
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   Tag "p"
     Text "= a"
 ```
 
+### HTML
+
+```html
+<p>= a</p>
+```
+
 ## An implicit div and id
+
+### Haml
 
 ```haml
 #a
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   Tag "div"
     Id "#a"
 ```
 
+### HTML
+
+```html
+<div id="a"></div>
+```
+
 ## An implicit div and class
+
+### Haml
 
 ```haml
 .a
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   Tag "div"
     Class ".a"
 ```
 
+### HTML
+
+```html
+<div class="a"></div>
+```
+
 ## Class and id shortcuts
+
+### Haml
 
 ```haml
 .a#b
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   Tag "div"
     Class ".a"
     Id "#b"
 ```
 
+### HTML
+
+```html
+<div class="a" id="b"></div>
+```
+
 ## A hash attribute
+
+### Haml
 
 ```haml
 %div{ :a => b }
 ```
 
-```tree
+### Local variables
+
+```json
+{"b": "x"}
+```
+
+### Syntax tree
+
+```text
 Document
   Tag "div"
     HashAttributes "{ :a => b }"
 ```
 
+### HTML
+
+```html
+<div a="x"></div>
+```
+
 ## A nested attribute hash
+
+### Haml
 
 ```haml
 %div{ :data => { a => b } }
 ```
 
-```tree
+### Local variables
+
+```json
+{"a": "key", "b": "value"}
+```
+
+### Syntax tree
+
+```text
 Document
   Tag "div"
     HashAttributes "{ :data => { a => b } }"
 ```
 
+### HTML
+
+```html
+<div data-key="value"></div>
+```
+
 ## A multiline attribute hash
+
+### Haml
 
 ```haml
 %div{ :a => b,
       :c => d}
 ```
 
-```tree
+### Local variables
+
+```json
+{"b": "one", "d": "two"}
+```
+
+### Syntax tree
+
+```text
 Document
   Tag "div"
     HashAttributes "{ :a => b,\n      :c => d}"
 ```
 
+### HTML
+
+```html
+<div a="one" c="two"></div>
+```
+
 ## A boolean HTML attribute
+
+### Haml
 
 ```haml
 %div(a)
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   Tag "div"
     HtmlAttributes "(a)"
       HtmlAttribute "a"
 ```
 
+### HTML
+
+```html
+<div a="true"></div>
+```
+
 ## A local variable attribute
+
+### Haml
 
 ```haml
 %div(a=b)
 ```
 
-```tree
+### Local variables
+
+```json
+{"b": "value"}
+```
+
+### Syntax tree
+
+```text
 Document
   Tag "div"
     HtmlAttributes "(a=b)"
@@ -359,55 +570,29 @@ Document
         RubyExpression "b"
 ```
 
-## A class variable attribute
+### HTML
 
-```haml
-%div(a=@@b)
-```
-
-```tree
-Document
-  Tag "div"
-    HtmlAttributes "(a=@@b)"
-      HtmlAttribute "a"
-        RubyExpression "@@b"
-```
-
-## An instance variable attribute
-
-```haml
-%div(a=@b)
-```
-
-```tree
-Document
-  Tag "div"
-    HtmlAttributes "(a=@b)"
-      HtmlAttribute "a"
-        RubyExpression "@b"
-```
-
-## A global variable attribute
-
-```haml
-%div(a=$b)
-```
-
-```tree
-Document
-  Tag "div"
-    HtmlAttributes "(a=$b)"
-      HtmlAttribute "a"
-        RubyExpression "$b"
+```html
+<div a="value"></div>
 ```
 
 ## Two HTML attributes
+
+### Haml
 
 ```haml
 %div(key1=value1 key2=value2)
 ```
 
-```tree
+### Local variables
+
+```json
+{"value1": "a", "value2": "b"}
+```
+
+### Syntax tree
+
+```text
 Document
   Tag "div"
     HtmlAttributes "(key1=value1 key2=value2)"
@@ -417,14 +602,30 @@ Document
         RubyExpression "value2"
 ```
 
+### HTML
+
+```html
+<div key1="a" key2="b"></div>
+```
+
 ## Multiline HTML attributes
+
+### Haml
 
 ```haml
 %div(key1=value1
      key2=value2)
 ```
 
-```tree
+### Local variables
+
+```json
+{"value1": "a", "value2": "b"}
+```
+
+### Syntax tree
+
+```text
 Document
   Tag "div"
     HtmlAttributes "(key1=value1\n     key2=value2)"
@@ -434,13 +635,23 @@ Document
         RubyExpression "value2"
 ```
 
+### HTML
+
+```html
+<div key1="a" key2="b"></div>
+```
+
 ## A quoted attribute
+
+### Haml
 
 ```haml
 %div(a="b")
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   Tag "div"
     HtmlAttributes "(a=\"b\")"
@@ -448,13 +659,23 @@ Document
         String "\"b\""
 ```
 
+### HTML
+
+```html
+<div a="b"></div>
+```
+
 ## A closing brace inside a quoted attribute
+
+### Haml
 
 ```haml
 %div(@a.b="}")
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   Tag "div"
     HtmlAttributes "(@a.b=\"}\")"
@@ -462,124 +683,150 @@ Document
         String "\"}\""
 ```
 
-## An object reference and prefix
+### HTML
 
-```haml
-%div[@user, :greeting]
-```
-
-```tree
-Document
-  Tag "div"
-    ObjectReference "[@user, :greeting]"
-```
-
-## An object reference and a hash
-
-```haml
-%div[user]{:class => 'alpha bravo'}
-```
-
-```tree
-Document
-  Tag "div"
-    ObjectReference "[user]"
-    HashAttributes "{:class => 'alpha bravo'}"
+```html
+<div @a.b="}"></div>
 ```
 
 ## A Ruby expression
+
+### Haml
 
 ```haml
 = a
 ```
 
-```tree
+### Local variables
+
+```json
+{"a": "Hi"}
+```
+
+### Syntax tree
+
+```text
 Document
   Output "= a"
 ```
 
-## A comma continuation
+### HTML
 
-```haml
-= a,
-    b
-```
-
-```tree
-Document
-  Output "= a, b"
-```
-
-## A blank line after a comma
-
-```haml
-= a,
-
-  b
-```
-
-```tree
-Document
-  Output "= a, b"
+```html
+Hi
 ```
 
 ## Escaped output
+
+### Haml
 
 ```haml
 &= a
 ```
 
-```tree
+### Local variables
+
+```json
+{"a": "<&"}
+```
+
+### Syntax tree
+
+```text
 Document
   Output "&= a"
 ```
 
+### HTML
+
+```html
+&lt;&amp;
+```
+
 ## Unescaped output
+
+### Haml
 
 ```haml
 != a
 ```
 
-```tree
+### Local variables
+
+```json
+{"a": "<&"}
+```
+
+### Syntax tree
+
+```text
 Document
   Output "!= a"
 ```
 
+### HTML
+
+```html
+<&
+```
+
 ## Preserved output
+
+### Haml
 
 ```haml
 ~ a
 ```
 
-```tree
+### Local variables
+
+```json
+{"a": "<pre>a\nb</pre>"}
+```
+
+### Syntax tree
+
+```text
 Document
   Output "~ a"
 ```
 
+### HTML
+
+```html
+&lt;pre&gt;a
+b&lt;/pre&gt;
+```
+
 ## A silent script
+
+### Haml
 
 ```haml
 - a
 ```
 
-```tree
+### Local variables
+
+```json
+{"a": "Hi"}
+```
+
+### Syntax tree
+
+```text
 Document
   Control "- a"
 ```
 
-## A pipe continuation
+### HTML
 
-```haml
-- a |
-  b |
-```
-
-```tree
-Document
-  Control "- a b"
+```html
 ```
 
 ## Continued Ruby followed by output
+
+### Haml
 
 ```haml
 - a + |
@@ -587,97 +834,122 @@ Document
 = c
 ```
 
-```tree
+### Local variables
+
+```json
+{"a": 1, "b": 2, "c": 3}
+```
+
+### Syntax tree
+
+```text
 Document
   Control "- a + b"
   Output "= c"
 ```
 
-## A block parameter
+### HTML
 
-```haml
-- a do |b|
-```
-
-```tree
-Document
-  Control "- a do |b|"
-```
-
-## Nested siblings in a Ruby block
-
-```haml
-- a do |b|
-  .row
-    .cell
-  .row
-    .cell
-```
-
-```tree
-Document
-  Control "- a do |b|"
-    Tag "div"
-      Class ".row"
-      Tag "div"
-        Class ".cell"
-    Tag "div"
-      Class ".row"
-      Tag "div"
-        Class ".cell"
+```html
+3
 ```
 
 ## An inline HTML comment
+
+### Haml
 
 ```haml
 / a
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   HtmlComment "/ a"
 ```
 
+### HTML
+
+```html
+<!-- a -->
+```
+
 ## A nested tag
+
+### Haml
 
 ```haml
 /
   %div a
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   HtmlComment "/"
     Tag "div"
       Text "a"
 ```
 
+### HTML
+
+```html
+<!--
+<div>a</div>
+-->
+```
+
 ## A conditional comment
+
+### Haml
 
 ```haml
 /[if IE]
   %div a
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   HtmlComment "/[if IE]"
     Tag "div"
       Text "a"
 ```
 
+### HTML
+
+```html
+<!--[if IE]>
+<div>a</div>
+<![endif]-->
+```
+
 ## An inline Haml comment
+
+### Haml
 
 ```haml
 -# a
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   HamlComment "-# a"
 ```
 
+### HTML
+
+```html
+```
+
 ## An indented Haml comment
+
+### Haml
 
 ```haml
 -#
@@ -685,95 +957,157 @@ Document
     b
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   HamlComment "-#\n  a\n    b"
 ```
 
+### HTML
+
+```html
+```
+
 ## Plain JavaScript
+
+### Haml
 
 ```haml
 :javascript
   a
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   Filter "javascript"
 ```
 
-## Multiline interpolation
+### HTML
 
-```haml
-:javascript
-  #{a(
-    b
-  )}
-```
-
-```tree
-Document
-  Filter "javascript"
-    Interpolation "\#{a(\n    b\n  )}"
+```html
+<script>
+  a
+</script>
 ```
 
 ## Plain text
+
+### Haml
 
 ```haml
 a
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   Text "a"
 ```
 
+### HTML
+
+```html
+a
+```
+
 ## An explicit text marker
+
+### Haml
 
 ```haml
 == a
 ```
 
-```tree
+### Syntax tree
+
+```text
 Document
   Text "a"
 ```
 
+### HTML
+
+```html
+a
+```
+
 ## Interpolation followed by text
+
+### Haml
 
 ```haml
 #{a} b
 ```
 
-```tree
+### Local variables
+
+```json
+{"a": "A"}
+```
+
+### Syntax tree
+
+```text
 Document
   InterpolatedText "\#{a} b"
     Interpolation "\#{a}"
 ```
 
-## Escaped interpolation
+### HTML
+
+```html
+A b
+```
+
+## Interpolation after a leading backslash
+
+### Haml
 
 ```haml
 \#{a}
 ```
 
-```tree
+### Local variables
+
+```json
+{"a": "A"}
+```
+
+### Syntax tree
+
+```text
 Document
   InterpolatedText "\#{a}"
     Interpolation "\#{a}"
 ```
 
+### HTML
+
+```html
+A
+```
+
 ## A local named like an internal variable
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 - _hamli_attribute_0 = 'en'
 %a{title: name, lang: _hamli_attribute_0}
 = _hamli_attribute_0
 ```
 
-```json locals
+### Local variables
+
+```json
 {"name":"x"}
 ```
+
+### HTML
 
 ```html
 <a lang="en" title="x"></a>
@@ -782,15 +1116,21 @@ en
 
 ## Nested tags and untrusted output
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 %ul
   - items.each do |item|
     %li.row{title: item}= item
 ```
 
-```json locals
+### Local variables
+
+```json
 {"items":["<&"]}
 ```
+
+### HTML
 
 ```html
 <ul>
@@ -800,7 +1140,9 @@ en
 
 ## Whitespace control across branches
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 - if true
   a
 - else
@@ -809,22 +1151,30 @@ en
 c
 ```
 
+### HTML
+
 ```html
 a<br>c
 ```
 
 ## Interpolation inside a compact tag
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 %div<
   hello
   #{name}!
   world
 ```
 
-```json locals
+### Local variables
+
+```json
 {"name":"Ruby"}
 ```
+
+### HTML
 
 ```html
 <div>hello
@@ -833,9 +1183,13 @@ Ruby!world</div>
 
 ## A duplicated attribute name
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 %a{'aria-a': 2, aria: {a: 1}}
 ```
+
+### HTML
 
 ```html
 <a aria-a="1" aria-a="2"></a>
@@ -843,9 +1197,13 @@ Ruby!world</div>
 
 ## False and nil class and id values
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 %p{class: false, id: nil}
 ```
+
+### HTML
 
 ```html
 <p class="" id=""></p>
@@ -853,9 +1211,13 @@ Ruby!world</div>
 
 ## False boolean and ordinary attributes
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 %div{custom: false, nomodule: false, pubdate: false, scoped: false, seamless: false, sortable: false, truespeed: false, typemustmatch: false}
 ```
+
+### HTML
 
 ```html
 <div custom="false" nomodule="false"></div>
@@ -863,13 +1225,19 @@ Ruby!world</div>
 
 ## A dynamic HTML attribute
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 %p(title="Hi #{name}")
 ```
 
-```json locals
+### Local variables
+
+```json
 {"name":"<&"}
 ```
+
+### HTML
 
 ```html
 <p title="Hi &lt;&amp;"></p>
@@ -877,13 +1245,19 @@ Ruby!world</div>
 
 ## Single-quoted attribute values
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 %a(title='Hi #{name}'){alt: 'Hi #{name}'}
 ```
 
-```json locals
+### Local variables
+
+```json
 {"name":"Alice"}
 ```
+
+### HTML
 
 ```html
 <a alt="Hi #{name}" title="Hi Alice"></a>
@@ -891,13 +1265,19 @@ Ruby!world</div>
 
 ## Escaped interpolation and literal backslashes
 
+### Haml
+
 ```haml
 %a(title='あ "Hi" it\'s \#{name} \\#{name} &')
 ```
 
-```json locals
+### Local variables
+
+```json
 {"name":"<"}
 ```
+
+### HTML
 
 ```html
 <a title="あ &quot;Hi&quot; it&#39;s #{name} \&lt; &amp;"></a>
@@ -905,14 +1285,20 @@ Ruby!world</div>
 
 ## A continued attribute string
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 %div{title: "hello
   world #{name}"}
 ```
 
-```json locals
+### Local variables
+
+```json
 {"name":"<&"}
 ```
+
+### HTML
 
 ```html
 <div title="hello
@@ -921,13 +1307,19 @@ world &lt;&amp;"></div>
 
 ## Overlapping id and data names
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 %p{id: 'k', data: {a: value, a_b: 1}}
 ```
 
-```json locals
+### Local variables
+
+```json
 {"value":"x"}
 ```
+
+### HTML
 
 ```html
 <p data-a="x" data-a-b="1" id="k"></p>
@@ -935,13 +1327,19 @@ world &lt;&amp;"></div>
 
 ## Shorthand and computed attributes
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 .box{props}
 ```
 
-```json locals
+### Local variables
+
+```json
 {"props":{"class":["box","large"]}}
 ```
+
+### HTML
 
 ```html
 <div class="box large"></div>
@@ -949,13 +1347,19 @@ world &lt;&amp;"></div>
 
 ## An attribute name starting with a hash
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 %p(#foo=name)
 ```
 
-```json locals
+### Local variables
+
+```json
 {"name":"<&"}
 ```
+
+### HTML
 
 ```html
 <p #foo="&lt;&amp;"></p>
@@ -963,7 +1367,9 @@ world &lt;&amp;"></div>
 
 ## Rescue and ensure inside an output block
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 = 1.times do
   - raise 'error'
 - rescue
@@ -973,18 +1379,24 @@ world &lt;&amp;"></div>
 %p after
 ```
 
+### HTML
+
 ```html
 1<p>after</p>
 ```
 
 ## An empty else
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 - if false
   a
 - else
 b
 ```
+
+### HTML
 
 ```html
 b
@@ -992,7 +1404,9 @@ b
 
 ## Ruby assignments and LF line endings
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 :ruby
   x = 42
   line = __LINE__
@@ -1000,6 +1414,8 @@ b
 = line
 = __LINE__
 ```
+
+### HTML
 
 ```html
 42
@@ -1009,12 +1425,16 @@ b
 
 ## Multiline plain text and LF line endings
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 :plain
   a#{1 +
     __LINE__}b
 = __LINE__
 ```
+
+### HTML
 
 ```html
 a4b
@@ -1024,7 +1444,9 @@ a4b
 
 ## Skipped blank lines
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 :preserve
 
   #{__LINE__}
@@ -1033,6 +1455,8 @@ a4b
   #{__LINE__}
 = __LINE__
 ```
+
+### HTML
 
 ```html
 3&#x000A;
@@ -1044,13 +1468,17 @@ a4b
 
 ## A template literal in a second JavaScript filter
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 :javascript
  void 0;
 :javascript
    const text = `a
    b`;
 ```
+
+### HTML
 
 ```html
 <script>
@@ -1064,13 +1492,17 @@ a4b
 
 ## Nested JavaScript
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 %div
   :javascript
     if (ok) {
       run();
     }
 ```
+
+### HTML
 
 ```html
 <div>
@@ -1084,11 +1516,15 @@ a4b
 
 ## A multiline JavaScript interpolation
 
+### Haml
+
 ```haml
 :javascript
   x = #{[1,
     2].size};
 ```
+
+### HTML
 
 ```html
 <script>
@@ -1098,11 +1534,15 @@ a4b
 
 ## Multiline expressions in an escaped filter
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 :escaped
   <#{[1,
     2].join('&')}>
 ```
+
+### HTML
 
 ```html
 &lt;1&amp;2&gt;
@@ -1110,10 +1550,14 @@ a4b
 
 ## Escaped and unescaped occurrences of the same expression
 
+### Haml
+
 ```haml
 :plain
   \#{1} #{1}
 ```
+
+### HTML
 
 ```html
 #{1} 1
@@ -1122,11 +1566,15 @@ a4b
 
 ## An empty plain filter before a multiline expression
 
+### Haml
+
 ```haml
 :plain
 = { :a => "Bar",      |
     :b => "Baz" }[:a] |
 ```
+
+### HTML
 
 ```html
 
@@ -1135,12 +1583,16 @@ Bar
 
 ## An empty plain filter between preformatted lines
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 %pre
   Foo
   :plain
   Bar
 ```
+
+### HTML
 
 ```html
 <pre>Foo
@@ -1150,12 +1602,16 @@ Bar</pre>
 
 ## Line numbers across a Ruby filter
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 :ruby
   line = __LINE__
 = line
 = __LINE__
 ```
+
+### HTML
 
 ```html
 2
@@ -1164,9 +1620,13 @@ Bar</pre>
 
 ## An HTML5 doctype
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 !!! 5
 ```
+
+### HTML
 
 ```html
 <!DOCTYPE html>
@@ -1174,11 +1634,15 @@ Bar</pre>
 
 ## Multiple lines inside code
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 %code
   a
   b
 ```
+
+### HTML
 
 ```html
 <code>a
@@ -1187,9 +1651,13 @@ b</code>
 
 ## Quotes in a literal
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 = "'>\""
 ```
+
+### HTML
 
 ```html
 &#39;&gt;&quot;
@@ -1197,13 +1665,19 @@ b</code>
 
 ## Interpolated text
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 %p Hello #{name}
 ```
 
-```json locals
+### Local variables
+
+```json
 {"name":"<Ruby>"}
 ```
+
+### HTML
 
 ```html
 <p>Hello &lt;Ruby&gt;</p>
@@ -1211,12 +1685,16 @@ b</code>
 
 ## A trimmed tag in else and LF line endings
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 - if true
   A
 - else
   %b> B
 ```
+
+### HTML
 
 ```html
 A
@@ -1224,13 +1702,17 @@ A
 
 ## A conditional inside pre and LF line endings
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 %pre
   A
   - if true
     B
   C
 ```
+
+### HTML
 
 ```html
 <pre>A
@@ -1239,7 +1721,9 @@ BC</pre>
 
 ## An empty else inside textarea and LF line endings
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 %textarea
   - if true
     B
@@ -1248,6 +1732,8 @@ BC</pre>
   C
 ```
 
+### HTML
+
 ```html
 <textarea>B
 C</textarea>
@@ -1255,7 +1741,9 @@ C</textarea>
 
 ## A conditional inside another branch and LF line endings
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 %pre
   - if true
     - if true
@@ -1267,6 +1755,8 @@ C</textarea>
   C
 ```
 
+### HTML
+
 ```html
 <pre>B
 C</pre>
@@ -1274,7 +1764,9 @@ C</pre>
 
 ## A final branch inside a compact tag and LF line endings
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 %span<
   - if false
     A
@@ -1283,18 +1775,24 @@ C</pre>
   C
 ```
 
+### HTML
+
 ```html
 <span>BC</span>
 ```
 
 ## A loop inside pre and LF line endings
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 %pre
   - 2.times do
     %i B
   C
 ```
+
+### HTML
 
 ```html
 <pre><i>B</i><i>B</i>C</pre>
@@ -1302,13 +1800,17 @@ C</pre>
 
 ## A skipped loop inside pre and LF line endings
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 %pre
   A
   - 0.times do
     B
   C
 ```
+
+### HTML
 
 ```html
 <pre>A
@@ -1317,12 +1819,16 @@ C</pre>
 
 ## Pipe-continued hash attributes
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 %input{ |
   type: "checkbox" |
 } |
 %hr
 ```
+
+### HTML
 
 ```html
 <input type="checkbox">
@@ -1331,11 +1837,15 @@ C</pre>
 
 ## Ruby operators and block parameters in multiline attributes
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 %p{title: [1].map { |x |
   x |
   2 }.first || 0}
 ```
+
+### HTML
 
 ```html
 <p title="3"></p>
@@ -1343,10 +1853,14 @@ C</pre>
 
 ## Trailing whitespace in joined inline text
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 %p a |
   b |
 ```
+
+### HTML
 
 ```html
 <p>a b</p>
@@ -1354,11 +1868,15 @@ C</pre>
 
 ## Literal pipes and block parameters
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 a|
 - [1].each do |x |
   = x
 ```
+
+### HTML
 
 ```html
 a|
@@ -1367,12 +1885,16 @@ a|
 
 ## Pipe-terminated Ruby followed by text
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 = 'a' +  |
   'b' + |
   'c' |
 'd'
 ```
+
+### HTML
 
 ```html
 abc
@@ -1381,12 +1903,16 @@ abc
 
 ## Line numbers after multiline attributes in a branch
 
-```haml no-newline
+### Haml (no trailing newline)
+
+```haml
 - if true
   %p{a: 1 + 1,
     b: 2 + 2}
   = __LINE__
 ```
+
+### HTML
 
 ```html
 <p a="2" b="4"></p>

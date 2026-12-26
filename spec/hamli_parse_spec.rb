@@ -3942,4 +3942,223 @@ RSpec.describe Hamli, '.parse' do
       expect(result.errors).not_to be_empty
     end
   end
+
+  context 'with a class variable attribute' do
+    let(:haml) do
+      <<~HAML
+        %div(a=@@b)
+      HAML
+    end
+
+    let(:tree) do
+      <<~TREE
+        Document
+          Tag "div"
+            HtmlAttributes "(a=@@b)"
+              HtmlAttribute "a"
+                RubyExpression "@@b"
+      TREE
+    end
+
+    it_behaves_like 'a parsed Haml document'
+  end
+
+  context 'with an instance variable attribute' do
+    let(:haml) do
+      <<~HAML
+        %div(a=@b)
+      HAML
+    end
+
+    let(:tree) do
+      <<~TREE
+        Document
+          Tag "div"
+            HtmlAttributes "(a=@b)"
+              HtmlAttribute "a"
+                RubyExpression "@b"
+      TREE
+    end
+
+    it_behaves_like 'a parsed Haml document'
+  end
+
+  context 'with a global variable attribute' do
+    let(:haml) do
+      <<~HAML
+        %div(a=$b)
+      HAML
+    end
+
+    let(:tree) do
+      <<~TREE
+        Document
+          Tag "div"
+            HtmlAttributes "(a=$b)"
+              HtmlAttribute "a"
+                RubyExpression "$b"
+      TREE
+    end
+
+    it_behaves_like 'a parsed Haml document'
+  end
+
+  context 'with an object reference and prefix' do
+    let(:haml) do
+      <<~HAML
+        %div[@user, :greeting]
+      HAML
+    end
+
+    let(:tree) do
+      <<~TREE
+        Document
+          Tag "div"
+            ObjectReference "[@user, :greeting]"
+      TREE
+    end
+
+    it_behaves_like 'a parsed Haml document'
+  end
+
+  context 'with an object reference and a hash' do
+    let(:haml) do
+      <<~HAML
+        %div[user]{:class => 'alpha bravo'}
+      HAML
+    end
+
+    let(:tree) do
+      <<~TREE
+        Document
+          Tag "div"
+            ObjectReference "[user]"
+            HashAttributes "{:class => 'alpha bravo'}"
+      TREE
+    end
+
+    it_behaves_like 'a parsed Haml document'
+  end
+
+  context 'with a comma continuation' do
+    let(:haml) do
+      <<~HAML
+        = a,
+            b
+      HAML
+    end
+
+    let(:tree) do
+      <<~TREE
+        Document
+          Output "= a, b"
+      TREE
+    end
+
+    it_behaves_like 'a parsed Haml document'
+  end
+
+  context 'with a blank line after a comma' do
+    let(:haml) do
+      <<~HAML
+        = a,
+
+          b
+      HAML
+    end
+
+    let(:tree) do
+      <<~TREE
+        Document
+          Output "= a, b"
+      TREE
+    end
+
+    it_behaves_like 'a parsed Haml document'
+  end
+
+  context 'with a pipe continuation' do
+    let(:haml) do
+      <<~HAML
+        - a |
+          b |
+      HAML
+    end
+
+    let(:tree) do
+      <<~TREE
+        Document
+          Control "- a b"
+      TREE
+    end
+
+    it_behaves_like 'a parsed Haml document'
+  end
+
+  context 'with a block parameter' do
+    let(:haml) do
+      <<~HAML
+        - a do |b|
+      HAML
+    end
+
+    let(:tree) do
+      <<~TREE
+        Document
+          Control "- a do |b|"
+      TREE
+    end
+
+    it_behaves_like 'a parsed Haml document'
+  end
+
+  context 'with nested siblings in a Ruby block' do
+    let(:haml) do
+      <<~HAML
+        - a do |b|
+          .row
+            .cell
+          .row
+            .cell
+      HAML
+    end
+
+    let(:tree) do
+      <<~TREE
+        Document
+          Control "- a do |b|"
+            Tag "div"
+              Class ".row"
+              Tag "div"
+                Class ".cell"
+            Tag "div"
+              Class ".row"
+              Tag "div"
+                Class ".cell"
+      TREE
+    end
+
+    it_behaves_like 'a parsed Haml document'
+  end
+
+  context 'with multiline interpolation' do
+    let(:haml) do
+      <<~'HAML'
+        :javascript
+          #{a(
+            b
+          )}
+      HAML
+    end
+
+    let(:tree) do
+      <<~'TREE'
+        Document
+          Filter "javascript"
+            Interpolation "\#{a(\n    b\n  )}"
+      TREE
+    end
+
+    it_behaves_like 'a parsed Haml document'
+  end
 end
