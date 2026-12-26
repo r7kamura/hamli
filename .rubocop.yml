@@ -38,6 +38,3 @@ Style/Documentation:
 RSpec/ExampleLength:
   CountAsOne:
     - heredoc
-
-RSpec/NestedGroups:
-  Max: 4
