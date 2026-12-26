@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require 'hamli/rails_safe_html_escaper'
-
 module Hamli
   module RailsHelpers
     def capture_haml(...)
