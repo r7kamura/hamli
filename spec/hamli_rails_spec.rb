@@ -367,7 +367,15 @@ RSpec.describe Hamli do
   end
 
   describe 'helpers' do
+    def self.probe_results
+      @probe_results ||= {}
+    end
+
     def probe(*integrations)
+      self.class.probe_results[integrations] ||= capture_probe(*integrations)
+    end
+
+    def capture_probe(*integrations)
       program = <<~'RUBY'
         require 'action_view'
         require 'json'
