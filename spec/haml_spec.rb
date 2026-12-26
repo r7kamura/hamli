@@ -22,15 +22,17 @@ module HamlExamples
     loop do
       line = lines.next
       if line.start_with?('## ')
-        title = line.chomp.delete_prefix('## ')
+        blocks = nil
+      elsif line.start_with?('### ')
+        title = line.chomp.delete_prefix('### ')
         raise "Duplicate heading: #{title}" if examples.key?(title)
 
         blocks = {}
         examples[title] = blocks
-      elsif line.start_with?('### ')
+      elsif line.start_with?('#### ')
         raise "Missing example heading before #{line}" unless blocks
 
-        read_section(lines, blocks, line.chomp.delete_prefix('### '))
+        read_section(lines, blocks, line.chomp.delete_prefix('#### '))
       elsif line.start_with?('```')
         raise "Missing section heading before #{line}"
       end
