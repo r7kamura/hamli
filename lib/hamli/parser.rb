@@ -49,7 +49,7 @@ module Hamli
           node = parse_line(nodes)
           nodes << node if node
         else
-          reject_indentation
+          recover_from_indentation_error
         end
       end
       nodes.freeze
@@ -343,7 +343,7 @@ module Hamli
       backslashes.odd?
     end
 
-    def reject_indentation
+    def recover_from_indentation_error
       start = @scanner.pos
       @scanner.skip_line_content
       @scanner.skip_line_break
