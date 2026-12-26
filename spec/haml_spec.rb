@@ -15,7 +15,7 @@ module HamlExamples
     'Syntax tree' => 'text'
   }.freeze
 
-  def self.read(path, markers: false)
+  def self.read(path)
     examples = {}
     relative_path = File.join(File.basename(File.dirname(path)), File.basename(path))
     blocks = nil
@@ -29,27 +29,22 @@ module HamlExamples
         elsif line.start_with?('```')
           raise "Missing label at line #{file.lineno}"
         else
-          label = line.chomp
-          name = label.delete_suffix(' (no trailing newline)')
+          name = line.chomp
           next unless LANGUAGES.key?(name)
 
           if name == 'Haml'
             blocks = {}
             examples["#{heading} (#{relative_path}:#{file.lineno})".strip] = blocks
           end
-          raise "Missing Haml before #{label} at line #{file.lineno}" unless blocks
+          raise "Missing Haml before #{name} at line #{file.lineno}" unless blocks
 
-          read_section(file, blocks, label, name)
+          read_section(file, blocks, name)
         end
       end
     end
     raise "No examples in #{path}" if examples.empty?
 
-    return examples unless markers
-
     examples.each_value do |blocks|
-      blocks['Haml'].delete_suffix!("⛔\n")
-      blocks['HTML']&.delete_suffix!("⛔\n")
       extract_error_range(blocks) if blocks.key?('Parse errors')
     end
     examples
@@ -68,20 +63,20 @@ module HamlExamples
     "#{prefix.count("\n") + 1}:#{prefix.rpartition("\n").last.length}"
   end
 
-  def self.read_section(file, blocks, label, name)
+  def self.read_section(file, blocks, name)
     raise "Duplicate section: #{name}" if blocks.key?(name)
 
     fence = file.readline
     fence = file.readline while fence.strip.empty?
-    raise "Unexpected code fence for #{label}" unless fence.chomp == "```#{LANGUAGES.fetch(name)}"
+    raise "Unexpected code fence for #{name}" unless fence.chomp == "```#{LANGUAGES.fetch(name)}"
 
     content = +''
     while (line = file.readline).chomp != '```'
       content << line
     end
-    blocks[name] = label == name ? content : content.delete_suffix("\n")
+    blocks[name] = content
   rescue StopIteration
-    raise "Incomplete section: #{label}"
+    raise "Incomplete section: #{name}"
   end
 end
 
@@ -100,7 +95,7 @@ RSpec.describe 'Haml' do
   end
 
   guide = HamlExamples.read(File.expand_path('../docs/haml.md', __dir__))
-  specifications = HamlExamples.read(File.join(__dir__, 'haml.md'), markers: true)
+  specifications = HamlExamples.read(File.join(__dir__, 'haml.md'))
 
   guide.each do |title, blocks|
     raise "Missing HTML in #{title}" unless blocks.key?('HTML')
@@ -129,7 +124,8 @@ RSpec.describe 'Haml' do
         it 'renders the expected HTML' do
           locals = JSON.parse(blocks.fetch('Local variables', '{}')).transform_keys(&:to_sym)
           options = JSON.parse(blocks.fetch('Options', '{}')).transform_keys(&:to_sym)
-          expect(Hamli::Template.new(options) { haml }.render(Object.new, locals)).to eq(blocks.fetch('HTML'))
+          html = Hamli::Template.new(options) { haml }.render(Object.new, locals)
+          expect(html.delete_suffix("\n")).to eq(blocks.fetch('HTML').delete_suffix("\n"))
         end
       end
     end

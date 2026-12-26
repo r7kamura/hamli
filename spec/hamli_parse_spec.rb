@@ -39,6 +39,20 @@ RSpec.describe Hamli, '.parse' do
     ("%p \n".encode('UTF-16LE').b + "\x00\xD8".b + "\n\x00".b).force_encoding('UTF-16LE')
   end
 
+  context 'when the source ends without a newline' do
+    it 'locates an unclosed object reference after indexing' do
+      errors = described_class.parse('%p[items[0]').errors
+      expect(errors.map(&:message)).to eq(['unclosed object reference'])
+      expect(errors.first.location).to have_attributes(slice: '[', start_line: 1, start_character_column: 2, end_line: 1, end_character_column: 3)
+    end
+
+    it 'locates an unclosed outer attribute hash' do
+      errors = described_class.parse('%p{data: {a: 1}').errors
+      expect(errors.map(&:message)).to eq(['unclosed attribute hash'])
+      expect(errors.first.location).to have_attributes(slice: '{', start_line: 1, start_character_column: 2, end_line: 1, end_character_column: 3)
+    end
+  end
+
   context 'with empty input' do
     let(:haml) do
       ''

@@ -1567,7 +1567,7 @@ Local variables
 {"greeting":"Hello"}
 ```
 
-HTML (no trailing newline)
+HTML
 
 ```html
 <p>Hello</p>

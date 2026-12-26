@@ -17,6 +17,16 @@ RSpec.describe Hamli, '.compile' do
     end
   end
 
+  shared_examples 'a template with LF and CRLF line endings' do
+    it 'renders the expected HTML with LF input' do
+      expect(render(haml, **locals)).to eq(html)
+    end
+
+    it 'renders the expected HTML with CRLF input and no final newline' do
+      expect(render(haml.chomp.gsub("\n", "\r\n"), **locals)).to eq(html)
+    end
+  end
+
   def render_encoded_source(source)
     Object.new.instance_eval(described_class.compile(source))
   end
@@ -2002,9 +2012,27 @@ RSpec.describe Hamli, '.compile' do
     it_behaves_like 'a compiled template'
   end
 
-  context 'with a trimmed sibling after a loop and CRLF line endings' do
+  context 'with a final newline in the template' do
+    it 'keeps the newline after an ordinary tag' do
+      expect(render("%p Hello\n")).to eq("<p>Hello</p>\n")
+    end
+
+    it 'trims the newline after a tag with both whitespace markers' do
+      expect(render("%p<>\n  = greeting\n", greeting: 'Hello')).to eq('<p>Hello</p>')
+    end
+
+    it 'omits the newline after a yielding helper returns a number' do
+      expect(render("= 2.times do\n  inside\n")).to eq('2')
+    end
+
+    it 'omits the newline after a trimmed tag at the start of a branch' do
+      expect(render("a\n- if true\n  %b> c\n")).to eq('a<b>c</b>')
+    end
+  end
+
+  context 'with a trimmed sibling after a loop' do
     let(:haml) do
-      <<~HAML.chomp.gsub("\n", "\r\n")
+      <<~HAML
         - xs.each do |i|
           %i= i
         %b> B
@@ -2023,12 +2051,12 @@ RSpec.describe Hamli, '.compile' do
       { xs: [1, 2] }
     end
 
-    it_behaves_like 'a compiled template'
+    it_behaves_like 'a template with LF and CRLF line endings'
   end
 
-  context 'with a trimmed sibling after unless and CRLF line endings' do
+  context 'with a trimmed sibling after unless' do
     let(:haml) do
-      <<~HAML.chomp.gsub("\n", "\r\n")
+      <<~HAML
         - unless false
           A
         %b> B
@@ -2042,12 +2070,12 @@ RSpec.describe Hamli, '.compile' do
       HTML
     end
 
-    it_behaves_like 'a compiled template'
+    it_behaves_like 'a template with LF and CRLF line endings'
   end
 
-  context 'with nested conditions before a trimmed tag and CRLF line endings' do
+  context 'with nested conditions before a trimmed tag' do
     let(:haml) do
-      <<~HAML.chomp.gsub("\n", "\r\n")
+      <<~HAML
         - if true
           - if true
             A
@@ -2061,7 +2089,7 @@ RSpec.describe Hamli, '.compile' do
       HTML
     end
 
-    it_behaves_like 'a compiled template'
+    it_behaves_like 'a template with LF and CRLF line endings'
   end
 
   context 'with a trimmed tag in else and CRLF line endings' do
@@ -2232,9 +2260,9 @@ RSpec.describe Hamli, '.compile' do
     it_behaves_like 'a compiled template'
   end
 
-  context 'with a space before a continuation marker and CRLF line endings' do
+  context 'with a space before a continuation marker' do
     let(:haml) do
-      <<~HAML.chomp.gsub("\n", "\r\n")
+      <<~HAML
         one |
           two |
         %b> B
@@ -2247,12 +2275,12 @@ RSpec.describe Hamli, '.compile' do
       HTML
     end
 
-    it_behaves_like 'a compiled template'
+    it_behaves_like 'a template with LF and CRLF line endings'
   end
 
-  context 'with an interpolated plain filter and CRLF line endings' do
+  context 'with an interpolated plain filter' do
     let(:haml) do
-      <<~'HAML'.chomp.gsub("\n", "\r\n")
+      <<~'HAML'
         :plain
           t #{x}
         %b> B
@@ -2270,7 +2298,7 @@ RSpec.describe Hamli, '.compile' do
       { x: 'X' }
     end
 
-    it_behaves_like 'a compiled template'
+    it_behaves_like 'a template with LF and CRLF line endings'
   end
 
   context 'with captured content inside a compact tag and CRLF line endings' do
@@ -2399,9 +2427,9 @@ RSpec.describe Hamli, '.compile' do
     it_behaves_like 'a compiled template'
   end
 
-  context 'with a Haml comment before a trimmed tag and CRLF line endings' do
+  context 'with a Haml comment before a trimmed tag' do
     let(:haml) do
-      <<~HAML.chomp.gsub("\n", "\r\n")
+      <<~HAML
         A
         -# hidden
         %b> B
@@ -2415,7 +2443,7 @@ RSpec.describe Hamli, '.compile' do
       HTML
     end
 
-    it_behaves_like 'a compiled template'
+    it_behaves_like 'a template with LF and CRLF line endings'
   end
 
   context 'with trailing space before a pipe' do

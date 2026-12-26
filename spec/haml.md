@@ -4,7 +4,7 @@ The [Haml guide](../docs/haml.md) covers the language. Here each example checks 
 
 In syntax error examples, 👉 and 👈 surround the expected error range. Adjacent markers indicate a single position. The test removes both markers before parsing.
 
-Haml and HTML blocks include their final newline by default. A trailing ⛔ marks the end of the text. The test removes the marker and the newline that follows it.
+HTML comparisons ignore one final line feed on each side. The Ruby specs check exact line endings.
 
 ## Elements
 
@@ -3406,7 +3406,7 @@ expected Ruby continuation
 Haml
 
 ```haml
-%p👉[👈items[0]⛔
+%p👉[👈items[0]
 ```
 
 Parse errors
@@ -3420,7 +3420,7 @@ unclosed object reference
 Haml
 
 ```haml
-%p👉{👈data: {a: 1}⛔
+%p👉{👈data: {a: 1}
 ```
 
 Parse errors
@@ -3671,7 +3671,7 @@ Haml
 HTML
 
 ```html
-2⛔
+2
 ```
 
 ### A trimmed tag at the start of a branch
@@ -3687,10 +3687,10 @@ a
 HTML
 
 ```html
-a<b>c</b>⛔
+a<b>c</b>
 ```
 
-### Plain text and LF line endings
+### Plain text
 
 Haml
 
@@ -3705,7 +3705,7 @@ HTML
 hello
 ```
 
-### Multiline Markdown and LF line endings
+### Multiline Markdown
 
 Haml
 
@@ -3738,7 +3738,7 @@ HTML
 
 ```
 
-### A trimmed sibling after a loop and LF line endings
+### A trimmed sibling after a loop
 
 Haml
 
@@ -3759,10 +3759,10 @@ HTML
 ```html
 <i>1</i>
 <i>2</i>
-<b>B</b>⛔
+<b>B</b>
 ```
 
-### A trimmed sibling after unless and LF line endings
+### A trimmed sibling after unless
 
 Haml
 
@@ -3776,10 +3776,10 @@ HTML
 
 ```html
 A
-<b>B</b>⛔
+<b>B</b>
 ```
 
-### Nested conditions before a trimmed tag and LF line endings
+### Nested conditions before a trimmed tag
 
 Haml
 
@@ -3793,10 +3793,10 @@ Haml
 HTML
 
 ```html
-A<b>B</b>⛔
+A<b>B</b>
 ```
 
-### A space before a continuation marker and LF line endings
+### A space before a continuation marker
 
 Haml
 
@@ -3809,10 +3809,10 @@ one |
 HTML
 
 ```html
-one two <b>B</b>⛔
+one two <b>B</b>
 ```
 
-### An interpolated plain filter and LF line endings
+### An interpolated plain filter
 
 Haml
 
@@ -3832,10 +3832,10 @@ HTML
 
 ```html
 t X
-<b>B</b>⛔
+<b>B</b>
 ```
 
-### A Haml comment before a trimmed tag and LF line endings
+### A Haml comment before a trimmed tag
 
 Haml
 
@@ -3849,7 +3849,7 @@ HTML
 
 ```html
 A
-<b>B</b>⛔
+<b>B</b>
 ```
 
 ## Interpolation boundaries
