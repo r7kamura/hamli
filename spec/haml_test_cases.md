@@ -5053,8 +5053,6 @@ HTML
 
 ### Filters
 
-See [filter dependencies](../docs/haml_guide.md#filter-dependencies) for the gems needed to render these examples.
-
 Haml
 
 ```haml
