@@ -210,6 +210,60 @@ HTML
 <img alt="Logo" src="/logo.png">
 ```
 
+---
+
+Haml
+
+```haml
+%widget
+```
+
+Options
+
+```json
+{"autoclose":["widget"]}
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "widget"
+```
+
+HTML
+
+```html
+<widget>
+```
+
+---
+
+Haml
+
+```haml
+%gadget
+```
+
+Options
+
+```json
+{"autoclose":["widget"]}
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "gadget"
+```
+
+HTML
+
+```html
+<gadget></gadget>
+```
+
 ### Tag names
 
 Haml
@@ -314,6 +368,69 @@ HTML
 
 ```html
 <!DOCTYPE html>
+```
+
+---
+
+Haml
+
+```haml
+!!! Strict
+```
+
+Syntax tree
+
+```text
+Document
+  Doctype "!!! Strict"
+```
+
+HTML
+
+```html
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+```
+
+---
+
+Haml
+
+```haml
+!!! Frameset
+```
+
+Syntax tree
+
+```text
+Document
+  Doctype "!!! Frameset"
+```
+
+HTML
+
+```html
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Frameset//EN" "http://www.w3.org/TR/html4/frameset.dtd">
+```
+
+---
+
+Haml
+
+```haml
+!!! Transitional
+```
+
+Syntax tree
+
+```text
+Document
+  Doctype "!!! Transitional"
+```
+
+HTML
+
+```html
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
 ```
 
 ## Text and comments

@@ -461,6 +461,93 @@ RSpec.describe Hamli, '.compile' do
     end
   end
 
+  context 'with doctypes in XHTML' do
+    let(:examples) do
+      {
+        '!!!' => '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">',
+        '!!! 5' => '<!DOCTYPE html>',
+        '!!! Strict' => '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">',
+        '!!! Frameset' => '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Frameset//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-frameset.dtd">',
+        '!!! Transitional' => '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">',
+        '!!! 1.1' => '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">',
+        '!!! Basic' => '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML Basic 1.1//EN" "http://www.w3.org/TR/xhtml-basic/xhtml-basic11.dtd">',
+        '!!! Mobile' => '<!DOCTYPE html PUBLIC "-//WAPFORUM//DTD XHTML Mobile 1.2//EN" "http://www.openmobilealliance.org/tech/DTD/xhtml-mobile12.dtd">'
+      }
+    end
+
+    it 'renders each XHTML doctype' do
+      examples.each do |haml, html|
+        expect(Hamli::Template.new(format: :xhtml) { haml }.render).to eq("#{html}\n")
+      end
+    end
+
+    it 'renders the XML declaration before the doctype' do
+      haml = "!!! XML\n!!!"
+      html = <<~HTML
+        <?xml version='1.0' encoding='utf-8' ?>
+        <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+      HTML
+
+      expect(Hamli::Template.new(format: :xhtml) { haml }.render).to eq(html)
+    end
+  end
+
+  context 'with doctypes in HTML4' do
+    let(:examples) do
+      {
+        '!!!' => '<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">',
+        '!!! 5' => '<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">',
+        '!!! Strict' => '<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">',
+        '!!! Frameset' => '<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Frameset//EN" "http://www.w3.org/TR/html4/frameset.dtd">',
+        '!!! Transitional' => '<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">'
+      }
+    end
+
+    it 'renders each HTML4 doctype' do
+      examples.each do |haml, html|
+        expect(Hamli::Template.new(format: :html4) { haml }.render).to eq("#{html}\n")
+      end
+    end
+
+    it 'does not render the XML declaration' do
+      expect(Hamli::Template.new(format: :html4) { '!!! XML' }.render).to eq('')
+      expect(Hamli::Template.new(format: :html5) { '!!! XML' }.render).to eq('')
+      expect(render('!!! XML')).to eq('')
+    end
+  end
+
+  context 'with an autoclose pattern' do
+    it 'renders a tag matching a regular expression as an empty element' do
+      template = Hamli::Template.new(autoclose: [/\Awidget/]) { '%widget-box' }
+
+      expect(template.render).to eq("<widget-box>\n")
+    end
+
+    it 'renders a tag matching neither a string nor a regular expression with a closing tag' do
+      template = Hamli::Template.new(autoclose: ['widget', /\Awidget/]) { '%gadget' }
+
+      expect(template.render).to eq("<gadget></gadget>\n")
+    end
+
+    it 'renders a matching tag with content with a closing tag' do
+      template = Hamli::Template.new(autoclose: ['widget']) { "%widget\n  hi" }
+
+      expect(template.render).to eq("<widget>\nhi\n</widget>\n")
+    end
+
+    it 'replaces the default empty elements' do
+      template = Hamli::Template.new(autoclose: ['widget']) { '%br' }
+
+      expect(template.render).to eq("<br></br>\n")
+    end
+
+    it 'renders a matching tag as an empty element in XHTML' do
+      template = Hamli::Template.new(autoclose: ['widget'], format: :xhtml) { '%widget' }
+
+      expect(template.render).to eq("<widget />\n")
+    end
+  end
+
   context 'with an unknown doctype' do
     let(:haml) do
       <<~HAML.chomp
