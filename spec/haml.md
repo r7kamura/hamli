@@ -3090,7 +3090,7 @@ Haml
 
 ```haml
   👉%p Hello
-👈⛔
+👈
 ```
 
 Parse errors
@@ -3107,7 +3107,7 @@ Haml
 %main
   %article
       👉%p Hello
-👈⛔
+👈
 ```
 
 Parse errors
@@ -3124,7 +3124,7 @@ Haml
 %main
     %article
   👉%footer
-👈⛔
+👈
 ```
 
 Parse errors
@@ -3140,7 +3140,7 @@ Haml
 ```haml
 %p Hello
   👉%strong Ruby
-👈⛔
+👈
 ```
 
 Parse errors
@@ -3190,7 +3190,7 @@ Haml
 ```haml
 %br/
   👉Hello
-👈⛔
+👈
 ```
 
 Parse errors
@@ -3434,7 +3434,7 @@ unclosed attribute hash
 Haml
 
 ```haml
-日本語👉#{items.map { |x| x }👈⛔
+日本語👉#{items.map { |x| x }👈
 ```
 
 Parse errors
