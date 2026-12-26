@@ -4,8 +4,6 @@ Hamli is a [Haml](https://haml.info/) parser and compiler for Ruby.
 
 ## Installation
 
-Hamli requires Ruby 3.3 or later.
-
 Add Hamli to your Rails application's Gemfile:
 
 ```ruby
