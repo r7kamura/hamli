@@ -1170,6 +1170,28 @@ RSpec.describe Hamli, '.compile' do
     end
   end
 
+  context 'with unbalanced brackets inside a Ruby expression' do
+    it 'raises a Ruby syntax error for an unclosed parenthesis in an attribute hash' do
+      expect { render("%p{title: ('note'}") }.to raise_error(SyntaxError)
+    end
+
+    it 'raises a Ruby syntax error for an unclosed bracket in an attribute hash' do
+      expect { render("%p{title: ['note'}") }.to raise_error(SyntaxError)
+    end
+
+    it 'raises a Ruby syntax error for mismatched brackets in an attribute hash' do
+      expect { render("%p{title: ['note')}") }.to raise_error(SyntaxError)
+    end
+
+    it 'raises a Ruby syntax error for an unclosed bracket in an output expression' do
+      expect { render('= [1, 2') }.to raise_error(SyntaxError)
+    end
+
+    it 'raises a Ruby syntax error for an unclosed parenthesis in a control line' do
+      expect { render("- if (true\n  %p note") }.to raise_error(SyntaxError)
+    end
+  end
+
   context 'with an HTML comment between branches' do
     let(:haml) do
       <<~HAML.chomp

@@ -2745,6 +2745,71 @@ RSpec.describe Hamli, '.parse' do
     end
   end
 
+  context 'with tab indentation' do
+    let(:haml) do
+      "%section\n\t%p\n\t\tnote\n\t%p second"
+    end
+
+    let(:tree) do
+      <<~TREE
+        Document
+          Tag "section"
+            Tag "p"
+              Text "note"
+            Tag "p"
+              Text "second"
+      TREE
+    end
+
+    let(:errors) do
+      []
+    end
+
+    it_behaves_like 'a parsed Haml document'
+  end
+
+  context 'with spaces after a tab in the indentation' do
+    let(:haml) do
+      "%div\n\t  %p note"
+    end
+
+    it 'reports the indentation error at the first space' do
+      result = described_class.parse(haml)
+
+      expect(result.errors.map(&:message)).to eq(['unexpected indentation'])
+      expect(result.errors.first.location.start_line).to eq(2)
+      expect(result.errors.first.location.start_character_column).to eq(1)
+    end
+  end
+
+  context 'with a tab after spaces in the indentation' do
+    let(:haml) do
+      "%div\n  \t%p note"
+    end
+
+    it 'reports the indentation error at the tab' do
+      result = described_class.parse(haml)
+
+      expect(result.errors.map(&:message)).to eq(['unexpected indentation'])
+      expect(result.errors.first.location.start_line).to eq(2)
+      expect(result.errors.first.location.start_character_column).to eq(2)
+    end
+  end
+
+  context 'with a space-indented sibling after tab indentation' do
+    let(:haml) do
+      "%div\n\t%p first\n %p second"
+    end
+
+    it 'reports the indentation error on the sibling line' do
+      result = described_class.parse(haml)
+
+      expect(result.errors.map(&:message)).to eq(['unexpected indentation'])
+      expect(result.errors.first.location.start_line).to eq(3)
+      expect(result.errors.first.location.start_character_column).to eq(1)
+    end
+  end
+
   context 'with pipes followed by commas' do
     let(:haml) do
       <<~HAML.chomp

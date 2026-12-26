@@ -142,6 +142,66 @@ HTML
 <footer>Read more</footer>
 ```
 
+### Indentation width
+
+One level can be any number of spaces, as long as every level uses the same width.
+
+Haml
+
+```haml
+%section
+ %p
+  note
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "section"
+    Tag "p"
+      Text "note"
+```
+
+HTML
+
+```html
+<section>
+<p>
+note
+</p>
+</section>
+```
+
+---
+
+Haml
+
+```haml
+%section
+   %p
+      note
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "section"
+    Tag "p"
+      Text "note"
+```
+
+HTML
+
+```html
+<section>
+<p>
+note
+</p>
+</section>
+```
+
 ### Void elements
 
 Haml
@@ -326,6 +386,72 @@ HTML
 
 ```html
 <linearGradient></linearGradient>
+```
+
+---
+
+Haml
+
+```haml
+%-_ note
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "-_"
+    Text "note"
+```
+
+HTML
+
+```html
+<-_>note</-_>
+```
+
+---
+
+Haml
+
+```haml
+%span- note
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "span-"
+    Text "note"
+```
+
+HTML
+
+```html
+<span->note</span->
+```
+
+---
+
+Haml
+
+```haml
+%h1 Title
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "h1"
+    Text "Title"
+```
+
+HTML
+
+```html
+<h1>Title</h1>
 ```
 
 ### Doctype
@@ -642,6 +768,65 @@ HTML
 ```html
 <!--
 Build 42
+-->
+```
+
+---
+
+Haml
+
+```haml
+/
+  \
+```
+
+Syntax tree
+
+```text
+Document
+  HtmlComment "/"
+    Text ""
+```
+
+HTML
+
+```html
+<!--
+
+-->
+```
+
+---
+
+A backslash keeps the spaces after it, so the comment text can start deeper than the indentation.
+
+Haml
+
+```haml
+/
+  \       note
+/
+  note
+```
+
+Syntax tree
+
+```text
+Document
+  HtmlComment "/"
+    Text "       note"
+  HtmlComment "/"
+    Text "note"
+```
+
+HTML
+
+```html
+<!--
+       note
+-->
+<!--
+note
 -->
 ```
 
@@ -5014,6 +5199,25 @@ Parse errors
 unexpected indentation
 ```
 
+---
+
+Blank lines before the indented line still count toward its line number.
+
+Haml
+
+```haml
+
+
+  👉%p note
+👈
+```
+
+Parse errors
+
+```text
+unexpected indentation
+```
+
 ### Conflicting content
 
 Haml
@@ -5176,6 +5380,37 @@ Parse errors
 
 ```text
 invalid attribute list
+```
+
+---
+
+An unbalanced quote inside the hash also leaves the hash unclosed, and the error points at the opening brace.
+
+Haml
+
+```haml
+%p👉{👈title: 'note}
+```
+
+Parse errors
+
+```text
+unclosed attribute hash
+```
+
+---
+
+Haml
+
+```haml
+%div
+  %p👉{👈'title => 'note'}
+```
+
+Parse errors
+
+```text
+unclosed attribute hash
 ```
 
 ### Unclosed expressions
