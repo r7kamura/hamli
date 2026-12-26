@@ -632,6 +632,62 @@ RSpec.describe Hamli, '.compile' do
     end
   end
 
+  context 'when reusing attribute renderers' do
+    let(:renderer) do
+      Hamli::AttributeRenderer::DEFAULT
+    end
+
+    let(:data) do
+      hash = { child: { id: 2 } }
+      hash[:child][:parent] = hash
+      hash
+    end
+
+    def pause_traversal(main_fiber)
+      allow(data).to receive(:each).and_wrap_original do |method, &block|
+        Fiber.yield unless Fiber.current == main_fiber
+        method.call(&block)
+      end
+    end
+
+    it 'keeps cycle detection local to each concurrent render' do
+      main_fiber = Fiber.current
+      pause_traversal(main_fiber)
+      rendering = Fiber.new { renderer.render(data: data) }
+      rendering.resume
+      expect([renderer.render(data: data), rendering.resume]).to eq([' data-child-id="2"'] * 2)
+    end
+
+    it 'renders the same hash after an exception during traversal' do
+      allow(data).to receive(:each).and_raise('interrupted')
+      expect { renderer.render(data: data) }.to raise_error(RuntimeError, 'interrupted')
+      allow(data).to receive(:each).and_call_original
+      expect(renderer.render(data: data)).to eq(' data-child-id="2"')
+    end
+
+    context 'with custom settings' do
+      let(:source) do
+        "- items.each do |attributes|\n  %a{attributes}= _hamli_renderer"
+      end
+
+      let(:options) do
+        { attr_quote: "'", escape_attrs: false, format: :xhtml }
+      end
+
+      it 'initializes the renderer before the loop' do
+        code = described_class.compile(source, **options)
+        expect(code.index('AttributeRenderer.new')).to be < code.rindex('items.each')
+      end
+
+      it 'preserves the settings and template locals across iterations' do
+        template = Hamli::Template.new(**options) { source }
+        items = [{ disabled: true, title: '&' }, { title: 'second' }]
+        expect(template.render(Object.new, items: items, _hamli_renderer: 'x'))
+          .to eq("<a disabled='disabled' title='&'>x</a>\n<a title='second'>x</a>\n")
+      end
+    end
+  end
+
   context 'with recursive data' do
     let(:haml) do
       <<~HAML.chomp

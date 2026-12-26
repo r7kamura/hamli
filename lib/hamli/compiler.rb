@@ -201,10 +201,10 @@ module Hamli
     def element(node)
       literal("<#{node.name}")
       unless node.attributes.empty?
-        AttributeCompiler.new(node.attributes, @options).each_instruction do |type, value|
+        AttributeCompiler.new(node.attributes, @options, @generator).each_instruction do |type, value|
           case type
           when :attributes
-            @generator.append_attributes(value, node)
+            @generator.append_attributes(value, node, @options[:filename])
           when :static then literal(value)
           when :code then @generator.append_attribute_assignment(value, line: node.location.start_line)
           when :dynamic then @generator.append_attribute(value, line: node.location.start_line)

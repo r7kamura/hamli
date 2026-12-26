@@ -43,11 +43,19 @@ module Hamli
       @output.escape_expression(code)
     end
 
-    def append_attributes(expression, node)
+    def attribute_renderer(template, escape, quote, xhtml)
+      @template ||= template
+      @renderer_variable ||= local_variable('_hamli_renderer')
+      @renderer_assignment ||= "#{@renderer_variable} = ::Hamli::AttributeRenderer.new(#{escape}, #{quote.dump}, #{xhtml}); "
+      @renderer_variable
+    end
+
+    def append_attributes(expression, node, filename)
       @template ||= node.location.source.text
-      @template_variable ||= template_variable
+      @template_variable ||= local_variable('_hamli_template')
       span = "::Hamli::Location.new(::Hamli::Source.new(#{@template_variable}), #{node.attributes.first.location.start_byte_offset}, #{node.attributes.last.location.end_byte_offset})"
-      append_attribute("#{expression} { #{span} }", line: node.location.start_line)
+      error = "::Hamli::UnsupportedFeatureError.new(#{span}, 'Nested attributes', filename: #{filename.to_s.dump})"
+      append_attribute("#{expression} { #{error} }", line: node.location.start_line)
     end
 
     def append_attribute_assignment(code, line:)
@@ -99,6 +107,7 @@ module Hamli
       end
       @source << @buffer
       @source << "; ensure; #{@buffer} = _hamli_saved_buffer; end" if @save_buffer
+      @source.prepend(@renderer_assignment) if @renderer_assignment
       @source.prepend("#{@template_variable} = #{@template.inspect}.freeze; ") if @template
       @source
     end
@@ -134,8 +143,7 @@ module Hamli
       @line = [line, @line].max + expression.count("\n")
     end
 
-    def template_variable
-      name = '_hamli_template'
+    def local_variable(name)
       name = "_#{name}" while @template.include?(name) || @buffer.to_s.include?(name)
       name
     end
