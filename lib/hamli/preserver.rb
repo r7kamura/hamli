@@ -16,7 +16,7 @@ module Hamli
     end
 
     def self.call(html)
-      html.to_s.gsub(%r{(<(pre|textarea)(?:\s[^>]*)?>)(.*?)(</\2>)}im) do
+      html.to_s.gsub(%r{(<(#{DEFAULT_TAGS.join('|')})(?:\s[^>]*)?>)(.*?)(</\2>)}im) do
         opening, _, content, closing = Regexp.last_match.captures
         opening + Helpers.preserve(content) + closing
       end

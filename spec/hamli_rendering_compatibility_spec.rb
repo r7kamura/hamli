@@ -297,7 +297,7 @@ RSpec.describe Hamli do
       [false, true].each do |escape_html|
         it "renders #{operator} blocks like Haml with escape_html: #{escape_html}" do
           source = "- def self.wrap = yield\n#{operator} wrap do\n  %b x\n  != html"
-          html = "<pre>a\nb\n</pre><textarea>c\r\nd\r\n</textarea>"
+          html = "<pre>a\nb\n</pre><textarea>c\r\nd\r\n</textarea><code>e\nf</code>"
 
           expect(Hamli::Template.new(escape_html:) { source }.render(Object.new, html:))
             .to eq(Haml::Template.new(escape_html:) { source }.render(Object.new, html:))

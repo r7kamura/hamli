@@ -1188,18 +1188,74 @@ RSpec.describe Hamli, '.compile' do
 
     let(:html) do
       <<~HTML
-        <code>a
-        b</code>
+        <code>a&#x000A;b</code>
       HTML
     end
 
-    it 'leaves code untouched in the ~ operator while find_and_preserve converts it' do
+    it 'preserves newlines inside code in unescaped preserve output' do
       input_html = "<code>a\nb</code>"
       template = Hamli::Template.new { haml }
 
       expect(template.render(Object.new, html: input_html)).to eq(html)
       expect(Hamli::Preserver.find_and_preserve(input_html, Hamli::Preserver::DEFAULT_TAGS))
         .to eq('<code>a&#x000A;b</code>')
+    end
+  end
+
+  context 'with a code element and escape_html disabled' do
+    let(:haml) do
+      <<~HAML.chomp
+        ~ html
+      HAML
+    end
+
+    let(:html) do
+      <<~HTML
+        <code>a&#x000A;b</code>
+      HTML
+    end
+
+    it 'preserves newlines inside code when escape_html is false' do
+      expect(Hamli::Template.new(escape_html: false) { haml }.render(Object.new, html: "<code>a\nb</code>"))
+        .to eq(html)
+    end
+  end
+
+  context 'with a code element and default escaping' do
+    let(:haml) do
+      <<~HAML.chomp
+        ~ html
+      HAML
+    end
+
+    let(:html) do
+      <<~HTML
+        &lt;code&gt;a
+        b&lt;/code&gt;
+      HTML
+    end
+
+    it 'escapes multiline code when escape_html is true' do
+      expect(render(haml, html: "<code>a\nb</code>")).to eq(html)
+    end
+  end
+
+  context 'with a non-preserved tag in unescaped preserve output' do
+    let(:haml) do
+      <<~HAML.chomp
+        !~ html
+      HAML
+    end
+
+    let(:html) do
+      <<~HTML
+        <b>a
+        b</b>
+      HTML
+    end
+
+    it 'leaves newlines inside tags outside the preserve list unchanged' do
+      expect(render(haml, html: "<b>a\nb</b>")).to eq(html)
     end
   end
 

@@ -5,10 +5,11 @@ require_relative '../support/preservation_samples'
 
 RSpec.describe Hamli::Preserver do
   PreservationSamples::CASES.each do |content, preserved|
-    it "converts #{content.inspect} inside pre and textarea in the ~ operator" do
+    it "converts #{content.inspect} inside pre, textarea and code in the ~ operator" do
       expect(described_class.call("<pre>#{content}</pre>")).to eq("<pre>#{preserved}</pre>")
       expect(described_class.call("<textarea rows=\"2\">#{content}</textarea>"))
         .to eq("<textarea rows=\"2\">#{preserved}</textarea>")
+      expect(described_class.call("<code>#{content}</code>")).to eq("<code>#{preserved}</code>")
     end
 
     it "converts #{content.inspect} inside code in find_and_preserve" do
@@ -18,9 +19,10 @@ RSpec.describe Hamli::Preserver do
   end
 
   describe '.call' do
-    it 'matches uppercase pre and textarea tags' do
+    it 'matches uppercase pre, textarea and code tags' do
       expect(described_class.call("<PRE>a\nb</PRE>")).to eq('<PRE>a&#x000A;b</PRE>')
       expect(described_class.call("<TEXTAREA>a\nb</TEXTAREA>")).to eq('<TEXTAREA>a&#x000A;b</TEXTAREA>')
+      expect(described_class.call("<CODE>a\nb</CODE>")).to eq('<CODE>a&#x000A;b</CODE>')
     end
 
     it 'leaves non-preserved tags and non-string values intact' do
