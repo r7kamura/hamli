@@ -62,15 +62,15 @@ module Hamli
     def parse_tree
       start = @scanner.pos
 
-      if @scanner.skip(/-#[^\r\n]*/)
+      if scan_haml_comment
         parse_haml_comment(start)
-      elsif @scanner.skip(/-/)
+      elsif scan_control_marker
         parse_control(start)
       elsif (name = scan_filter_name)
         parse_filter(start, name)
-      elsif (line = @scanner.scan(%r{/[^\r\n]*}))
+      elsif (line = scan_html_comment)
         parse_html_comment(start, line)
-      elsif @scanner.skip(/!!!/)
+      elsif scan_doctype_marker
         parse_doctype(start)
       elsif (name = scan_tag_name)
         parse_tag(start, name)
@@ -365,8 +365,24 @@ module Hamli
       finish_line(nil)
     end
 
+    def scan_haml_comment
+      @scanner.skip(/-#[^\r\n]*/)
+    end
+
+    def scan_control_marker
+      @scanner.skip(/-/)
+    end
+
     def scan_filter_name
       @scanner[1] if @scanner.skip(/:(\w+)[ \t]*(?=\r|\n|\z)/)
+    end
+
+    def scan_html_comment
+      @scanner.scan(%r{/[^\r\n]*})
+    end
+
+    def scan_doctype_marker
+      @scanner.skip(/!!!/)
     end
 
     def scan_tag_name
