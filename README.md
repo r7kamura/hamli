@@ -4,17 +4,17 @@ Hamli is a [Haml](https://haml.info/) parser and compiler for Ruby.
 
 ## Installation
 
-Add Hamli to your Rails application's Gemfile:
+Add Hamli to your Gemfile:
 
 ```ruby
 gem 'hamli'
 ```
 
-Run `bundle install` and restart the Rails server.
+Run `bundle install`.
 
 ## Usage
 
-Hamli renders `.haml` views.
+In Rails, Hamli automatically renders `.haml` views.
 
 For example, in `app/views/posts/show.html.haml`:
 
