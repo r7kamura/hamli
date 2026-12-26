@@ -14,9 +14,8 @@ gem 'hamli'
 
 In Rails, Hamli automatically renders `.haml` views.
 
-For example, in `app/views/posts/show.html.haml`:
-
 ```haml
+-# app/views/posts/show.html.haml
 %article
   %h1= @post.title
   %p= @post.body
