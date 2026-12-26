@@ -53,7 +53,7 @@ module Hamli
         node = parse_line
         next unless node
 
-        diagnose_else(node, nodes) if node.is_a?(ControlNode)
+        check_invalid_else(node, nodes)
         nodes << node
       end
       nodes.freeze
@@ -177,7 +177,8 @@ module Hamli
       ControlNode.new(span, parse_nested_lines, start, 1, joined)
     end
 
-    def diagnose_else(node, siblings)
+    def check_invalid_else(node, siblings)
+      return unless node.is_a?(ControlNode)
       return unless node.slice.match?(/\Aelse\b/) && node.continuation?
       return if siblings.reverse_each.any?(ScriptNode)
 
