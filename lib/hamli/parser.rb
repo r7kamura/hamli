@@ -13,6 +13,7 @@ module Hamli
       @source = Source.new(text)
       @scanner = Scanner.new(@source.text)
       @errors = []
+      @indentation = Indentation.new(@source, @scanner, @errors)
       @attribute_parser = AttributeParser.new(@source, @scanner)
     end
 
@@ -32,18 +33,11 @@ module Hamli
       Document.new(@source.location, body)
     end
 
-    # Leave the first less-indented line for the enclosing body.
     def parse_body(expected_indentation_level:)
       nodes = []
-      while (current_indentation_level = @scanner.indentation_level)
-        if current_indentation_level == expected_indentation_level
-          node = parse_line(nodes)
-          nodes << node if node
-        elsif current_indentation_level == :invalid || current_indentation_level > expected_indentation_level
-          reject_indentation
-        else
-          break
-        end
+      @indentation.each_line(expected_indentation_level:) do
+        node = parse_line(nodes)
+        nodes << node if node
       end
       nodes.freeze
     end
@@ -68,9 +62,8 @@ module Hamli
 
     # Only a header that accepts children can open a body one level deeper.
     def parse_nested_body
-      child_indentation_level = @scanner.indentation_level + 1
-      @scanner.seek_nonblank_line
-      return [].freeze unless @scanner.indentation_level == child_indentation_level
+      child_indentation_level = @indentation.seek_child_level
+      return [].freeze unless child_indentation_level
 
       yield if block_given?
       parse_body(expected_indentation_level: child_indentation_level)
@@ -336,13 +329,6 @@ module Hamli
       backslashes = 0
       backslashes += 1 while opening > backslashes && text.getbyte(opening - backslashes - 1) == '\\'.ord
       backslashes.odd?
-    end
-
-    def reject_indentation
-      start = @scanner.pos
-      @scanner.skip_line_content
-      @scanner.skip_line_break
-      reject_line(location(start, @scanner.pos), 'unexpected indentation')
     end
 
     def reject_line(span, message)
