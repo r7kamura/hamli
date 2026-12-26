@@ -9,16 +9,16 @@ module Hamli
   #                | html_comment
   #                | haml_comment
   #                | filter
-  #                | text
   #                | doctype
+  #                | text
   # tag          = ( "%" | "." | "#" )         ... [ indented lines ]
   # output       = [ "!" | "&" ] ( "=" | "~" ) ... [ indented lines ]
   # control      = "-"                         ... [ indented lines ]
   # html_comment = "/"                         ... [ indented lines ]
   # haml_comment = "-#"                        ... [ indented text  ]
   # filter       = ":"                         ... [ indented text  ]
-  # text         =                             ...
   # doctype      = "!!!"                       ...
+  # text         =                             ...
   class Parser
     def initialize(text)
       @source = Source.new(text)
