@@ -9,6 +9,29 @@ module Hamli
       skip_byte_order_mark
     end
 
+    def read_indentation_width
+      until eos?
+        width = skip(/\t+| */)
+        return width unless match?(/[ \t\r\n]|\z/)
+        return :mixed unless skip(/[ \t]*(?:\r?\n|\r|\z)/)
+      end
+      nil
+    end
+
+    def tab_at?(byte_offset)
+      string.getbyte(byte_offset) == "\t".ord
+    end
+
+    # Flat blocks may contain significant whitespace after the required prefix.
+    def scan_flat_line_indentation
+      while skip_line_break
+        whitespace = scan(/[ \t]*/)
+        return nil if eos?
+        return whitespace unless end_of_line?
+      end
+      nil
+    end
+
     def skip_line_break
       skip(/\r?\n|\r/)
     end

@@ -52,20 +52,18 @@ module Hamli
     def skip_flat_body
       parent_width = current_width
       finish = @scanner.pos
-      while @scanner.skip_line_break
-        spaces = @scanner.skip(/[ \t]*/)
-        break if @scanner.eos?
-        next if @scanner.match?(/[\r\n]/)
+      while (whitespace = @scanner.scan_flat_line_indentation)
+        spaces = whitespace.bytesize
         break if spaces <= parent_width
 
-        @uses_tabs = @scanner.string.getbyte(@scanner.pos - spaces) == "\t".ord if @uses_tabs.nil?
+        @uses_tabs = whitespace.start_with?("\t") if @uses_tabs.nil?
         @indentation_unit ||= spaces - parent_width
         width = child_width
         break if spaces < width
 
         first = @scanner.pos - spaces
-        prefix = @scanner.string.byteslice(first, width)
-        report_unexpected_indentation(first, first + width) unless prefix == (@uses_tabs ? "\t" : ' ') * width
+        expected_prefix = (@uses_tabs ? "\t" : ' ') * width
+        report_unexpected_indentation(first, first + width) unless whitespace.start_with?(expected_prefix)
         @scanner.skip_line_content
         finish = @scanner.pos
       end
@@ -79,25 +77,16 @@ module Hamli
     end
 
     def read_indentation_level
-      width = read_indentation_width
+      width = @scanner.read_indentation_width
       return :invalid if width == :mixed
       return width if width.nil? || width.zero?
 
-      tabs = @scanner.string.getbyte(@scanner.pos - width) == "\t".ord
+      tabs = @scanner.tab_at?(@scanner.pos - width)
       @uses_tabs = tabs if @uses_tabs.nil?
       @indentation_unit ||= width
       return :invalid if @uses_tabs != tabs || (width % @indentation_unit).positive?
 
       width / @indentation_unit
-    end
-
-    def read_indentation_width
-      until @scanner.eos?
-        width = @scanner.skip(/\t+| */)
-        return width unless @scanner.match?(/[ \t\r\n]|\z/)
-        return :mixed unless @scanner.skip(/[ \t]*(?:\r?\n|\r|\z)/)
-      end
-      nil
     end
   end
 end
