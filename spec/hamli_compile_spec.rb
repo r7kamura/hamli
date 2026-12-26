@@ -275,6 +275,72 @@ RSpec.describe Hamli, '.compile' do
     end
   end
 
+  context 'with multiline fixed-key hash attributes' do
+    let(:haml) do
+      <<~HAML.chomp
+        .item{data: {guid: value},
+              class: value}= value
+      HAML
+    end
+
+    let(:html) do
+      %(<div class="item &lt;x&gt;" data-guid="&lt;x&gt;">&lt;x&gt;</div>\n)
+    end
+
+    it 'compiles multiline fixed keys like the same attributes on one line' do
+      single = '.item{data: {guid: value}, class: value}= value'
+
+      expect(described_class.compile(haml)).not_to include('AttributeRenderer::DEFAULT.render')
+      expect(render(haml, value: '<x>')).to eq(html)
+      expect(render(haml, value: '<x>')).to eq(render(single, value: '<x>'))
+    end
+
+    it 'evaluates multiline values once in source order before sorting the output' do
+      calls = []
+      source = <<~HAML.chomp
+        %a{title: (calls.push(1); "one"),
+          data: {z: (calls.push(2); "two"), post_id: (calls.push(3); "three")}}
+      HAML
+
+      expect(described_class.compile(source)).not_to include('AttributeRenderer::DEFAULT.render')
+      expect(render(source, calls:)).to eq(%(<a data-post-id="three" data-z="two" title="one"></a>\n))
+      expect(calls).to eq([1, 2, 3])
+    end
+
+    it 'reports exceptions on the original Haml line of a multiline value' do
+      template = Hamli::Template.new('show.haml') { "%p{a: 1,\n  b: missing}" }
+
+      expect { template.render(Object.new) }.to raise_error(NameError) { |error|
+        expect(error.backtrace.first).to include('show.haml:2')
+      }
+    end
+  end
+
+  context 'with multiline hash attributes that cannot be compiled as fixed keys' do
+    it 'keeps runtime rendering for dynamic keys' do
+      source = "%p{name => value,\n  class: other}"
+
+      expect(described_class.compile(source)).to include('AttributeRenderer::DEFAULT.render')
+      expect(render(source, name: 'k', value: '<x>', other: 'c')).to eq(%(<p class="c" k="&lt;x&gt;"></p>\n))
+    end
+
+    it 'keeps runtime rendering for a dynamic hash' do
+      source = '%a{attributes}= value'
+
+      expect(described_class.compile(source)).to include('AttributeRenderer::DEFAULT.render')
+      expect(render(source, attributes: { href: 'h', title: '<t>' }, value: 'x')).to eq(%(<a href="h" title="&lt;t&gt;">x</a>\n))
+    end
+
+    it 'rejects an invalid multiline attribute name at render time' do
+      source = "%p{'a b' => value,\n  class: other}"
+
+      expect(described_class.compile(source)).to include('AttributeRenderer::DEFAULT.render')
+      expect do
+        render(source, value: 'x', other: 'c')
+      end.to raise_error(ArgumentError, 'Invalid attribute name')
+    end
+  end
+
   context 'with overlapping nested and individual names' do
     let(:haml) do
       <<~HAML.chomp

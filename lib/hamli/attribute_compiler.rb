@@ -215,8 +215,9 @@ module Hamli
         return parsed.success? ? source : "*[#{source[1...-1]}]"
       end
 
+      @hash_start_line = node.location.start_line
       record_pairs(hash.elements) unless @runtime_rendering
-      fall_back_to_runtime_rendering if source.include?("\n") && @fields.any?
+      @argument_line = @hash_start_line
       source
     end
 
@@ -243,8 +244,13 @@ module Hamli
       if prefix && !names&.any? { |key| key.start_with?(prefix) }
         record_nested(name, nested)
       else
-        record(name, nested.slice, nested)
+        record_hash_value(name, nested)
       end
+    end
+
+    def record_hash_value(name, node)
+      @argument_line = @hash_start_line + node.location.start_line - 1
+      record(name, node.slice, node)
     end
 
     def record_nested(prefix, hash)
@@ -254,7 +260,7 @@ module Hamli
       prefixes = names.map { |name| "#{name}-" }
       return fall_back_to_runtime_rendering if names.any? { |name| name.start_with?(*prefixes) }
 
-      hash.elements.each_with_index { |pair, index| record(names[index], pair.value.slice, pair.value) }
+      hash.elements.each_with_index { |pair, index| record_hash_value(names[index], pair.value) }
     end
 
     def literal_pair?(pair)
