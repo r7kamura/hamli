@@ -44,8 +44,8 @@ module Hamli
 
     def parse_lines
       nodes = []
-      until @scanner.end_of_scope?
-        if @scanner.at_scope_level?
+      until @scanner.lines_finished?
+        if @scanner.at_expected_indentation?
           node = parse_line(nodes)
           nodes << node if node
         else
@@ -75,10 +75,10 @@ module Hamli
 
     def parse_nested_lines
       @scanner.seek_nonblank_line
-      return [].freeze unless @scanner.child_indentation?
+      return [].freeze unless @scanner.at_child_indentation?
 
       yield if block_given?
-      @scanner.within_child_scope { parse_lines }
+      @scanner.with_child_indentation { parse_lines }
     end
 
     def finish_line(value)

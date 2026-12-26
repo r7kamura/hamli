@@ -7,40 +7,40 @@ module Hamli
     def initialize(text)
       super
       @indentation = Indentation.new
-      @scope_level = 0
+      @expected_indentation_level = 0
       skip_byte_order_mark
     end
 
     def seek_nonblank_line
       skip_line_break
-      @line_level = read_indentation_level
+      @current_indentation_level = read_indentation_level
     end
 
-    def end_of_scope?
-      @line_level.nil? || (@line_level != :invalid && @line_level < @scope_level)
+    def lines_finished?
+      @current_indentation_level.nil? || (@current_indentation_level != :invalid && @current_indentation_level < @expected_indentation_level)
     end
 
-    def at_scope_level?
-      @line_level == @scope_level
+    def at_expected_indentation?
+      @current_indentation_level == @expected_indentation_level
     end
 
-    def child_indentation?
-      @line_level == @scope_level + 1
+    def at_child_indentation?
+      @current_indentation_level == @expected_indentation_level + 1
     end
 
-    def within_child_scope
-      @scope_level += 1
+    def with_child_indentation
+      @expected_indentation_level += 1
       yield
     ensure
-      @scope_level -= 1
+      @expected_indentation_level -= 1
     end
 
     def indentation_width
-      @indentation.width(@line_level)
+      @indentation.width(@current_indentation_level)
     end
 
     def child_indentation_width
-      @indentation.width(@line_level + 1)
+      @indentation.width(@current_indentation_level + 1)
     end
 
     def skip_flat_lines
