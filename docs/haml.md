@@ -1,9 +1,11 @@
 # Haml
 
-Each example shows a template and its rendered HTML or the errors reported by the parser.
+Haml is a template language that turns indented text and Ruby expressions into HTML. Each example pairs a Haml template with its rendered HTML.
 The examples run as standalone templates. A local variable such as `title` represents data a Rails view might receive from a controller or partial.
 
-See the [detailed examples](../spec/haml.md) for syntax trees and edge cases.
+For a first pass, start with [elements](#elements), then try [printing a Ruby expression](#printing-a-ruby-expression) and [choosing a branch](#choosing-a-branch).
+
+See the [detailed examples](../spec/haml.md) for syntax trees, edge cases, and [syntax errors](../spec/haml.md#syntax-errors).
 
 1. [Elements](#elements)
 2. [Text and comments](#text-and-comments)
@@ -16,11 +18,10 @@ See the [detailed examples](../spec/haml.md) for syntax trees and edge cases.
 9. [Whitespace](#whitespace)
 10. [Multiline expressions](#multiline-expressions)
 11. [Filters](#filters)
-12. [Syntax errors](#syntax-errors)
 
 ## Elements
 
-Read indentation as a tree. Lines at the same indentation are siblings. A deeper line belongs to the element above it. Moving back out ends that element without a closing tag.
+Start the first tag at the left margin. Use the same indentation step throughout a template. Lines at the same indentation are siblings. A deeper line belongs to the element above it. Moving back out ends that element without a closing tag.
 
 ### Tags and inline content
 
@@ -113,6 +114,25 @@ HTML
 <p>Two new filters</p>
 </article>
 <footer>Read more</footer>
+```
+
+When a tag has both text and nested tags, put the text on its own indented line. A tag with inline text cannot also have indented children.
+
+Haml
+
+```haml
+%p
+  Hello
+  %strong Ruby
+```
+
+HTML
+
+```html
+<p>
+Hello
+<strong>Ruby</strong>
+</p>
 ```
 
 ### Void elements
@@ -1265,7 +1285,7 @@ HTML
 
 ## Control flow
 
-Use `-` to run code silently and `=` to print the result. Indentation defines the body of a Ruby block. In a Rails view, keep the choice of what to display here and prepare the data in a controller or helper.
+Use `-` to run code silently and `=` to print the result. Indentation defines the body of a Ruby block. Return to the previous indentation to close it. Omit the Ruby `end`. In a Rails view, keep the choice of what to display here and prepare the data in a controller or helper.
 
 ### Running Ruby without output
 
@@ -1839,183 +1859,13 @@ Haml
 
 ```haml
 :ruby
-  x = 42
-  line = __LINE__
-= x
-= line
-= __LINE__
+  price = 12
+  quantity = 3
+%p= price * quantity
 ```
 
 HTML
 
 ```html
-42
-3
-6
-```
-
-## Syntax errors
-
-Check indentation first, then look for an opening delimiter on the preceding lines. The messages in this chapter come from Hamli. Other engines may report the same mistake at a different stage.
-
-### Indentation
-
-Start the first line at the left margin. Keep indentation consistent throughout a template.
-
-Haml
-
-```haml
-  %p Hello
-```
-
-Parse errors
-
-```text
-unexpected indentation
-```
-
-The first indented line establishes the size of a step. A child cannot skip a step.
-
-Haml
-
-```haml
-%main
-  %article
-      %p Hello
-```
-
-Parse errors
-
-```text
-unexpected indentation
-```
-
-### Conflicting content
-
-Choose either inline content or indented children for a tag. The paragraph below supplies both.
-
-Haml
-
-```haml
-%p Hello
-  %strong Ruby
-```
-
-Parse errors
-
-```text
-unexpected indentation
-```
-
-Move `Hello` onto its own line at the same indentation as `%strong` to keep both children.
-
-Haml
-
-```haml
-%p
-  Hello
-  %strong Ruby
-```
-
-HTML
-
-```html
-<p>
-Hello
-<strong>Ruby</strong>
-</p>
-```
-
-It cannot have indented children either.
-
-Haml
-
-```haml
-%br/
-  Hello
-```
-
-Parse errors
-
-```text
-unexpected indentation
-```
-
-### Missing shortcut names
-
-An ID shortcut needs a name after `#`.
-
-Haml
-
-```haml
-%article#
-```
-
-Parse errors
-
-```text
-unsupported syntax
-```
-
-### Incomplete attributes
-
-Close a Ruby attribute hash with `}`.
-
-Haml
-
-```haml
-%a{href: "/help"
-```
-
-Parse errors
-
-```text
-unclosed attribute hash
-```
-
-A bare attribute can stand alone, but an equals sign requires a value.
-
-Haml
-
-```haml
-%a(href=)
-```
-
-Parse errors
-
-```text
-invalid attribute list
-```
-
-### Unmatched control lines
-
-Align `else` with its opening `if` or `unless`. Without an opening branch, Haml cannot attach the alternative.
-
-Haml
-
-```haml
-- else
-  %p Missing
-```
-
-Parse errors
-
-```text
-unexpected else
-```
-
-Indentation already closes the conditional. An explicit Ruby `end` is redundant and causes a parse error.
-
-Haml
-
-```haml
-- if true
-  %p Hello
-- end
-```
-
-Parse errors
-
-```text
-explicit end
+<p>36</p>
 ```

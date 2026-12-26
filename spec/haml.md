@@ -2,7 +2,7 @@
 
 The [Haml guide](../docs/haml.md) covers the language. Here each example checks a syntax tree, rendered HTML, parser diagnostics, or a combination. A tree alone requires a successful parse without running the template. For examples shared with the guide, the guide checks the HTML.
 
-Error ranges follow the order of the diagnostics. Lines start at 1 and character columns start at 0. The end is exclusive. A code block includes its final newline unless marked otherwise.
+Error ranges follow the order of the diagnostics. Lines start at 1 and character columns start at 0. The end is exclusive. In examples with numbered markers, 1️⃣...2️⃣ spans the text between the markers and 1️⃣...1️⃣ marks a single position. The parser receives the template with the markers removed. A code block includes its final newline unless marked otherwise.
 
 ## Elements
 
@@ -2610,6 +2610,14 @@ Document
   Output "= __LINE__"
 ```
 
+HTML
+
+```html
+42
+3
+6
+```
+
 ### Indentation in filters
 
 Haml
@@ -2986,7 +2994,7 @@ Document
 Haml
 
 ```haml
-%br/ Hello
+%br/ 1️⃣Hello2️⃣
 ```
 
 Parse errors
@@ -2998,7 +3006,7 @@ self-closing tag cannot have content
 Error ranges
 
 ```text
-1:5...1:10
+1️⃣...2️⃣
 ```
 
 Haml
@@ -3025,7 +3033,7 @@ Hamli rejects the nested tag during parsing. Haml 7.5.2 generates Ruby that rais
 Haml
 
 ```haml
-= title
+= 1️⃣title2️⃣
   %span More
 ```
 
@@ -3038,7 +3046,7 @@ cannot nest content under an output expression
 Error ranges
 
 ```text
-1:2...1:7
+1️⃣...2️⃣
 ```
 
 ### Missing shortcut names
@@ -3046,7 +3054,7 @@ Error ranges
 Haml
 
 ```haml
-%article#
+%article1️⃣#2️⃣
 ```
 
 Parse errors
@@ -3058,13 +3066,13 @@ unsupported syntax
 Error ranges
 
 ```text
-1:8...1:9
+1️⃣...2️⃣
 ```
 
 Haml
 
 ```haml
-%article.
+%article1️⃣.2️⃣
 ```
 
 Parse errors
@@ -3076,7 +3084,7 @@ unsupported syntax
 Error ranges
 
 ```text
-1:8...1:9
+1️⃣...2️⃣
 ```
 
 ### Incomplete attributes
@@ -3084,7 +3092,7 @@ Error ranges
 Haml
 
 ```haml
-%a{href: "/help"
+%a1️⃣{2️⃣href: "/help"
 ```
 
 Parse errors
@@ -3096,7 +3104,7 @@ unclosed attribute hash
 Error ranges
 
 ```text
-1:2...1:3
+1️⃣...2️⃣
 ```
 
 Hamli reports the missing closing parenthesis. Haml 7.5.2 renders `<a href="/help">-#</a>` instead.
@@ -3104,7 +3112,7 @@ Hamli reports the missing closing parenthesis. Haml 7.5.2 renders `<a href="/hel
 Haml
 
 ```haml
-%a(href="/help"
+%a1️⃣(2️⃣href="/help"
 ```
 
 Parse errors
@@ -3116,13 +3124,13 @@ unclosed attribute list
 Error ranges
 
 ```text
-1:2...1:3
+1️⃣...2️⃣
 ```
 
 Haml
 
 ```haml
-%a(href=)
+%a(href=1️⃣)
 ```
 
 Parse errors
@@ -3134,7 +3142,7 @@ invalid attribute list
 Error ranges
 
 ```text
-1:8...1:8
+1️⃣...1️⃣
 ```
 
 ### Unclosed expressions
@@ -3142,7 +3150,7 @@ Error ranges
 Haml
 
 ```haml
-%p[user
+%p1️⃣[2️⃣user
 ```
 
 Parse errors
@@ -3154,7 +3162,7 @@ unclosed object reference
 Error ranges
 
 ```text
-1:2...1:3
+1️⃣...2️⃣
 ```
 
 Hamli reports the missing closing brace. Haml 7.5.2 raises a `NoMethodError`.
@@ -3162,7 +3170,7 @@ Hamli reports the missing closing brace. Haml 7.5.2 raises a `NoMethodError`.
 Haml
 
 ```haml
-%p Hello #{name
+%p Hello 1️⃣#{name2️⃣
 ```
 
 Parse errors
@@ -3174,7 +3182,7 @@ unclosed interpolation
 Error ranges
 
 ```text
-1:9...1:15
+1️⃣...2️⃣
 ```
 
 ### Unmatched control lines
@@ -3182,7 +3190,7 @@ Error ranges
 Haml
 
 ```haml
-- else
+- 1️⃣else2️⃣
   %p Missing
 ```
 
@@ -3195,7 +3203,7 @@ unexpected else
 Error ranges
 
 ```text
-1:2...1:6
+1️⃣...2️⃣
 ```
 
 Haml
@@ -3203,7 +3211,7 @@ Haml
 ```haml
 - if true
   %p Hello
-- end
+- 1️⃣end2️⃣
 ```
 
 Parse errors
@@ -3215,7 +3223,7 @@ explicit end
 Error ranges
 
 ```text
-3:2...3:5
+1️⃣...2️⃣
 ```
 
 ## Parser edge cases
@@ -3260,7 +3268,7 @@ Error ranges
 Haml
 
 ```haml
-=foo,
+=foo,1️⃣
 ```
 
 Syntax tree
@@ -3279,7 +3287,7 @@ expected Ruby continuation
 Error ranges
 
 ```text
-1:5...1:5
+1️⃣...1️⃣
 ```
 
 ### Unclosed reference after indexing
@@ -3287,7 +3295,7 @@ Error ranges
 Haml (no trailing newline)
 
 ```haml
-%p[items[0]
+%p1️⃣[2️⃣items[0]
 ```
 
 Parse errors
@@ -3299,7 +3307,7 @@ unclosed object reference
 Error ranges
 
 ```text
-1:2...1:3
+1️⃣...2️⃣
 ```
 
 ### Unclosed outer attribute hash
@@ -3307,7 +3315,7 @@ Error ranges
 Haml (no trailing newline)
 
 ```haml
-%p{data: {a: 1}
+%p1️⃣{2️⃣data: {a: 1}
 ```
 
 Parse errors
@@ -3319,7 +3327,7 @@ unclosed attribute hash
 Error ranges
 
 ```text
-1:2...1:3
+1️⃣...2️⃣
 ```
 
 ### Unclosed interpolation after Japanese text
@@ -3327,7 +3335,7 @@ Error ranges
 Haml (no trailing newline)
 
 ```haml
-日本語#{items.map { |x| x }
+日本語1️⃣#{items.map { |x| x }2️⃣
 ```
 
 Parse errors
@@ -3339,7 +3347,7 @@ unclosed interpolation
 Error ranges
 
 ```text
-1:3...1:24
+1️⃣...2️⃣
 ```
 
 ### A class variable attribute
@@ -3749,4 +3757,541 @@ HTML (no trailing newline)
 ```html
 A
 <b>B</b>
+```
+
+## Interpolation boundaries
+
+Each pair shows the full interpolation and the Ruby expression inside it, in source order. An empty list means the parser found no interpolation nodes.
+
+### Text and tags
+
+Haml (no trailing newline)
+
+```haml
+#@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+#@foo.bar
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+#@foo{a: 1}
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+%p #@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+%p #$PROGRAM_NAME
+```
+
+Interpolations
+
+```json
+[["#$PROGRAM_NAME","$PROGRAM_NAME"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+%p #$0 #$1
+```
+
+Interpolations
+
+```json
+[["#$0","$0"],["#$1","$1"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+%p 日本#@foo語#{1 + 1}#$PROGRAM_NAME
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"],["#{1 + 1}","1 + 1"],["#$PROGRAM_NAME","$PROGRAM_NAME"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+%p!#@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+%p{a: 1}#@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+%p<#@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+== #@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+! #@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+!#@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+\#@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+a #@foo |
+  b |
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+/ #@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+%p{a: 1}##@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+%p{a: 1}#{1 + 1}
+```
+
+Interpolations
+
+```json
+[["#{1 + 1}","1 + 1"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+%p(a)#{1 + 1}
+```
+
+Interpolations
+
+```json
+[["#{1 + 1}","1 + 1"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+%p<#{1 + 1}
+```
+
+Interpolations
+
+```json
+[["#{1 + 1}","1 + 1"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+.a>#{1 + 1}
+```
+
+Interpolations
+
+```json
+[["#{1 + 1}","1 + 1"]]
+```
+
+### Filters
+
+Haml (no trailing newline)
+
+```haml
+:cdata
+  #@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+:coffee
+  a = '#@foo'
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+:css
+  #@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+:escaped
+  #@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+:javascript
+  #@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+:plain
+  #@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+Haml (no trailing newline)
+
+```haml
+:preserve
+  #@foo
+```
+
+Interpolations
+
+```json
+[["#@foo","@foo"]]
+```
+
+### Literal text and attributes
+
+Haml (no trailing newline)
+
+```haml
+a \#@foo
+```
+
+Interpolations
+
+```json
+[]
+```
+
+Haml (no trailing newline)
+
+```haml
+a \#$PROGRAM_NAME
+```
+
+Interpolations
+
+```json
+[]
+```
+
+Haml (no trailing newline)
+
+```haml
+a \#@@foo
+```
+
+Interpolations
+
+```json
+[]
+```
+
+Haml (no trailing newline)
+
+```haml
+%div#@foo
+```
+
+Interpolations
+
+```json
+[]
+```
+
+Haml (no trailing newline)
+
+```haml
+%div#@foo.bar text
+```
+
+Interpolations
+
+```json
+[]
+```
+
+Haml (no trailing newline)
+
+```haml
+.a#@foo
+```
+
+Interpolations
+
+```json
+[]
+```
+
+Haml (no trailing newline)
+
+```haml
+%p(title="#@foo")
+```
+
+Interpolations
+
+```json
+[]
+```
+
+Haml (no trailing newline)
+
+```haml
+%p(title="#$PROGRAM_NAME")
+```
+
+Interpolations
+
+```json
+[]
+```
+
+Haml (no trailing newline)
+
+```haml
+%p(title="\#@foo")
+```
+
+Interpolations
+
+```json
+[]
+```
+
+Haml (no trailing newline)
+
+```haml
+%p(title='#@foo')
+```
+
+Interpolations
+
+```json
+[]
+```
+
+Haml (no trailing newline)
+
+```haml
+%p(title='\#@foo')
+```
+
+Interpolations
+
+```json
+[]
+```
+
+Haml (no trailing newline)
+
+```haml
+/ \#@foo
+```
+
+Interpolations
+
+```json
+[]
+```
+
+Haml (no trailing newline)
+
+```haml
+:erb
+  #@foo
+```
+
+Interpolations
+
+```json
+[]
+```
+
+Haml (no trailing newline)
+
+```haml
+:escaped
+  \#@foo
+```
+
+Interpolations
+
+```json
+[]
+```
+
+Haml (no trailing newline)
+
+```haml
+:javascript
+  \#@foo
+```
+
+Interpolations
+
+```json
+[]
 ```

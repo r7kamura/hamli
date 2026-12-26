@@ -5,10 +5,12 @@ require 'json'
 require_relative 'support/tree_dump'
 
 module HamlExamples
+  MARKER = /[0-9]\uFE0F\u20E3/
   LANGUAGES = {
     'Error ranges' => 'text',
     'HTML' => 'html',
     'Haml' => 'haml',
+    'Interpolations' => 'json',
     'Local variables' => 'json',
     'Options' => 'json',
     'Parse errors' => 'text',
@@ -45,7 +47,24 @@ module HamlExamples
     end
     raise "No examples in #{path}" if examples.empty?
 
+    examples.each_value do |blocks|
+      resolve_markers(blocks) if blocks['Error ranges']&.match?(MARKER)
+    end
     examples
+  end
+
+  def self.resolve_markers(blocks)
+    positions = {}
+    blocks['Haml'] = blocks.fetch('Haml').lines.map.with_index(1) do |line, number|
+      line.gsub(MARKER) do |marker|
+        raise "Duplicate marker #{marker}" if positions.key?(marker)
+
+        column = Regexp.last_match.pre_match.gsub(MARKER, '').length
+        positions[marker] = "#{number}:#{column}"
+        ''
+      end
+    end.join
+    blocks['Error ranges'] = blocks.fetch('Error ranges').gsub(MARKER) { |marker| positions.fetch(marker) }
   end
 
   def self.read_section(file, blocks, label, name)
@@ -73,15 +92,21 @@ RSpec.describe 'Haml' do
     "#{location.start_line}:#{location.start_character_column}...#{location.end_line}:#{location.end_character_column}"
   end
 
+  def interpolation_slices(document)
+    document.each_descendant(type: Hamli::InterpolationNode).map do |node|
+      [node.slice, node.content_location.slice]
+    end
+  end
+
   guide = HamlExamples.read(File.expand_path('../docs/haml.md', __dir__))
   specifications = HamlExamples.read(File.join(__dir__, 'haml.md'))
 
   guide.each do |title, blocks|
-    raise "Expected HTML or parse errors in #{title}" unless blocks.key?('HTML') ^ blocks.key?('Parse errors')
+    raise "Missing HTML in #{title}" unless blocks.key?('HTML')
   end
 
   guide.merge(specifications).each do |title, blocks|
-    raise "Missing expectation in #{title}" unless blocks.keys.intersect?(['HTML', 'Syntax tree', 'Parse errors'])
+    raise "Missing expectation in #{title}" unless blocks.keys.intersect?(['HTML', 'Syntax tree', 'Parse errors', 'Interpolations'])
     raise "Cannot render invalid Haml in #{title}" if blocks.key?('HTML') && blocks.key?('Parse errors')
     raise "Missing parse errors in #{title}" if blocks.key?('Error ranges') && !blocks.key?('Parse errors')
     raise "Empty parse errors in #{title}" if blocks['Parse errors']&.strip == ''
@@ -96,6 +121,7 @@ RSpec.describe 'Haml' do
         result = Hamli.parse(haml)
         expect(result.errors.map(&:message)).to eq(blocks.fetch('Parse errors', '').lines(chomp: true))
         expect(result.errors.map { |error| error_range(error) }).to eq(blocks.fetch('Error ranges').lines(chomp: true)) if blocks.key?('Error ranges')
+        expect(interpolation_slices(result.document)).to eq(JSON.parse(blocks.fetch('Interpolations'))) if blocks.key?('Interpolations')
         expect(dump_tree(result.document)).to eq(blocks.fetch('Syntax tree')) if blocks.key?('Syntax tree')
       end
 
