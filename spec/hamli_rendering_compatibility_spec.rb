@@ -281,8 +281,8 @@ RSpec.describe Hamli do
   describe 'preserved whitespace' do
     PreservationSamples::CASES.each do |content, preserved|
       it "preserves #{content.inspect} like Haml" do
-        expect(described_class.const_get(:Helpers).preserve(content)).to eq(preserved)
-        expect(described_class.const_get(:Helpers).preserve(content)).to eq(Haml::Helpers.preserve(content))
+        expect(Hamli::Helpers.preserve(content)).to eq(preserved)
+        expect(Hamli::Helpers.preserve(content)).to eq(Haml::Helpers.preserve(content))
       end
     end
 

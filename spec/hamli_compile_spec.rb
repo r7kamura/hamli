@@ -2902,10 +2902,10 @@ RSpec.describe Hamli, '.compile' do
     end
 
     it 'does not build an offset map while compiling a valid template' do
-      allow(described_class.const_get(:OriginalOffsetMap)).to receive(:new).and_call_original
+      allow(Hamli::OriginalOffsetMap).to receive(:new).and_call_original
 
       expect(Object.new.instance_eval(described_class.compile(haml))).to eq(html)
-      expect(described_class.const_get(:OriginalOffsetMap)).not_to have_received(:new)
+      expect(Hamli::OriginalOffsetMap).not_to have_received(:new)
     end
   end
 
@@ -2915,10 +2915,10 @@ RSpec.describe Hamli, '.compile' do
     end
 
     it 'builds an offset map only after a syntax error in a converted template' do
-      allow(described_class.const_get(:OriginalOffsetMap)).to receive(:new).and_call_original
+      allow(Hamli::OriginalOffsetMap).to receive(:new).and_call_original
 
       expect { described_class.compile(haml) }.to raise_error(Hamli::TemplateError)
-      expect(described_class.const_get(:OriginalOffsetMap)).to have_received(:new).once
+      expect(Hamli::OriginalOffsetMap).to have_received(:new).once
     end
   end
 
@@ -3146,10 +3146,10 @@ RSpec.describe Hamli, '.compile' do
     end
 
     it 'does not build an offset map when encoding conversion fails' do
-      allow(described_class.const_get(:OriginalOffsetMap)).to receive(:new).and_call_original
+      allow(Hamli::OriginalOffsetMap).to receive(:new).and_call_original
 
       expect { described_class.compile(haml) }.to raise_error(Hamli::TemplateError)
-      expect(described_class.const_get(:OriginalOffsetMap)).not_to have_received(:new)
+      expect(Hamli::OriginalOffsetMap).not_to have_received(:new)
     end
   end
 
@@ -3159,10 +3159,10 @@ RSpec.describe Hamli, '.compile' do
     end
 
     it 'does not build an offset map while compiling a valid UTF-16 template' do
-      allow(described_class.const_get(:OriginalOffsetMap)).to receive(:new).and_call_original
+      allow(Hamli::OriginalOffsetMap).to receive(:new).and_call_original
 
       expect(described_class.compile(haml)).to eq(described_class.compile("%p 猫\n"))
-      expect(described_class.const_get(:OriginalOffsetMap)).not_to have_received(:new)
+      expect(Hamli::OriginalOffsetMap).not_to have_received(:new)
     end
   end
 
