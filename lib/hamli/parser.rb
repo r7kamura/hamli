@@ -61,17 +61,17 @@ module Hamli
 
     def parse_tree
       start = @scanner.pos
+
       if @scanner.skip(/-#[^\r\n]*/)
-        finish_line(HamlCommentNode.new(flat_block_location(start)))
+        parse_haml_comment(start)
       elsif @scanner.skip(/-/)
         parse_control(start)
       elsif @scanner.skip(/:(\w+)[ \t]*(?=\r|\n|\z)/)
-        name = @scanner[1]
-        finish_line(parse_filter(flat_block_location(start), name))
+        parse_filter(start, @scanner[1])
       elsif (line = @scanner.scan(%r{/[^\r\n]*}))
         parse_html_comment(start, line)
       elsif @scanner.skip(/!!!/)
-        finish_line(parse_doctype(start))
+        parse_doctype(start)
       else
         parse_tag(start) || parse_content
       end
@@ -288,7 +288,11 @@ module Hamli
       first = @scanner.pos
       length = @scanner.scan_line_content.rstrip.bytesize
       type = location(first, first + length) if length.positive?
-      DoctypeNode.new(location(start, @scanner.pos), type)
+      finish_line(DoctypeNode.new(location(start, @scanner.pos), type))
+    end
+
+    def parse_haml_comment(start)
+      finish_line(HamlCommentNode.new(flat_block_location(start)))
     end
 
     def parse_html_comment(start, line)
@@ -305,14 +309,16 @@ module Hamli
       HtmlCommentNode.new(span, body, content, condition:, text:, multiline:)
     end
 
-    def parse_filter(span, name)
+    def parse_filter(start, name)
+      span = flat_block_location(start)
       name = name.downcase
       expressions = FilterNode.supports_interpolation?(name) ? interpolations(span.slice, span.start_byte_offset) : []
-      FilterNode.new(
+      node = FilterNode.new(
         span, name, expressions,
         indentation: @scanner.indentation_width,
         body_indentation: @scanner.child_indentation_width
       )
+      finish_line(node)
     end
 
     def flat_block_location(start)
