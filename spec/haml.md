@@ -11,12 +11,6 @@ Some examples also show how Hamli parses the template.
 .notice Hello
 ```
 
-### Options
-
-```json
-{"attr_quote":"'"}
-```
-
 ### Syntax tree
 
 ```text
@@ -29,7 +23,7 @@ Document
 ### HTML
 
 ```html
-<div class='notice'>Hello</div>
+<div class="notice">Hello</div>
 ```
 
 ## Nested tags
@@ -663,6 +657,26 @@ Document
 
 ```html
 <div a="b"></div>
+```
+
+## Single quotes around HTML attribute values
+
+### Haml
+
+```haml
+%div(a="b")
+```
+
+### Options
+
+```json
+{"attr_quote":"'"}
+```
+
+### HTML
+
+```html
+<div a='b'></div>
 ```
 
 ## A closing brace inside a quoted attribute
