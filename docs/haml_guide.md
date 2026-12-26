@@ -16,7 +16,7 @@ Haml is a template language that turns indented text and Ruby expressions into H
 
 ## Elements
 
-Start the first tag at the left margin. Use the same indentation step throughout a template. Lines at the same indentation are siblings. A deeper line belongs to the element above it. Moving back out ends that element without a closing tag.
+Start the first line at the left margin. Use the same indentation step throughout a template. Lines at the same indentation are siblings. A deeper line belongs to the element above it. Moving back out ends that element without a closing tag.
 
 ### Tags and inline content
 
@@ -206,6 +206,25 @@ HTML
 <!DOCTYPE html>
 ```
 
+You can also write `!!! 5` explicitly. Put the root element at the same indentation as the doctype.
+
+Haml
+
+```haml
+!!! 5
+%html(lang="en")
+  %body Hello
+```
+
+HTML
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<body>Hello</body>
+</html>
+```
+
 ## Text and comments
 
 The first character of a line can change its meaning. Use a backslash to print a marker literally, a slash to send a comment to the browser, or `-#` to leave a note in the template only.
@@ -338,6 +357,25 @@ HTML
 <!--
 Build 42
 -->
+```
+
+### Conditional comments
+
+In an HTML email, you may see `/[if mso]` around content for Microsoft Outlook. Haml copies the condition into the comment. The email client decides whether to display the content.
+
+Haml
+
+```haml
+/[if mso]
+  %p Outlook only
+```
+
+HTML
+
+```html
+<!--[if mso]>
+<p>Outlook only</p>
+<![endif]-->
 ```
 
 ### Haml comments
@@ -1140,18 +1178,24 @@ HTML
 
 ### Interpolating text
 
-Use `==` to treat the rest of a line as interpolated text. Plain words need no Ruby string quotes.
+Use `==` to combine literal text and Ruby expressions without quoting the whole line. Haml evaluates the expression inside `#{...}`.
 
 Haml
 
 ```haml
-== Hello
+== Total: #{price * quantity}
+```
+
+Local variables
+
+```json
+{"price":3,"quantity":4}
 ```
 
 HTML
 
 ```html
-Hello
+Total: 12
 ```
 
 Embed a Ruby expression in text with `#{...}`. Here the angle brackets in the name are escaped.
@@ -1214,6 +1258,45 @@ HTML
 <p>Ada has 3 messages.</p>
 ```
 
+Ruby blocks can appear inside an interpolation. If the braces become hard to follow, calculate the value on a separate line with `-`.
+
+Haml
+
+```haml
+%p Total: #{items.sum { |item| item['price'] }} dollars
+```
+
+Local variables
+
+```json
+{"items":[{"price":1},{"price":2}]}
+```
+
+HTML
+
+```html
+<p>Total: 3 dollars</p>
+```
+
+Haml
+
+```haml
+- total = items.sum { |item| item['price'] }
+%p Total: #{total} dollars
+```
+
+Local variables
+
+```json
+{"items":[{"price":1},{"price":2}]}
+```
+
+HTML
+
+```html
+<p>Total: 3 dollars</p>
+```
+
 ### Literal interpolation markers
 
 Inside text, put a backslash before `#{` to keep the marker and its contents literal.
@@ -1234,6 +1317,48 @@ HTML
 
 ```html
 <p>Hello #{name}</p>
+```
+
+### Escaping interpolated text
+
+Use `&` followed by a space to escape interpolated values. The literal text around each expression stays as written.
+
+Haml
+
+```haml
+& Welcome, #{name}!
+```
+
+Local variables
+
+```json
+{"name":"A & B"}
+```
+
+HTML
+
+```html
+Welcome, A &amp; B!
+```
+
+Use `!` followed by a space only when the interpolated content is trusted. Here the emphasis becomes part of the HTML.
+
+Haml
+
+```haml
+! Welcome, #{name}!
+```
+
+Local variables
+
+```json
+{"name":"<em>Sam</em>"}
+```
+
+HTML
+
+```html
+Welcome, <em>Sam</em>!
 ```
 
 ### Interpolation in attributes
@@ -1727,7 +1852,16 @@ HTML
 
 ## Filters
 
-A filter takes the indented lines below its name as a single input. Return to the original indentation to resume Haml. Some filters delegate to another template engine and need the corresponding gem.
+A filter takes the indented lines below its name as a single input. Return to the original indentation to resume Haml. The examples below use Hamli's built-in filters. Some of them call another template engine through Tilt.
+
+For filters that use Tilt, add `gem 'tilt'` to your Gemfile along with the dependencies below. The other filters in this chapter need no additional gems.
+
+| Filter | Additional dependencies |
+| --- | --- |
+| `:erb` | Hamli already depends on `erb`. |
+| `:markdown` | A Markdown engine such as `redcarpet` |
+| `:sass` and `:scss` | A Sass compiler supported by Tilt. These examples use the `sass` gem. |
+| `:coffee` and `:coffeescript` | `coffee-script` and a JavaScript runtime such as Node.js |
 
 ### Plain and escaped text
 
@@ -1759,6 +1893,27 @@ HTML
 
 ```html
 &lt;strong&gt;News &amp; events&lt;/strong&gt;
+```
+
+Both filters recognize `#{...}`. Use `:escaped` to display markup as text, including markup that comes from a variable. The `%p` here remains literal.
+
+Haml
+
+```haml
+:escaped
+  %p #{name}
+```
+
+Local variables
+
+```json
+{"name":"A & B"}
+```
+
+HTML
+
+```html
+%p A &amp; B
 ```
 
 Use `:preserve` when a block of text needs to retain line breaks as character references.
@@ -1829,6 +1984,71 @@ HTML
     score < 10
 ]]>
 ```
+
+### Markdown
+
+Use `:markdown` to write a section of a page in Markdown. The Markdown engine supplies the paragraph and emphasis tags. Returning to the outer indentation resumes Haml.
+
+Haml
+
+```haml
+:markdown
+  Read the **release notes**.
+%p Updated today.
+```
+
+HTML
+
+```html
+<p>Read the <strong>release notes</strong>.</p>
+
+<p>Updated today.</p>
+```
+
+### Sass and SCSS
+
+Use `:sass` for indented Sass. The compiler resolves `$gap` before Haml wraps the CSS in a `style` element.
+
+Haml
+
+```haml
+:sass
+  $gap: 1rem
+  .card
+    padding: $gap
+```
+
+HTML
+
+```html
+<style>
+  .card {
+    padding: 1rem; }
+</style>
+```
+
+Use `:scss` for the same rule with braces and semicolons. The exact CSS formatting depends on the compiler.
+
+Haml
+
+```haml
+:scss
+  $gap: 1rem;
+  .card { padding: $gap; }
+```
+
+HTML
+
+```html
+<style>
+  .card {
+    padding: 1rem; }
+</style>
+```
+
+### CoffeeScript
+
+`:coffee` and `:coffeescript` are aliases. Both compile CoffeeScript into JavaScript and wrap it in a `script` element. For example, indent `console.log 'Ready'` beneath `:coffee` to generate a script that calls `console.log('Ready')`. Use `:javascript` when the input is already JavaScript.
 
 ### ERB and Ruby
 
