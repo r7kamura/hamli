@@ -8,7 +8,7 @@ require_relative 'support/tree_dump'
 RSpec.describe Hamli, '.parse' do
   include TreeDump
 
-  shared_examples 'parses the expected tree' do
+  shared_examples 'a valid Haml document' do
     it 'parses the tree without errors' do
       result = described_class.parse(haml)
       expect(result.errors).to be_empty
@@ -16,7 +16,7 @@ RSpec.describe Hamli, '.parse' do
     end
   end
 
-  shared_examples 'reports the expected errors' do
+  shared_examples 'an invalid Haml document' do
     it 'reports the expected errors' do
       expect(described_class.parse(haml).errors.map(&:message)).to eq(errors)
     end
@@ -215,7 +215,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with inline text' do
@@ -233,7 +233,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with nested divs' do
@@ -252,7 +252,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with a slash in inline text' do
@@ -270,7 +270,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with inline Ruby output' do
@@ -288,7 +288,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with whitespace control and nested output' do
@@ -307,7 +307,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with escaped inline output' do
@@ -325,7 +325,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with unescaped inline output' do
@@ -343,7 +343,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with a nested Haml comment' do
@@ -362,7 +362,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with inline interpolated text' do
@@ -380,7 +380,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with a space before the equals sign' do
@@ -398,7 +398,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
   end
 
@@ -645,7 +645,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with an implicit div and class' do
@@ -663,7 +663,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with class and id shortcuts' do
@@ -682,7 +682,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with a hash attribute' do
@@ -700,7 +700,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with a nested attribute hash' do
@@ -718,7 +718,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with a multiline attribute hash' do
@@ -737,7 +737,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with a boolean HTML attribute' do
@@ -756,7 +756,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with a local variable attribute' do
@@ -776,7 +776,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with a class variable attribute' do
@@ -796,7 +796,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with an instance variable attribute' do
@@ -816,7 +816,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with a global variable attribute' do
@@ -836,7 +836,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with two HTML attributes' do
@@ -858,7 +858,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with multiline HTML attributes' do
@@ -881,7 +881,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with a quoted attribute' do
@@ -901,7 +901,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with a closing brace inside a quoted attribute' do
@@ -921,7 +921,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with an object reference and prefix' do
@@ -939,7 +939,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with an object reference and a hash' do
@@ -958,7 +958,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
   end
 
@@ -1046,7 +1046,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with a comma continuation' do
@@ -1064,7 +1064,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with a blank line after a comma' do
@@ -1083,7 +1083,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with escaped output' do
@@ -1100,7 +1100,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with unescaped output' do
@@ -1117,7 +1117,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with preserved output' do
@@ -1134,7 +1134,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
   end
 
@@ -1191,7 +1191,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with a pipe continuation' do
@@ -1209,7 +1209,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with continued Ruby followed by output' do
@@ -1229,7 +1229,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with a block parameter' do
@@ -1246,7 +1246,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with nested siblings in a Ruby block' do
@@ -1275,7 +1275,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
   end
 
@@ -1387,7 +1387,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with a nested tag' do
@@ -1407,7 +1407,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with a conditional comment' do
@@ -1427,7 +1427,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
   end
 
@@ -1495,7 +1495,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with an indented Haml comment' do
@@ -1514,7 +1514,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
   end
 
@@ -1603,7 +1603,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with multiline interpolation' do
@@ -1624,7 +1624,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
   end
 
@@ -1829,7 +1829,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with an explicit text marker' do
@@ -1846,7 +1846,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
   end
 
@@ -1960,7 +1960,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
 
     context 'with escaped interpolation' do
@@ -1978,7 +1978,7 @@ RSpec.describe Hamli, '.parse' do
         TREE
       end
 
-      include_examples 'parses the expected tree'
+      it_behaves_like 'a valid Haml document'
     end
   end
 
@@ -2140,7 +2140,7 @@ RSpec.describe Hamli, '.parse' do
         ['expected Ruby continuation']
       end
 
-      include_examples 'reports the expected errors'
+      it_behaves_like 'an invalid Haml document'
     end
 
     ['-', '='].each do |operator|
@@ -2356,7 +2356,7 @@ RSpec.describe Hamli, '.parse' do
         ['unsupported encoding UTF-16LE']
       end
 
-      include_examples 'reports the expected errors'
+      it_behaves_like 'an invalid Haml document'
     end
 
     context 'with UTF-16LE input' do
@@ -2529,7 +2529,7 @@ RSpec.describe Hamli, '.parse' do
           [message]
         end
 
-        include_examples 'reports the expected errors'
+        it_behaves_like 'an invalid Haml document'
       end
     end
 

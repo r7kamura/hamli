@@ -11,7 +11,7 @@ RSpec.describe Hamli, '.compile' do
     {}
   end
 
-  shared_examples 'renders the expected HTML' do
+  shared_examples 'a compiled template' do
     it 'renders the expected HTML' do
       expect(render(haml, **locals)).to eq(html)
     end
@@ -49,7 +49,7 @@ RSpec.describe Hamli, '.compile' do
           { name: 'x' }
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with a local named like the output buffer' do
@@ -94,7 +94,7 @@ RSpec.describe Hamli, '.compile' do
         { items: ['<&'] }
       end
 
-      include_examples 'renders the expected HTML'
+      it_behaves_like 'a compiled template'
     end
 
     context 'with whitespace control across branches' do
@@ -115,7 +115,7 @@ RSpec.describe Hamli, '.compile' do
         HTML
       end
 
-      include_examples 'renders the expected HTML'
+      it_behaves_like 'a compiled template'
     end
 
     context 'with interpolation inside a compact tag' do
@@ -139,7 +139,7 @@ RSpec.describe Hamli, '.compile' do
         { name: 'Ruby' }
       end
 
-      include_examples 'renders the expected HTML'
+      it_behaves_like 'a compiled template'
     end
   end
 
@@ -222,7 +222,7 @@ RSpec.describe Hamli, '.compile' do
           HTML
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with overlapping nested and individual names' do
@@ -304,7 +304,7 @@ RSpec.describe Hamli, '.compile' do
           HTML
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with dynamic values between literals' do
@@ -337,7 +337,7 @@ RSpec.describe Hamli, '.compile' do
           HTML
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with false boolean and ordinary attributes' do
@@ -353,7 +353,7 @@ RSpec.describe Hamli, '.compile' do
           HTML
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with dynamic booleans' do
@@ -434,7 +434,7 @@ RSpec.describe Hamli, '.compile' do
           { name: '<&' }
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with single-quoted attribute values' do
@@ -454,7 +454,7 @@ RSpec.describe Hamli, '.compile' do
           { name: 'Alice' }
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with escaped interpolation and literal backslashes' do
@@ -474,7 +474,7 @@ RSpec.describe Hamli, '.compile' do
           { name: '<' }
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with a continued attribute string' do
@@ -496,7 +496,7 @@ RSpec.describe Hamli, '.compile' do
           { name: '<&' }
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
     end
 
@@ -532,7 +532,7 @@ RSpec.describe Hamli, '.compile' do
           { value: 'x' }
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with multiple attribute hashes' do
@@ -594,7 +594,7 @@ RSpec.describe Hamli, '.compile' do
           { props: { class: %w[box large] } }
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with recursive data' do
@@ -631,7 +631,7 @@ RSpec.describe Hamli, '.compile' do
           { name: '<&' }
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with an unsafe attribute name' do
@@ -663,7 +663,7 @@ RSpec.describe Hamli, '.compile' do
           { attributes: { title: '<"&'.html_safe } }
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with safe HTML interpolated into an attribute' do
@@ -683,7 +683,7 @@ RSpec.describe Hamli, '.compile' do
           { value: '<"&'.html_safe }
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with safe HTML in a class array' do
@@ -703,7 +703,7 @@ RSpec.describe Hamli, '.compile' do
           { value: '<"&'.html_safe }
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with safe HTML in a nested data attribute' do
@@ -723,7 +723,7 @@ RSpec.describe Hamli, '.compile' do
           { value: '<"&'.html_safe }
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       ['foo bar', 'foo"bar', "foo'bar", 'foo=bar', 'foo/bar'].each do |name|
@@ -802,7 +802,7 @@ RSpec.describe Hamli, '.compile' do
           { html: '<b>&</b>'.html_safe }
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with HTML escaping disabled' do
@@ -833,7 +833,7 @@ RSpec.describe Hamli, '.compile' do
           HTML
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with capture disabled' do
@@ -871,7 +871,7 @@ RSpec.describe Hamli, '.compile' do
           { tapper: ->(&block) { block.call }, value: 'two' }
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with rescue and ensure inside an output block' do
@@ -893,7 +893,7 @@ RSpec.describe Hamli, '.compile' do
           HTML
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with nested output blocks' do
@@ -977,7 +977,7 @@ RSpec.describe Hamli, '.compile' do
         HTML
       end
 
-      include_examples 'renders the expected HTML'
+      it_behaves_like 'a compiled template'
     end
 
     context 'with an empty else' do
@@ -996,7 +996,7 @@ RSpec.describe Hamli, '.compile' do
         HTML
       end
 
-      include_examples 'renders the expected HTML'
+      it_behaves_like 'a compiled template'
     end
   end
 
@@ -1019,7 +1019,7 @@ RSpec.describe Hamli, '.compile' do
         HTML
       end
 
-      include_examples 'renders the expected HTML'
+      it_behaves_like 'a compiled template'
     end
 
     it 'renders HTML comments and does not join branches across them' do
@@ -1075,7 +1075,7 @@ RSpec.describe Hamli, '.compile' do
         { name: '<&' }
       end
 
-      include_examples 'renders the expected HTML'
+      it_behaves_like 'a compiled template'
     end
 
     context 'with children of an inline comment' do
@@ -1201,7 +1201,7 @@ RSpec.describe Hamli, '.compile' do
           HTML
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context "with plain text and #{newline.inspect} line endings" do
@@ -1215,7 +1215,7 @@ RSpec.describe Hamli, '.compile' do
           HTML
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context "with interpolated text and #{newline.inspect} line endings" do
@@ -1227,7 +1227,7 @@ RSpec.describe Hamli, '.compile' do
           "hello\nline 3\n\n"
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context "with multiline plain text and #{newline.inspect} line endings" do
@@ -1243,7 +1243,7 @@ RSpec.describe Hamli, '.compile' do
           HTML
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context "with multiline Markdown and #{newline.inspect} line endings" do
@@ -1255,7 +1255,7 @@ RSpec.describe Hamli, '.compile' do
           "<p>hello\nline 5</p>\n\n"
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
     end
 
@@ -1282,7 +1282,7 @@ RSpec.describe Hamli, '.compile' do
         HTML
       end
 
-      include_examples 'renders the expected HTML'
+      it_behaves_like 'a compiled template'
     end
 
     it 'escapes static text at compile time and interpolated values at render time' do
@@ -1475,7 +1475,7 @@ RSpec.describe Hamli, '.compile' do
         HTML
       end
 
-      include_examples 'renders the expected HTML'
+      it_behaves_like 'a compiled template'
     end
 
     context 'with dynamic SCSS' do
@@ -1577,7 +1577,7 @@ RSpec.describe Hamli, '.compile' do
           HTML
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with nested JavaScript' do
@@ -1603,7 +1603,7 @@ RSpec.describe Hamli, '.compile' do
           HTML
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with a multiline JavaScript interpolation' do
@@ -1623,7 +1623,7 @@ RSpec.describe Hamli, '.compile' do
           HTML
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with blank lines around interpolation' do
@@ -1635,7 +1635,7 @@ RSpec.describe Hamli, '.compile' do
           "<script>\n  if (ok) {\n    log(\"名前\", 2, 3);\n  \n  }\n</script>\n"
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with multiline expressions in an escaped filter' do
@@ -1653,7 +1653,7 @@ RSpec.describe Hamli, '.compile' do
           HTML
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with escaped and unescaped occurrences of the same expression' do
@@ -1671,7 +1671,7 @@ RSpec.describe Hamli, '.compile' do
           HTML
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
     end
 
@@ -1687,7 +1687,7 @@ RSpec.describe Hamli, '.compile' do
           "\n"
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with an empty plain filter before a multiline expression' do
@@ -1706,7 +1706,7 @@ RSpec.describe Hamli, '.compile' do
           HTML
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with an empty plain filter between preformatted lines' do
@@ -1727,7 +1727,7 @@ RSpec.describe Hamli, '.compile' do
           HTML
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
 
       context 'with line numbers across a Ruby filter' do
@@ -1747,7 +1747,7 @@ RSpec.describe Hamli, '.compile' do
           HTML
         end
 
-        include_examples 'renders the expected HTML'
+        it_behaves_like 'a compiled template'
       end
     end
   end
@@ -1766,7 +1766,7 @@ RSpec.describe Hamli, '.compile' do
         HTML
       end
 
-      include_examples 'renders the expected HTML'
+      it_behaves_like 'a compiled template'
     end
   end
 
@@ -1787,7 +1787,7 @@ RSpec.describe Hamli, '.compile' do
         HTML
       end
 
-      include_examples 'renders the expected HTML'
+      it_behaves_like 'a compiled template'
     end
 
     context 'with quotes in a literal' do
@@ -1803,7 +1803,7 @@ RSpec.describe Hamli, '.compile' do
         HTML
       end
 
-      include_examples 'renders the expected HTML'
+      it_behaves_like 'a compiled template'
     end
   end
 
@@ -1825,7 +1825,7 @@ RSpec.describe Hamli, '.compile' do
         { name: '<Ruby>' }
       end
 
-      include_examples 'renders the expected HTML'
+      it_behaves_like 'a compiled template'
     end
 
     describe 'variable interpolation' do
@@ -1886,7 +1886,7 @@ RSpec.describe Hamli, '.compile' do
             { xs: [1, 2] }
           end
 
-          include_examples 'renders the expected HTML'
+          it_behaves_like 'a compiled template'
         end
 
         context 'with a trimmed sibling after unless' do
@@ -1901,7 +1901,7 @@ RSpec.describe Hamli, '.compile' do
             HTML
           end
 
-          include_examples 'renders the expected HTML'
+          it_behaves_like 'a compiled template'
         end
 
         context 'with nested conditions before a trimmed tag' do
@@ -1915,7 +1915,7 @@ RSpec.describe Hamli, '.compile' do
             HTML
           end
 
-          include_examples 'renders the expected HTML'
+          it_behaves_like 'a compiled template'
         end
 
         context 'with a trimmed tag in else' do
@@ -1929,7 +1929,7 @@ RSpec.describe Hamli, '.compile' do
             HTML
           end
 
-          include_examples 'renders the expected HTML'
+          it_behaves_like 'a compiled template'
         end
 
         context 'with a conditional inside pre' do
@@ -1944,7 +1944,7 @@ RSpec.describe Hamli, '.compile' do
             HTML
           end
 
-          include_examples 'renders the expected HTML'
+          it_behaves_like 'a compiled template'
         end
 
         context 'with an empty else inside textarea' do
@@ -1959,7 +1959,7 @@ RSpec.describe Hamli, '.compile' do
             HTML
           end
 
-          include_examples 'renders the expected HTML'
+          it_behaves_like 'a compiled template'
         end
 
         context 'with a conditional inside another branch' do
@@ -1974,7 +1974,7 @@ RSpec.describe Hamli, '.compile' do
             HTML
           end
 
-          include_examples 'renders the expected HTML'
+          it_behaves_like 'a compiled template'
         end
 
         context 'with a final branch inside a compact tag' do
@@ -1988,7 +1988,7 @@ RSpec.describe Hamli, '.compile' do
             HTML
           end
 
-          include_examples 'renders the expected HTML'
+          it_behaves_like 'a compiled template'
         end
 
         context 'with a loop inside pre' do
@@ -2002,7 +2002,7 @@ RSpec.describe Hamli, '.compile' do
             HTML
           end
 
-          include_examples 'renders the expected HTML'
+          it_behaves_like 'a compiled template'
         end
 
         context 'with a skipped loop inside pre' do
@@ -2017,7 +2017,7 @@ RSpec.describe Hamli, '.compile' do
             HTML
           end
 
-          include_examples 'renders the expected HTML'
+          it_behaves_like 'a compiled template'
         end
 
         context 'with a nested comment inside textarea' do
@@ -2032,7 +2032,7 @@ RSpec.describe Hamli, '.compile' do
             HTML
           end
 
-          include_examples 'renders the expected HTML'
+          it_behaves_like 'a compiled template'
         end
 
         context 'with a space before a continuation marker' do
@@ -2046,7 +2046,7 @@ RSpec.describe Hamli, '.compile' do
             HTML
           end
 
-          include_examples 'renders the expected HTML'
+          it_behaves_like 'a compiled template'
         end
 
         context 'with an interpolated plain filter' do
@@ -2065,7 +2065,7 @@ RSpec.describe Hamli, '.compile' do
             { x: 'X' }
           end
 
-          include_examples 'renders the expected HTML'
+          it_behaves_like 'a compiled template'
         end
 
         context 'with captured content inside a compact tag' do
@@ -2083,7 +2083,7 @@ RSpec.describe Hamli, '.compile' do
             { wrap: ->(&block) { "[#{block.call}]" } }
           end
 
-          include_examples 'renders the expected HTML'
+          it_behaves_like 'a compiled template'
         end
 
         context 'with a failing attribute in a capture' do
@@ -2101,7 +2101,7 @@ RSpec.describe Hamli, '.compile' do
             { fail_value: -> { raise }, wrap: ->(&block) { block.call } }
           end
 
-          include_examples 'renders the expected HTML'
+          it_behaves_like 'a compiled template'
         end
 
         context 'with consecutive dynamic tags in repeated yields' do
@@ -2132,7 +2132,7 @@ RSpec.describe Hamli, '.compile' do
             { fail_value: -> { raise }, wrap: ->(&block) { block.call } }
           end
 
-          include_examples 'renders the expected HTML'
+          it_behaves_like 'a compiled template'
         end
 
         context 'with a silent raise in a capture' do
@@ -2152,7 +2152,7 @@ RSpec.describe Hamli, '.compile' do
             { wrap: ->(&block) { block.call } }
           end
 
-          include_examples 'renders the expected HTML'
+          it_behaves_like 'a compiled template'
         end
 
         context 'with a Haml comment before a trimmed tag' do
@@ -2167,7 +2167,7 @@ RSpec.describe Hamli, '.compile' do
             HTML
           end
 
-          include_examples 'renders the expected HTML'
+          it_behaves_like 'a compiled template'
         end
       end
     end
@@ -2187,7 +2187,7 @@ RSpec.describe Hamli, '.compile' do
         "a b \nc\n"
       end
 
-      include_examples 'renders the expected HTML'
+      it_behaves_like 'a compiled template'
     end
 
     context 'with blank lines before a continued interpolation' do
@@ -2203,7 +2203,7 @@ RSpec.describe Hamli, '.compile' do
         { value: '<' }
       end
 
-      include_examples 'renders the expected HTML'
+      it_behaves_like 'a compiled template'
     end
 
     context 'with pipe-continued hash attributes' do
@@ -2223,7 +2223,7 @@ RSpec.describe Hamli, '.compile' do
         HTML
       end
 
-      include_examples 'renders the expected HTML'
+      it_behaves_like 'a compiled template'
     end
 
     context 'with Ruby operators and block parameters in multiline attributes' do
@@ -2241,7 +2241,7 @@ RSpec.describe Hamli, '.compile' do
         HTML
       end
 
-      include_examples 'renders the expected HTML'
+      it_behaves_like 'a compiled template'
     end
 
     context 'with continued interpolation arguments' do
@@ -2257,7 +2257,7 @@ RSpec.describe Hamli, '.compile' do
         "x = a \n"
       end
 
-      include_examples 'renders the expected HTML'
+      it_behaves_like 'a compiled template'
     end
 
     context 'with a continued method call' do
@@ -2272,7 +2272,7 @@ RSpec.describe Hamli, '.compile' do
         "x = A \n"
       end
 
-      include_examples 'renders the expected HTML'
+      it_behaves_like 'a compiled template'
     end
 
     context 'with trailing whitespace in joined inline text' do
@@ -2289,7 +2289,7 @@ RSpec.describe Hamli, '.compile' do
         HTML
       end
 
-      include_examples 'renders the expected HTML'
+      it_behaves_like 'a compiled template'
     end
 
     context 'with literal pipes and block parameters' do
@@ -2308,7 +2308,7 @@ RSpec.describe Hamli, '.compile' do
         HTML
       end
 
-      include_examples 'renders the expected HTML'
+      it_behaves_like 'a compiled template'
     end
 
     context 'with pipe-terminated Ruby followed by text' do
@@ -2328,7 +2328,7 @@ RSpec.describe Hamli, '.compile' do
         HTML
       end
 
-      include_examples 'renders the expected HTML'
+      it_behaves_like 'a compiled template'
     end
 
     context 'with line numbers after multiline attributes in a branch' do
@@ -2348,7 +2348,7 @@ RSpec.describe Hamli, '.compile' do
         HTML
       end
 
-      include_examples 'renders the expected HTML'
+      it_behaves_like 'a compiled template'
     end
 
     context 'with an unclosed hash' do
