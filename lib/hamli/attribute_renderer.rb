@@ -43,7 +43,8 @@ module Hamli
       if name.ascii_only?
         !name.match?(INVALID_ASCII_NAME_CHARACTER)
       else
-        !name.match?(INVALID_NAME_CHARACTER)
+        name = name.dup.force_encoding(::Encoding::UTF_8) if name.encoding == ::Encoding::BINARY
+        name.valid_encoding? && !name.match?(INVALID_NAME_CHARACTER)
       end
     end
 

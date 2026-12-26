@@ -851,6 +851,24 @@ RSpec.describe Hamli, '.compile' do
     it_behaves_like 'a compiled template'
   end
 
+  context 'with a dynamic attribute key' do
+    let(:haml) do
+      "%div{ k => 'lager'.b }"
+    end
+
+    ['title'.b, '名前', '名前'.b, '🍺', '🍺'.b].each do |key|
+      it "renders #{key.inspect} without changing the key" do
+        expect(render(haml, k: key.freeze)).to eq(%(<div #{key}="lager"></div>\n))
+      end
+    end
+
+    ["\xFF".b, '名前 x'.b, '名前='.b, "名前\u0080".b, "名前\uFFFF".b].each do |key|
+      it "rejects #{key.inspect}" do
+        expect { render(haml, k: key) }.to raise_error(ArgumentError, 'Invalid attribute name')
+      end
+    end
+  end
+
   context 'with the dynamic attribute name "foo bar"' do
     let(:haml) do
       <<~HAML.chomp
