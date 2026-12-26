@@ -1,11 +1,6 @@
 # Haml
 
-Haml is a template language that turns indented text and Ruby expressions into HTML. Each example pairs a Haml template with its rendered HTML.
-The examples run as standalone templates. A local variable such as `title` represents data a Rails view might receive from a controller or partial.
-
-For a first pass, start with [elements](#elements), then try [printing a Ruby expression](#printing-a-ruby-expression) and [choosing a branch](#choosing-a-branch).
-
-See the [detailed examples](../spec/haml_test_cases.md) for syntax trees, edge cases, and [syntax errors](../spec/haml_test_cases.md#syntax-errors).
+Haml is a template language that turns indented text and Ruby expressions into HTML. Each example pairs a standalone Haml template with its rendered HTML.
 
 1. [Elements](#elements)
 2. [Text and comments](#text-and-comments)
