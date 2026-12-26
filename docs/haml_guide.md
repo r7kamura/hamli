@@ -1,4 +1,4 @@
-# Haml
+# Haml guide
 
 Haml is a template language that turns indented text and Ruby expressions into HTML. Each example pairs a standalone Haml template with its rendered HTML.
 

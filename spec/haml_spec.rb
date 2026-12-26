@@ -94,7 +94,7 @@ RSpec.describe 'Haml' do
     end
   end
 
-  guide = HamlExamples.read(File.expand_path('../docs/haml.md', __dir__))
+  guide = HamlExamples.read(File.expand_path('../docs/haml_guide.md', __dir__))
   specifications = HamlExamples.read(File.join(__dir__, 'haml_test_cases.md'))
 
   guide.each do |title, blocks|

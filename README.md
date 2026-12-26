@@ -26,4 +26,4 @@ For example, in `app/views/posts/show.html.haml`:
   %p= @post.body
 ```
 
-See the [Haml guide](docs/haml.md) for syntax and examples.
+See the [Haml guide](docs/haml_guide.md) for syntax and examples.
