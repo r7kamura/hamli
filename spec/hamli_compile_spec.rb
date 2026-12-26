@@ -436,6 +436,43 @@ RSpec.describe Hamli, '.compile' do
     end
   end
 
+  context 'with an RDFa doctype' do
+    let(:haml) do
+      <<~HAML.chomp
+        !!! RDFa
+      HAML
+    end
+
+    let(:html) do
+      <<~HTML
+        <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML+RDFa 1.0//EN" "http://www.w3.org/MarkUp/DTD/xhtml-rdfa-1.dtd">
+      HTML
+    end
+
+    it 'renders the XHTML+RDFa doctype in XHTML' do
+      template = Hamli::Template.new(format: :xhtml) { haml }
+
+      expect(template.render).to eq(html)
+    end
+
+    it 'renders the XHTML+RDFa doctype in the default and HTML4 formats' do
+      expect(render(haml)).to eq(html)
+      expect(Hamli::Template.new(format: :html4) { haml }.render).to eq(html)
+    end
+  end
+
+  context 'with an unknown doctype' do
+    let(:haml) do
+      <<~HAML.chomp
+        !!! Unknown
+      HAML
+    end
+
+    it 'rejects the unknown doctype' do
+      expect { Hamli::Template.new(format: :xhtml) { haml } }.to raise_error(ArgumentError, 'Invalid doctype unknown')
+    end
+  end
+
   context 'with array values in multiple attributes' do
     let(:haml) do
       <<~HAML.chomp

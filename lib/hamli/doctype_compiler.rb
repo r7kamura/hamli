@@ -29,6 +29,7 @@ module Hamli
     def self.render(type, format)
       return '<!DOCTYPE html>' if %w[html 5].include?(type)
       return "<?xml version='1.0' encoding='#{type.split[1] || 'utf-8'}' ?>" if type.match?(/\Axml(?:\s|\z)/)
+      return '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML+RDFa 1.0//EN" "http://www.w3.org/MarkUp/DTD/xhtml-rdfa-1.dtd">' if type == 'rdfa'
 
       if format == :xhtml
         case type
