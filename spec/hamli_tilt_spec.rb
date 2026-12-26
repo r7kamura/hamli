@@ -35,7 +35,31 @@ RSpec.describe Hamli do
     end
   end
 
+  it 'keeps the next script line after compiling static CoffeeScript' do
+    template = Hamli::Template.new { ":coffee\n  alert 9\n= __LINE__" }
+
+    expect(template.render).to end_with("</script>\n3\n")
+  end
+
   describe 'error locations' do
+    {
+      'a silent script' => "%p ready\n- if true\n  - raise",
+      'an output script' => "%p ready\n- if true\n  = raise",
+      'an attribute' => "%div\n  %p ready\n  %i{title: raise}",
+      'a Ruby filter' => ":ruby\n  value = 1\n  raise",
+      'a CoffeeScript filter' => ":coffee\n  ready()\n  \#{raise}",
+      'a CSS filter' => ":css\n  p {\n    width: \#{raise}px;\n  }",
+      'a JavaScript filter' => ":javascript\n  ready();\n  \#{raise}"
+    }.each do |description, source|
+      it "points to the failing line in #{description}" do
+        template = Hamli::Template.new('item.haml', 1) { source }
+
+        expect { template.render }.to raise_error(RuntimeError) do |error|
+          expect(error.backtrace_locations.first).to have_attributes(path: 'item.haml', lineno: 3)
+        end
+      end
+    end
+
     it 'includes the filename in an unsupported attribute error' do
       template = Hamli::Template.new(filename: 'app/views/pages/show.html.haml') { "%br\n%p{**attrs}" }
       expect { template.render(Object.new, attrs: { title: { foo: 1 } }) }

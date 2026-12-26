@@ -19,6 +19,50 @@ RSpec.describe Hamli do
       ActionView::Base.with_empty_template_cache.empty.render(inline: source, type:)
     end
 
+    it 'renders an empty template without adding a newline' do
+      expect(render('')).to eq('')
+    end
+
+    def render_partial
+      resolver = ActionView::FixtureResolver.new('items/_name.html.haml' => '%b{title: @name}= prefix + @name')
+      view = ActionView::Base.with_empty_template_cache.with_view_paths([resolver])
+      view.assign(name: 'A&B')
+      view.render(inline: '= render "items/name", prefix: "+"', type: :haml)
+    end
+
+    it 'renders a partial with the current instance variable and a local' do
+      body = render_partial
+
+      expect(body).to eq(%(<b title="A&amp;B">+A&amp;B</b>\n\n))
+      expect(body).to be_html_safe
+      expect(body.encoding).to eq(Encoding.default_external)
+    end
+
+    it 'escapes safe attribute values even when supplied through a hash' do
+      source = <<~HAML
+        - label = %q('"&).html_safe
+        - attributes = { title: label }
+        %input{title: label, disabled: true, checked: false}
+        %input{attributes}
+      HAML
+
+      expect(render(source)).to eq(render(source, type: :reference_haml))
+    end
+
+    it 'respects the HTML safety of the string returned by to_s' do
+      values = ['<em>', '<em>'.html_safe].map { |value| instance_double(Object, to_s: value) }
+      view = ActionView::Base.with_empty_template_cache.empty
+      body = view.render(inline: "- values.each do |value|\n  %p= value", type: :haml, locals: { values: })
+
+      expect(body).to eq("<p>&lt;em&gt;</p>\n<p><em></p>\n")
+    end
+
+    it 'allows TagHelper to be used outside a view' do
+      helper = Object.new.extend(ActionView::Helpers::TagHelper)
+
+      expect(helper.content_tag(:span, '<')).to eq('<span>&lt;</span>')
+    end
+
     def index_digest(card_source)
       resolver = ActionView::FixtureResolver.new(
         'posts/index.html.haml' => '= render "posts/card"',
@@ -246,6 +290,12 @@ RSpec.describe Hamli do
         ARGV.each { |integration| require integration }
         view = ActionView::Base.with_empty_template_cache.empty
         source = <<~'HAML'
+          - badge = capture_haml do
+            %b
+              %i saved
+          %div= badge
+          = find_and_preserve("<pre>a\nb</pre>", [])
+          = find_and_preserve("<pre>a\nb</pre>")
           = preserve("a\nb")
           = preserve do
             %p A
@@ -283,7 +333,8 @@ RSpec.describe Hamli do
             [name.to_s, view.method(name).owner.to_s]
           end,
           'handler' => ActionView::Template.handler_for_extension(:haml).class.name,
-          'rendered' => attempt { view.render(inline: source, type: :haml) },
+          'rendered' => view.render(inline: source, type: :haml),
+          'erb' => view.render(inline: "<% concat 'ok' %><% part = capture do %>\n  x\n  <% end %><%= part %><%= defined?(flatten) %>"),
           'direct' => {
             'capture_haml_argument' => attempt { view.capture_haml('D') { |value| value } },
             'capture_keyword_argument' => attempt { view.capture(key: 'v') { |key:| key } },
@@ -301,6 +352,10 @@ RSpec.describe Hamli do
 
     it 'renders like Haml without loading its helpers' do
       expect(probe('hamli/rails')['rendered']).to eq(probe('haml/rails_template')['rendered'])
+    end
+
+    it 'keeps ERB capture indentation and concat behavior without exposing flatten after rendering Haml' do
+      expect(probe('hamli/rails')['erb']).to eq("ok\n  x\n  ")
     end
 
     it 'provides its own helpers when Haml is not loaded' do

@@ -3668,6 +3668,293 @@ HTML
 4
 ```
 
+### Line numbers in Ruby blocks
+
+Haml
+
+```haml
+= 'start'
+= __LINE__
+= 1.times do
+  = __LINE__
+- if true
+  - row = __LINE__
+  %p= [row, __LINE__].join('/')
+= __LINE__
+```
+
+Syntax tree
+
+```text
+Document
+  Output "= 'start'"
+  Output "= __LINE__"
+  Output "= 1.times do"
+    Output "= __LINE__"
+  Control "- if true"
+    Control "- row = __LINE__"
+    Tag "p"
+      Output "= [row, __LINE__].join('/')"
+  Output "= __LINE__"
+```
+
+HTML
+
+```html
+start
+2
+1<p>6/7</p>
+8
+```
+
+### Line numbers in adjacent interpolations
+
+Haml
+
+```haml
+a#{__LINE__}
+#{__LINE__}
+#{__LINE__}b
+- row = __LINE__
+#{row}/#{__LINE__}
+```
+
+Syntax tree
+
+```text
+Document
+  InterpolatedText "a\#{__LINE__}"
+    Interpolation "\#{__LINE__}"
+  InterpolatedText "\#{__LINE__}"
+    Interpolation "\#{__LINE__}"
+  InterpolatedText "\#{__LINE__}b"
+    Interpolation "\#{__LINE__}"
+  Control "- row = __LINE__"
+  InterpolatedText "\#{row}/\#{__LINE__}"
+    Interpolation "\#{row}"
+    Interpolation "\#{__LINE__}"
+```
+
+HTML
+
+```html
+a1
+2
+3b
+4/5
+```
+
+### Line numbers in multiline attribute values
+
+Haml
+
+```haml
+%i{title: [0,
+  __LINE__],
+  id: 7}= __LINE__
+= __LINE__
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "i"
+    HashAttributes "{title: [0,\n  __LINE__],\n  id: 7}"
+    Output "= __LINE__"
+  Output "= __LINE__"
+```
+
+HTML
+
+```html
+<i id="7" title="[0, 2]">3</i>
+4
+```
+
+### Line numbers after a heredoc
+
+Haml
+
+```haml
+%i{title: <<~TEXT,
+  note
+  TEXT
+  id: __LINE__}= __LINE__
+= __LINE__
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "i"
+    HashAttributes "{title: <<~TEXT,\n  note\n  TEXT\n  id: __LINE__}"
+    Output "= __LINE__"
+  Output "= __LINE__"
+```
+
+HTML
+
+```html
+<i id="4" title="note
+">4</i>
+5
+```
+
+### Line numbers after static attributes
+
+Haml
+
+```haml
+%p{id: 'top',
+  title: 'link'}
+  = __LINE__
+%p{id: 'end',
+  title: 'back'}= __LINE__
+= __LINE__
+```
+
+Syntax tree
+
+```text
+Document
+  Tag "p"
+    HashAttributes "{id: 'top',\n  title: 'link'}"
+    Output "= __LINE__"
+  Tag "p"
+    HashAttributes "{id: 'end',\n  title: 'back'}"
+    Output "= __LINE__"
+  Output "= __LINE__"
+```
+
+HTML
+
+```html
+<p id="top" title="link">
+3
+</p>
+<p id="end" title="back">5</p>
+6
+```
+
+### Line numbers around style and script filters
+
+Haml
+
+```haml
+:css
+  p { margin: 0 }
+= __LINE__
+:css
+  p { width: #{__LINE__}em;
+      height: #{__LINE__}em }
+
+
+= __LINE__
+:javascript
+  run();
+= __LINE__
+:javascript
+  read(#{__LINE__});
+  write(#{__LINE__});
+= __LINE__
+```
+
+Syntax tree
+
+```text
+Document
+  Filter "css"
+  Output "= __LINE__"
+  Filter "css"
+    Interpolation "\#{__LINE__}"
+    Interpolation "\#{__LINE__}"
+  Output "= __LINE__"
+  Filter "javascript"
+  Output "= __LINE__"
+  Filter "javascript"
+    Interpolation "\#{__LINE__}"
+    Interpolation "\#{__LINE__}"
+  Output "= __LINE__"
+```
+
+HTML
+
+```html
+<style>
+  p { margin: 0 }
+</style>
+3
+<style>
+  p { width: 5em;
+      height: 6em }
+</style>
+9
+<script>
+  run();
+</script>
+12
+<script>
+  read(14);
+  write(15);
+</script>
+16
+```
+
+### Line numbers after blank lines in filters
+
+Haml
+
+```haml
+:plain
+  start
+
+= __LINE__
+:plain
+  x#{__LINE__}
+= 7
+= __LINE__
+:preserve
+  end
+
+= __LINE__
+:ruby
+  row = __LINE__
+
+= [row, __LINE__].join('/')
+```
+
+Syntax tree
+
+```text
+Document
+  Filter "plain"
+  Output "= __LINE__"
+  Filter "plain"
+    Interpolation "\#{__LINE__}"
+  Output "= 7"
+  Output "= __LINE__"
+  Filter "preserve"
+  Output "= __LINE__"
+  Filter "ruby"
+  Output "= [row, __LINE__].join('/')"
+```
+
+HTML
+
+```html
+start
+4
+x6
+
+7
+8
+end&#x000A;
+12
+14/16
+```
+
 ## Filters
 
 See [filter dependencies](haml_guide.md#filter-dependencies) for the gems needed to render these examples.
