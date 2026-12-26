@@ -467,4 +467,94 @@ RSpec.describe Hamli do
       end
     end
   end
+
+  describe 'Rails preserve' do
+    def preserve_probe
+      program = <<~'RUBY'
+        require 'action_view'
+        require 'json'
+        require 'hamli/rails'
+
+        view = ActionView::Base.with_empty_template_cache.empty
+
+        def snapshot(value)
+          { 'body' => value.to_s, 'html_safe' => value.html_safe? }
+        end
+
+        def render_preserve(view, source, **locals)
+          snapshot(view.render(inline: source, type: :haml, locals:))
+        end
+
+        plain = "<b>A&B</b>\nnext"
+        safe = "<b>A&amp;B</b>\nnext".html_safe
+        result = {
+          'owner' => view.method(:preserve).owner.to_s,
+          'plain_helper' => snapshot(view.preserve(plain)),
+          'plain_render' => render_preserve(view, '= preserve(value)', value: plain),
+          'safe_helper' => snapshot(view.preserve(safe)),
+          'safe_render' => render_preserve(view, '= preserve(value)', value: safe),
+          'block_escaped' => render_preserve(view, "= preserve do\n  %b= value", value: plain),
+          'block_literal' => render_preserve(view, "= preserve do\n  <b>A&amp;B</b>\n  next"),
+          'nil_helper' => snapshot(view.preserve(nil)),
+          'empty_helper' => snapshot(view.preserve('')),
+          'nil_render' => render_preserve(view, '= preserve(value)', value: nil),
+          'empty_render' => render_preserve(view, '= preserve(value)', value: '')
+        }
+        print JSON.generate(result)
+      RUBY
+      output, error, status = Open3.capture3(RbConfig.ruby, '-Ilib', '-e', program)
+      expect(status).to be_success, error
+      JSON.parse(output)
+    end
+
+    let(:result) do
+      preserve_probe
+    end
+
+    it 'uses Hamli helpers in the isolated Action View process' do
+      expect(result['owner']).to eq('Hamli::RailsHelpers')
+    end
+
+    it 'escapes tags and ampersands in a rendered plain string' do
+      expect(result['plain_render']).to eq('body' => "&lt;b&gt;A&amp;B&lt;/b&gt;&#x000A;next\n", 'html_safe' => true)
+    end
+
+    it 'returns html-safe escaped output for a plain string' do
+      expect(result['plain_helper']).to eq('body' => '&lt;b&gt;A&amp;B&lt;/b&gt;&#x000A;next', 'html_safe' => true)
+    end
+
+    it 'keeps newline character references after escaping a plain string' do
+      expect(result['plain_render']['body']).to include('&#x000A;')
+      expect(result['plain_render']['body']).not_to include('&amp;#x000A;')
+    end
+
+    it 'keeps rendered safe HTML and converts newlines to character references' do
+      expect(result['safe_render']).to eq('body' => "<b>A&amp;B</b>&#x000A;next\n", 'html_safe' => true)
+    end
+
+    it 'returns html-safe output for a safe HTML string' do
+      expect(result['safe_helper']).to eq('body' => '<b>A&amp;B</b>&#x000A;next', 'html_safe' => true)
+    end
+
+    it 'keeps escaped HTML produced inside a block' do
+      expect(result['block_escaped']).to eq(
+        'body' => '<b>&lt;b&gt;A&amp;B&lt;/b&gt;&#x000A;next</b>',
+        'html_safe' => true
+      )
+    end
+
+    it 'keeps literal HTML captured from a block' do
+      expect(result['block_literal']).to eq(
+        'body' => '<b>A&amp;B</b>&#x000A;next',
+        'html_safe' => true
+      )
+    end
+
+    it 'renders nil and an empty string as an empty html-safe result' do
+      expect(result['nil_helper']).to eq('body' => '', 'html_safe' => true)
+      expect(result['empty_helper']).to eq('body' => '', 'html_safe' => true)
+      expect(result['nil_render']).to eq('body' => "\n", 'html_safe' => true)
+      expect(result['empty_render']).to eq('body' => "\n", 'html_safe' => true)
+    end
+  end
 end

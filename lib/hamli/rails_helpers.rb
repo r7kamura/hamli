@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'hamli/rails_safe_html_escaper'
+
 module Hamli
   module RailsHelpers
     def capture_haml(...)
@@ -19,7 +21,7 @@ module Hamli
     end
 
     def preserve(input = nil, &block)
-      Helpers.preserve(block ? capture_haml(&block) : input).html_safe
+      Helpers.preserve(RailsSafeHtmlEscaper.call(block ? capture_haml(&block) : input)).html_safe
     end
 
     def succeed(suffix, &)
