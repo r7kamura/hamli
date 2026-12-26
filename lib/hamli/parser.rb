@@ -1,13 +1,19 @@
 # frozen_string_literal: true
 
 module Hamli
-  # document = lines
-  # lines    = { line }
-  # line     = header [ indented lines ] | leaf
+  # document     = lines
+  # lines        = { line }
+  # line         = haml_comment | control | filter | html_comment
+  #              | doctype | tag | output | text
   #
-  # parse_lines collects sibling nodes at one indentation level.
-  # A logical line can span several physical lines. Filters and Haml
-  # comments consume their indented text without parsing nested lines.
+  # haml_comment = "-#" ... [ indented text ]
+  # control      = "-"  ... [ indented lines ]
+  # filter       = ":"  ... [ indented text ]
+  # html_comment = "/"  ... [ indented lines ]
+  # doctype      = "!!!" ...
+  # tag          = ( "%" | "." | "#" ) ... [ indented lines ]
+  # output       = [ "!" | "&" ] ( "=" | "~" ) ... [ indented lines ]
+  # text         = ...
   class Parser
     def initialize(text)
       @source = Source.new(text)
@@ -63,7 +69,6 @@ module Hamli
       end
     end
 
-    # Only a header that accepts children can introduce nested lines.
     def parse_nested_lines
       @indentation_cursor.seek_nonblank_line
       return [].freeze unless @indentation_cursor.child_level?
