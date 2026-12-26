@@ -8,7 +8,7 @@ module Hamli
       "#{buffer}.safe_concat("
     end
 
-    def self.capture?
+    def self.swap_buffer_on_capture?
       false
     end
 
@@ -16,7 +16,7 @@ module Hamli
       "::Hamli::RailsSafeHtmlEscaper.call(#{code})"
     end
 
-    def self.escape_interpolation_parts?
+    def self.escape_interpolated_string_parts_separately?
       true
     end
 
@@ -26,7 +26,7 @@ module Hamli
       'ActionView::OutputBuffer.new'
     end
 
-    def self.interpolate_attributes?
+    def self.preserve_opening_tag_boundary?
       true
     end
   end

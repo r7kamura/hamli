@@ -2,29 +2,29 @@
 
 module Hamli
   class Generator
-    def initialize(options, output:)
+    def initialize(buffer:, disable_capture:, output:, save_buffer:, use_html_safe:)
       @output = output
-      @capture = output.capture? && !options[:disable_capture]
-      @escape_all = options[:use_html_safe] == false
-      @save_buffer = options[:save_buffer]
+      @swap_buffer_on_capture = output.swap_buffer_on_capture? && !disable_capture
+      @escape_all = use_html_safe == false
+      @save_buffer = save_buffer
       @source = +''
       @line = 1
       @pending_text = +''
-      initialize_buffer(options)
+      initialize_buffer(buffer)
     end
 
     def append_static(text)
-      @preserve_whitespace = false
+      @pending_newline_protected = false
       @pending_text << text
     end
 
-    def trim
-      @pending_text.delete_suffix!("\n") unless @preserve_whitespace
-      preserve_whitespace
+    def remove_one_pending_newline
+      @pending_text.delete_suffix!("\n") unless @pending_newline_protected
+      protect_pending_newline
     end
 
-    def preserve_whitespace
-      @preserve_whitespace = true
+    def protect_pending_newline
+      @pending_newline_protected = true
     end
 
     def append_expression(source, escape:, preserve: false, line: @line)
@@ -33,8 +33,8 @@ module Hamli
       append_dynamic(escape ? escape_expression(code) : code, line:)
     end
 
-    def escape_interpolation_parts?
-      @output.escape_interpolation_parts?
+    def escape_interpolated_string_parts_separately?
+      @output.escape_interpolated_string_parts_separately?
     end
 
     def escape_expression(code)
@@ -51,13 +51,13 @@ module Hamli
     end
 
     def append_attribute_assignment(code, line:)
-      return append_code(code, line:) unless interpolate_attributes?
+      return append_code(code, line:) unless preserve_opening_tag_boundary?
 
       interpolate_attribute("(#{code}; nil)", line:)
     end
 
     def append_attribute(expression, line:)
-      return append_dynamic(expression, line:) unless interpolate_attributes?
+      return append_dynamic(expression, line:) unless preserve_opening_tag_boundary?
 
       interpolate_attribute(expression, line:)
     end
@@ -75,7 +75,7 @@ module Hamli
     end
 
     def capture(variable)
-      return yield unless @capture
+      return yield unless @swap_buffer_on_capture
 
       buffer = "#{variable}_buffer"
       flush
@@ -92,7 +92,7 @@ module Hamli
     end
 
     def finish
-      if @state == :assignment
+      if @state == :buffer_assignment_open
         @source << @pending_text.inspect << '.freeze.dup; '
       else
         flush
@@ -105,28 +105,29 @@ module Hamli
 
     private
 
-    def initialize_buffer(options)
-      @buffer = options[:buffer] || @output::DEFAULT_BUFFER
+    def initialize_buffer(buffer)
+      @buffer = buffer || @output::DEFAULT_BUFFER
       @prefixes = [@output.append_prefix(@buffer)]
       @source << "begin; _hamli_saved_buffer = #{@buffer} if defined?(#{@buffer}); " if @save_buffer
       @source << @buffer << ' = '
       if (value = @output.initial_value(@buffer))
         @source << value << '; '
-        @state = :output
+        @state = :after_append
       else
-        @state = :assignment
+        @state = :buffer_assignment_open
       end
     end
 
-    def interpolate_attributes?
-      @state == :after_code || @state == :interpolation || @output.interpolate_attributes? || @prefixes.size > 1
+    def preserve_opening_tag_boundary?
+      @state == :after_code || @state == :attribute_string_open ||
+        @output.preserve_opening_tag_boundary? || @prefixes.size > 1
     end
 
     def interpolate_attribute(expression, line:)
       flush unless mergeable_text?(line)
-      unless @state == :interpolation
+      unless @state == :attribute_string_open
         @source << @prefixes.last << '"'
-        @state = :interpolation
+        @state = :attribute_string_open
       end
       append_interpolated_text
       @source << '#{' << ("\n" * [line - @line, 0].max) << expression << '}'
@@ -153,18 +154,18 @@ module Hamli
       return true if newlines.zero?
       return false if @state == :after_code && newlines == 1
 
-      newlines == line - @line - (@state == :interpolation ? 0 : 1)
+      newlines == line - @line - (@state == :attribute_string_open ? 0 : 1)
     end
 
     def flush
-      if @state == :interpolation
+      if @state == :attribute_string_open
         append_interpolated_text
         @source << '"); '
       else
-        @source << "''.dup; " if @state == :assignment
+        @source << "''.dup; " if @state == :buffer_assignment_open
         flush_static_text unless @pending_text.empty?
       end
-      @state = :output
+      @state = :after_append
     end
 
     def flush_static_text

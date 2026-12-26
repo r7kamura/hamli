@@ -52,8 +52,13 @@ module Hamli
     end
 
     def compile_document(document)
-      output = @options[:rails] ? RailsOutput : StringOutput
-      @generator = Generator.new(@options, output:)
+      @generator = Generator.new(
+        buffer: @options[:buffer],
+        disable_capture: @options[:disable_capture],
+        output: @options[:rails] ? RailsOutput : StringOutput,
+        save_buffer: @options[:save_buffer],
+        use_html_safe: @options[:use_html_safe]
+      )
       visit_body(document.body, suppress_inner_whitespace: false)
       @generator.finish
     end
@@ -93,7 +98,7 @@ module Hamli
     end
 
     def control_group(nodes, index, last, trim_end:, suppress_inner_whitespace:)
-      @generator.trim if trim_before?(nodes[index])
+      @generator.remove_one_pending_newline if trim_before?(nodes[index])
       trim_group_end = trim_group_end?(nodes[index], nodes[last + 1], trim_end:)
       index.upto(last) do |position|
         next_branch = position < last ? nodes[position + 1] : nil
@@ -131,7 +136,7 @@ module Hamli
 
     def visit(node, suppress_inner_whitespace:, inline: false)
       case node
-      when HamlCommentNode then return @generator.preserve_whitespace
+      when HamlCommentNode then return @generator.protect_pending_newline
       when TagNode then return tag(node)
       when OutputNode
         unsupported(node) if inline && !node.body.empty? && node.operator.end_with?('~')
@@ -188,7 +193,7 @@ module Hamli
 
     def tag(node)
       outer = @remove_whitespace || node.outer_whitespace_control?
-      @generator.trim if outer
+      @generator.remove_one_pending_newline if outer
       element(node)
       literal("\n") unless outer
     end
@@ -226,7 +231,7 @@ module Hamli
     def element_body(node, suppress_inner_whitespace:)
       literal("\n") unless suppress_inner_whitespace
       visit_body(node.body, suppress_inner_whitespace:)
-      @generator.trim if suppress_inner_whitespace
+      @generator.remove_one_pending_newline if suppress_inner_whitespace
     end
 
     def visit_branches(branches, suppress_inner_whitespace:)
@@ -241,12 +246,12 @@ module Hamli
       @generator.append_code(node.ruby_source, line: node.location.start_line)
       if next_branch
         visit_body(node.body, suppress_inner_whitespace:, case_statement: node.case_statement?, before_branch: true)
-        @generator.trim if trim_group_end && next_branch.ruby_source == 'else'
+        @generator.remove_one_pending_newline if trim_group_end && next_branch.ruby_source == 'else'
         return
       end
 
       visit_body(node.body, suppress_inner_whitespace:, case_statement: node.case_statement?, trim_end: trim_group_end)
-      @generator.trim if trim_group_end || suppress_inner_whitespace
+      @generator.remove_one_pending_newline if trim_group_end || suppress_inner_whitespace
       @generator.append_code('end') unless node.body.empty? && !node.continuation?
     end
 
@@ -261,7 +266,7 @@ module Hamli
       @generator.capture(variable) do
         visit_body(node.body, suppress_inner_whitespace:)
         visit_branches(branches, suppress_inner_whitespace:)
-        @generator.trim if suppress_inner_whitespace
+        @generator.remove_one_pending_newline if suppress_inner_whitespace
       end
       @generator.append_code('end')
       escape = escape_output?(node.operator)
@@ -291,7 +296,7 @@ module Hamli
 
     def static_output(parsed, escape, line)
       if parsed.is_a?(Prism::InterpolatedStringNode)
-        return escaped_interpolated_output(parsed, line) if escape && @generator.escape_interpolation_parts?
+        return escaped_interpolated_output(parsed, line) if escape && @generator.escape_interpolated_string_parts_separately?
 
         parts = Literal.string_parts(parsed)
         return false unless parts
@@ -359,7 +364,7 @@ module Hamli
     end
 
     def append_interpolation(expression, escape, line)
-      if escape && @generator.escape_interpolation_parts?
+      if escape && @generator.escape_interpolated_string_parts_separately?
         parsed = Literal.parse(expression.strip)
         return if parsed.is_a?(Prism::InterpolatedStringNode) && escaped_interpolated_output(parsed, line)
       end

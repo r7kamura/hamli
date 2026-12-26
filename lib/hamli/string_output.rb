@@ -8,7 +8,7 @@ module Hamli
       "#{buffer} << ("
     end
 
-    def self.capture?
+    def self.swap_buffer_on_capture?
       true
     end
 
@@ -16,7 +16,7 @@ module Hamli
       "::ERB::Util.html_escape(#{code})"
     end
 
-    def self.escape_interpolation_parts?
+    def self.escape_interpolated_string_parts_separately?
       false
     end
 
@@ -24,7 +24,7 @@ module Hamli
       nil
     end
 
-    def self.interpolate_attributes?
+    def self.preserve_opening_tag_boundary?
       false
     end
   end
