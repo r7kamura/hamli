@@ -81,6 +81,41 @@ RSpec.describe Hamli, '.compile' do
     end
   end
 
+  context 'with Unicode and bracketed attribute names' do
+    let(:haml) do
+      <<~HAML
+        %a{attributes}
+      HAML
+    end
+
+    let(:locals) do
+      { attributes: { '日本語' => '一', '[value]' => 'two' } }
+    end
+
+    let(:html) do
+      <<~HTML
+        <a [value]="two" 日本語="一"></a>
+      HTML
+    end
+
+    it_behaves_like 'a compiled template'
+  end
+
+  it 'rejects an empty attribute name' do
+    expect { render('%a{attributes}', attributes: { '' => 'value' }) }
+      .to raise_error(ArgumentError, 'Invalid attribute name')
+  end
+
+  it 'rejects control characters in Unicode attribute names' do
+    expect { render('%a{attributes}', attributes: { "日本\u0085語" => 'value' }) }
+      .to raise_error(ArgumentError, 'Invalid attribute name')
+  end
+
+  it 'rejects Unicode noncharacters in attribute names' do
+    expect { render('%a{attributes}', attributes: { "a\uFDD0" => 'value' }) }
+      .to raise_error(ArgumentError, 'Invalid attribute name')
+  end
+
   context 'with the attribute name "bar baz"' do
     let(:haml) do
       <<~HAML.chomp

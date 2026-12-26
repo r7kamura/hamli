@@ -5,6 +5,8 @@ require 'erb/escape'
 module Hamli
   # rubocop:disable Naming/BlockForwarding, Style/ArgumentsForwarding -- Ruby 3.3.0 rejects anonymous block forwarding inside a block.
   class AttributeRenderer
+    INVALID_ASCII_NAME_CHARACTER = %r{[\x00-\x20\x7f"'>/=]}
+    INVALID_NAME_CHARACTER = %r{[\p{Cc}\p{Noncharacter_Code_Point} "'>/=]}
     NESTED_PREFIXES = { 'aria' => 'aria-', 'data' => 'data-' }.freeze
     VALUE_METHODS = { 'class' => :class_value, 'id' => :id_value }.freeze
     MERGE_METHODS = { 'class' => :merge_classes, 'id' => :merge_ids }.freeze
@@ -35,7 +37,9 @@ module Hamli
     end
 
     def self.valid_name?(name)
-      name.match?(/\A#?[-:@.&\w]+\z/)
+      return false if name.empty?
+
+      !name.match?(name.ascii_only? ? INVALID_ASCII_NAME_CHARACTER : INVALID_NAME_CHARACTER)
     end
 
     def self.reference(object, prefix = nil)
