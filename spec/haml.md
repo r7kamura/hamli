@@ -2467,3 +2467,1251 @@ Document
 ```html
 <input checked>
 ```
+
+## A custom element
+
+### Haml
+
+```haml
+%turbo-frame#notifications
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "turbo-frame"
+    Id "#notifications"
+```
+
+### HTML
+
+```html
+<turbo-frame id="notifications"></turbo-frame>
+```
+
+## A namespaced element
+
+### Haml
+
+```haml
+%svg:path
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "svg:path"
+```
+
+### HTML
+
+```html
+<svg:path></svg:path>
+```
+
+## A mixed-case element name
+
+### Haml
+
+```haml
+%linearGradient
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "linearGradient"
+```
+
+### HTML
+
+```html
+<linearGradient></linearGradient>
+```
+
+## Multiple class shortcuts
+
+### Haml
+
+```haml
+%article.card.featured
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "article"
+    Class ".card"
+    Class ".featured"
+```
+
+### HTML
+
+```html
+<article class="card featured"></article>
+```
+
+## An ID before class shortcuts
+
+### Haml
+
+```haml
+%article#main.card.featured
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "article"
+    Id "#main"
+    Class ".card"
+    Class ".featured"
+```
+
+### HTML
+
+```html
+<article class="card featured" id="main"></article>
+```
+
+## An ID after class shortcuts
+
+### Haml
+
+```haml
+%article.card.featured#main
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "article"
+    Class ".card"
+    Class ".featured"
+    Id "#main"
+```
+
+### HTML
+
+```html
+<article class="card featured" id="main"></article>
+```
+
+## Repeated ID shortcuts
+
+### Haml
+
+```haml
+%article#draft#published
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "article"
+    Id "#draft"
+    Id "#published"
+```
+
+### HTML
+
+```html
+<article id="published"></article>
+```
+
+## Repeated class shortcuts
+
+### Haml
+
+```haml
+%article.card.card
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "article"
+    Class ".card"
+    Class ".card"
+```
+
+### HTML
+
+```html
+<article class="card card"></article>
+```
+
+## A class shortcut and an HTML class attribute
+
+### Haml
+
+```haml
+%article.card(class="featured")
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "article"
+    Class ".card"
+    HtmlAttributes "(class=\"featured\")"
+      HtmlAttribute "class"
+        String "\"featured\""
+```
+
+### HTML
+
+```html
+<article class="card featured"></article>
+```
+
+## An ID shortcut and a Ruby ID attribute
+
+### Haml
+
+```haml
+%article#post{id: 42}
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "article"
+    Id "#post"
+    HashAttributes "{id: 42}"
+```
+
+### HTML
+
+```html
+<article id="post_42"></article>
+```
+
+## Class names from three sources
+
+### Haml
+
+```haml
+.card{class: ['featured', 'new']}(class="pinned")
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "div"
+    Class ".card"
+    HashAttributes "{class: ['featured', 'new']}"
+    HtmlAttributes "(class=\"pinned\")"
+      HtmlAttribute "class"
+        String "\"pinned\""
+```
+
+### HTML
+
+```html
+<div class="card pinned featured new"></div>
+```
+
+## Conditional class names
+
+### Haml
+
+```haml
+%article{class: ["card", featured && "featured"]}
+```
+
+### Local variables
+
+```json
+{"featured":false}
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "article"
+    HashAttributes "{class: [\"card\", featured && \"featured\"]}"
+```
+
+### HTML
+
+```html
+<article class="card"></article>
+```
+
+## An ID built from an array
+
+### Haml
+
+```haml
+%article{id: ["post", number]}
+```
+
+### Local variables
+
+```json
+{"number":42}
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "article"
+    HashAttributes "{id: [\"post\", number]}"
+```
+
+### HTML
+
+```html
+<article id="post_42"></article>
+```
+
+## A checked checkbox
+
+### Haml
+
+```haml
+%input(type="checkbox" checked=true)
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "input"
+    HtmlAttributes "(type=\"checkbox\" checked=true)"
+      HtmlAttribute "type"
+        String "\"checkbox\""
+      HtmlAttribute "checked"
+        RubyExpression "true"
+```
+
+### HTML
+
+```html
+<input checked type="checkbox">
+```
+
+## An unchecked checkbox
+
+### Haml
+
+```haml
+%input(type="checkbox" checked=false)
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "input"
+    HtmlAttributes "(type=\"checkbox\" checked=false)"
+      HtmlAttribute "type"
+        String "\"checkbox\""
+      HtmlAttribute "checked"
+        RubyExpression "false"
+```
+
+### HTML
+
+```html
+<input type="checkbox">
+```
+
+## False in data and ARIA attributes
+
+### Haml
+
+```haml
+%button{aria: {expanded: false}, data: {loading: false}} Details
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "button"
+    HashAttributes "{aria: {expanded: false}, data: {loading: false}}"
+    Text "Details"
+```
+
+### HTML
+
+```html
+<button>Details</button>
+```
+
+## Nested data attributes
+
+### Haml
+
+```haml
+%button{data: {dialog: {target: "help"}}} Help
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "button"
+    HashAttributes "{data: {dialog: {target: \"help\"}}}"
+    Text "Help"
+```
+
+### HTML
+
+```html
+<button data-dialog-target="help">Help</button>
+```
+
+## A Ruby hash next to HTML attributes
+
+### Haml
+
+```haml
+%a(href="/help"){title: "Read the guide"} Help
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "a"
+    HtmlAttributes "(href=\"/help\")"
+      HtmlAttribute "href"
+        String "\"/help\""
+    HashAttributes "{title: \"Read the guide\"}"
+    Text "Help"
+```
+
+### HTML
+
+```html
+<a href="/help" title="Read the guide">Help</a>
+```
+
+## An object reference
+
+### Haml
+
+```haml
+- user = Struct.new(:haml_object_ref, :id).new('user', 42)
+%div[user]
+```
+
+### Syntax tree
+
+```text
+Document
+  Control "- user = Struct.new(:haml_object_ref, :id).new('user', 42)"
+  Tag "div"
+    ObjectReference "[user]"
+```
+
+### HTML
+
+```html
+<div class="user" id="user_42"></div>
+```
+
+## A prefixed object reference
+
+### Haml
+
+```haml
+- user = Struct.new(:haml_object_ref, :id).new('user', 42)
+%div[user, :author]
+```
+
+### Syntax tree
+
+```text
+Document
+  Control "- user = Struct.new(:haml_object_ref, :id).new('user', 42)"
+  Tag "div"
+    ObjectReference "[user, :author]"
+```
+
+### HTML
+
+```html
+<div class="author_user" id="author_user_42"></div>
+```
+
+## An automatically closed image
+
+### Haml
+
+```haml
+%img(src="/logo.png" alt="Logo")
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "img"
+    HtmlAttributes "(src=\"/logo.png\" alt=\"Logo\")"
+      HtmlAttribute "src"
+        String "\"/logo.png\""
+      HtmlAttribute "alt"
+        String "\"Logo\""
+```
+
+### HTML
+
+```html
+<img alt="Logo" src="/logo.png">
+```
+
+## An automatically closed line break
+
+### Haml
+
+```haml
+%br
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "br"
+```
+
+### HTML
+
+```html
+<br>
+```
+
+## The default doctype
+
+### Haml
+
+```haml
+!!!
+```
+
+### Syntax tree
+
+```text
+Document
+  Doctype "!!!"
+```
+
+### HTML
+
+```html
+<!DOCTYPE html>
+```
+
+## Whitespace between sibling elements
+
+### Haml
+
+```haml
+%span Hello
+%strong Ruby
+%span !
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "span"
+    Text "Hello"
+  Tag "strong"
+    Text "Ruby"
+  Tag "span"
+    Text "!"
+```
+
+### HTML
+
+```html
+<span>Hello</span>
+<strong>Ruby</strong>
+<span>!</span>
+```
+
+## Removing whitespace outside an element
+
+### Haml
+
+```haml
+%span Hello
+%strong> Ruby
+%span !
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "span"
+    Text "Hello"
+  Tag "strong"
+    Text "Ruby"
+  Tag "span"
+    Text "!"
+```
+
+### HTML
+
+```html
+<span>Hello</span><strong>Ruby</strong><span>!</span>
+```
+
+## Whitespace inside an element
+
+### Haml
+
+```haml
+%p
+  Hello
+  Ruby
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "p"
+    Text "Hello"
+    Text "Ruby"
+```
+
+### HTML
+
+```html
+<p>
+Hello
+Ruby
+</p>
+```
+
+## Removing whitespace inside an element
+
+### Haml
+
+```haml
+%p<
+  Hello
+  Ruby
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "p"
+    Text "Hello"
+    Text "Ruby"
+```
+
+### HTML
+
+```html
+<p>Hello
+Ruby</p>
+```
+
+## Choosing a branch with elsif
+
+### Haml
+
+```haml
+- if score >= 90
+  Excellent
+- elsif score >= 60
+  Pass
+- else
+  Try again
+```
+
+### Local variables
+
+```json
+{"score":75}
+```
+
+### Syntax tree
+
+```text
+Document
+  Control "- if score >= 90"
+    Text "Excellent"
+  Control "- elsif score >= 60"
+    Text "Pass"
+  Control "- else"
+    Text "Try again"
+```
+
+### HTML
+
+```html
+Pass
+```
+
+## Rendering a notice with unless
+
+### Haml
+
+```haml
+- unless signed_in
+  %a(href="/login") Sign in
+```
+
+### Local variables
+
+```json
+{"signed_in":false}
+```
+
+### Syntax tree
+
+```text
+Document
+  Control "- unless signed_in"
+    Tag "a"
+      HtmlAttributes "(href=\"/login\")"
+        HtmlAttribute "href"
+          String "\"/login\""
+      Text "Sign in"
+```
+
+### HTML
+
+```html
+<a href="/login">Sign in</a>
+```
+
+## Matching a value with case
+
+### Haml
+
+```haml
+- case status
+- when 'draft'
+  Draft
+- when 'published'
+  Live
+- else
+  Unknown
+```
+
+### Local variables
+
+```json
+{"status":"published"}
+```
+
+### Syntax tree
+
+```text
+Document
+  Control "- case status"
+  Control "- when 'draft'"
+    Text "Draft"
+  Control "- when 'published'"
+    Text "Live"
+  Control "- else"
+    Text "Unknown"
+```
+
+### HTML
+
+```html
+Live
+```
+
+## Iterating over a list
+
+### Haml
+
+```haml
+%ul
+  - fruits.each do |fruit|
+    %li= fruit
+```
+
+### Local variables
+
+```json
+{"fruits":["Apple","Pear"]}
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "ul"
+    Control "- fruits.each do |fruit|"
+      Tag "li"
+        Output "= fruit"
+```
+
+### HTML
+
+```html
+<ul>
+<li>Apple</li>
+<li>Pear</li>
+</ul>
+```
+
+## Interpolating more than one expression
+
+### Haml
+
+```haml
+%p #{name} has #{count} messages.
+```
+
+### Local variables
+
+```json
+{"name":"Ada","count":3}
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "p"
+    InterpolatedText "\#{name} has \#{count} messages."
+      Interpolation "\#{name}"
+      Interpolation "\#{count}"
+```
+
+### HTML
+
+```html
+<p>Ada has 3 messages.</p>
+```
+
+## Keeping an interpolation literal
+
+### Haml
+
+```haml
+%p Hello \#{name}
+```
+
+### Local variables
+
+```json
+{"name":"Ada"}
+```
+
+### Syntax tree
+
+```text
+Document
+  Tag "p"
+    InterpolatedText "Hello \\\#{name}"
+```
+
+### HTML
+
+```html
+<p>Hello #{name}</p>
+```
+
+## Escaping a leading equals sign
+
+### Haml
+
+```haml
+\= total
+```
+
+### Syntax tree
+
+```text
+Document
+  Text "= total"
+```
+
+### HTML
+
+```html
+= total
+```
+
+## Escaping a leading hyphen
+
+### Haml
+
+```haml
+\- Draft
+```
+
+### Syntax tree
+
+```text
+Document
+  Text "- Draft"
+```
+
+### HTML
+
+```html
+- Draft
+```
+
+## A CSS filter
+
+### Haml
+
+```haml
+:css
+  .notice { color: green; }
+```
+
+### Syntax tree
+
+```text
+Document
+  Filter "css"
+```
+
+### HTML
+
+```html
+<style>
+  .notice { color: green; }
+</style>
+```
+
+## A CDATA section
+
+### Haml
+
+```haml
+:cdata
+  score < 10
+```
+
+### Syntax tree
+
+```text
+Document
+  Filter "cdata"
+```
+
+### HTML
+
+```html
+<![CDATA[
+    score < 10
+]]>
+```
+
+## An ERB filter
+
+### Haml
+
+```haml
+:erb
+  <p><%= 2 + 3 %></p>
+```
+
+### Syntax tree
+
+```text
+Document
+  Filter "erb"
+```
+
+### HTML
+
+```html
+<p>5</p>
+
+```
+
+## A plain filter with Haml punctuation
+
+### Haml
+
+```haml
+:plain
+  %p This is text
+```
+
+### Syntax tree
+
+```text
+Document
+  Filter "plain"
+```
+
+### HTML
+
+```html
+%p This is text
+```
+
+## Escaping markup with a filter
+
+### Haml
+
+```haml
+:escaped
+  <strong>News & events</strong>
+```
+
+### Syntax tree
+
+```text
+Document
+  Filter "escaped"
+```
+
+### HTML
+
+```html
+&lt;strong&gt;News &amp; events&lt;/strong&gt;
+```
+
+## An indented first line
+
+### Haml
+
+```haml
+  %p Hello
+```
+
+### Parse errors
+
+```text
+unexpected indentation
+```
+
+## A skipped indentation level
+
+### Haml
+
+```haml
+%main
+  %article
+      %p Hello
+```
+
+### Parse errors
+
+```text
+unexpected indentation
+```
+
+## An inconsistent dedent
+
+### Haml
+
+```haml
+%main
+    %article
+  %footer
+```
+
+### Parse errors
+
+```text
+unexpected indentation
+```
+
+## Inline text followed by nested content
+
+### Haml
+
+```haml
+%p Hello
+  %strong Ruby
+```
+
+### Parse errors
+
+```text
+unexpected indentation
+```
+
+## Inline content on a self-closing tag
+
+### Haml
+
+```haml
+%br/ Hello
+```
+
+### Parse errors
+
+```text
+self-closing tag cannot have content
+```
+
+## Nested content on a self-closing tag
+
+### Haml
+
+```haml
+%br/
+  Hello
+```
+
+### Parse errors
+
+```text
+unexpected indentation
+```
+
+## Nested content under an output expression
+
+Hamli rejects the nested tag during parsing. Haml 7.5.2 generates Ruby that raises a `SyntaxError`.
+
+### Haml
+
+```haml
+= title
+  %span More
+```
+
+### Parse errors
+
+```text
+cannot nest content under an output expression
+```
+
+## An unclosed attribute hash
+
+### Haml
+
+```haml
+%a{href: "/help"
+```
+
+### Parse errors
+
+```text
+unclosed attribute hash
+```
+
+## An unclosed HTML attribute list
+
+Hamli reports the missing closing parenthesis. Haml 7.5.2 renders `<a href="/help">-#</a>` instead.
+
+### Haml
+
+```haml
+%a(href="/help"
+```
+
+### Parse errors
+
+```text
+unclosed attribute list
+```
+
+## A missing attribute value
+
+### Haml
+
+```haml
+%a(href=)
+```
+
+### Parse errors
+
+```text
+invalid attribute list
+```
+
+## An unclosed interpolation
+
+Hamli reports the missing closing brace. Haml 7.5.2 raises a `NoMethodError`.
+
+### Haml
+
+```haml
+%p Hello #{name
+```
+
+### Parse errors
+
+```text
+unclosed interpolation
+```
+
+## An else without a preceding branch
+
+### Haml
+
+```haml
+- else
+  %p Missing
+```
+
+### Parse errors
+
+```text
+unexpected else
+```
+
+## An explicit end after an indented block
+
+### Haml
+
+```haml
+- if true
+  %p Hello
+- end
+```
+
+### Parse errors
+
+```text
+explicit end
+```
+
+## An empty ID shortcut
+
+### Haml
+
+```haml
+%article#
+```
+
+### Parse errors
+
+```text
+unsupported syntax
+```
+
+## An empty class shortcut
+
+### Haml
+
+```haml
+%article.
+```
+
+### Parse errors
+
+```text
+unsupported syntax
+```
