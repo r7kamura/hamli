@@ -10,3 +10,10 @@ module Hamli
 end
 
 ActionView::Template.register_template_handler(:haml, Hamli::RailsTemplateHandler.new)
+
+if defined?(ActionView::DependencyTracker::RubyTracker)
+  ActionView::DependencyTracker.register_tracker(
+    :haml,
+    ActionView::DependencyTracker::RubyTracker
+  )
+end

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'action_view'
+require 'action_view/testing/resolvers'
 require 'haml'
 require 'haml/rails_template'
 require 'hamli/rails'
@@ -16,6 +17,21 @@ RSpec.describe Hamli do
   describe 'Action View' do
     def render(source, type: :haml)
       ActionView::Base.with_empty_template_cache.empty.render(inline: source, type:)
+    end
+
+    def index_digest(card_source)
+      resolver = ActionView::FixtureResolver.new(
+        'posts/index.html.haml' => '= render "posts/card"',
+        'posts/_card.html.haml' => card_source
+      )
+      finder = ActionView::LookupContext.new([resolver])
+      allow(finder).to receive(:digest_cache).and_return({})
+
+      ActionView::Digestor.digest(name: 'posts/index', format: :html, finder:)
+    end
+
+    it 'changes the parent digest when only the rendered partial changes' do
+      expect(index_digest('%p new')).not_to eq(index_digest('%p old'))
     end
 
     context 'with escaped values' do
