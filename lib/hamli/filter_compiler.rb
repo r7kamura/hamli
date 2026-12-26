@@ -162,7 +162,12 @@ module Hamli
       while parts.last && parts.last.location.start_line == line
         part = parts.pop
         append_static_text(node, source.text.byteslice(offset...part.location.start_byte_offset), indentation, before_interpolation: true)
-        @generator.append_expression(normalize_newlines(part.content_location.slice), escape: node.name == 'escaped', line:)
+        @generator.append_expression(
+          normalize_newlines(part.content_location.slice),
+          escape: node.name == 'escaped',
+          line:,
+          trailing_comment: part.trailing_comment
+        )
         offset = part.location.end_byte_offset
         line = part.location.end_line
         indentation = 0

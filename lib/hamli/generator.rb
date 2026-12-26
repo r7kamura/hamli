@@ -27,8 +27,8 @@ module Hamli
       @pending_newline_protected = true
     end
 
-    def append_expression(source, escape:, preserve: false, line: @line)
-      code = source.include?('#') ? "(#{source}\n)" : "(#{source})"
+    def append_expression(source, escape:, preserve: false, line: @line, trailing_comment: nil)
+      code = newline_after_fragment?(source, trailing_comment) ? "(#{source}\n)" : "(#{source})"
       code = "::Hamli::Preserver.call(#{code})" if preserve
       append_dynamic(escape ? escape_expression(code) : code, line:)
     end
@@ -146,6 +146,12 @@ module Hamli
     def local_variable(name)
       name = "_#{name}" while @template.include?(name) || @buffer.to_s.include?(name)
       name
+    end
+
+    def newline_after_fragment?(source, trailing_comment)
+      return trailing_comment unless trailing_comment.nil?
+
+      source.include?('#')
     end
 
     def advance(code, line)

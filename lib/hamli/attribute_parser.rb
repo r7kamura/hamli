@@ -138,12 +138,12 @@ module Hamli
         next if scanner.skip(/\\./)
 
         if scanner.skip(/#(?=\{)/)
-          length = RubyScanner.braced_expression_bytesize(scanner.check(/[^\r\n]*/))
+          length, trailing_comment = RubyScanner.braced_expression_scan(scanner.check(/[^\r\n]*/))
           return unless length
 
           first = scanner.pos - 1
           scanner.pos += length
-          expressions << InterpolationNode.new(location(first, scanner.pos))
+          expressions << InterpolationNode.new(location(first, scanner.pos), trailing_comment:)
         elsif !scanner.skip(/[^'"\r\n\\#]+|#/)
           return
         end

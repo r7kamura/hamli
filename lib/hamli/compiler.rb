@@ -280,10 +280,17 @@ module Hamli
       escape = escape_output?(operator)
       preserve = !inline && !escape && operator.end_with?('~') && !string_literal?(source)
 
-      parsed = Literal.parse(source)
+      analysis = Literal.analyze(source)
+      parsed = analysis.node
       return if !preserve && parsed && static_output(parsed, escape, node.location.start_line)
 
-      @generator.append_expression(source, escape:, preserve:, line: node.location.start_line)
+      @generator.append_expression(
+        source,
+        escape:,
+        preserve:,
+        line: node.location.start_line,
+        trailing_comment: analysis.trailing_comment
+      )
     end
 
     def string_literal?(source)
@@ -358,18 +365,21 @@ module Hamli
         text_content(source.byteslice(first...last), node.multiline, inline:, escape: escape_text, final: false)
         expression = part.content_location.slice
         expression = PipeContinuations.join(expression) if node.multiline
-        append_interpolation(expression, escape, part.location.start_line)
+        append_interpolation(expression, escape, part.location.start_line, part.trailing_comment)
       end
       text_content(source.byteslice(offset...node.location.end_byte_offset), node.multiline, inline:, escape: escape_text)
     end
 
-    def append_interpolation(expression, escape, line)
+    def append_interpolation(expression, escape, line, trailing_comment)
       if escape && @generator.escape_interpolated_string_parts_separately?
-        parsed = Literal.parse(expression.strip)
+        analysis = Literal.analyze(expression.strip)
+        parsed = analysis.node
         return if parsed.is_a?(Prism::InterpolatedStringNode) && escaped_interpolated_output(parsed, line)
+
+        trailing_comment = analysis.trailing_comment if trailing_comment.nil?
       end
 
-      @generator.append_expression(expression, escape:, line:)
+      @generator.append_expression(expression, escape:, line:, trailing_comment:)
     end
 
     def literal(text)

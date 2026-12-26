@@ -2,6 +2,13 @@
 
 module Hamli
   class InterpolationNode < RubyExpressionNode
+    attr_reader :trailing_comment
+
+    def initialize(location, trailing_comment: nil)
+      @trailing_comment = trailing_comment
+      super(location)
+    end
+
     def content_location
       return location.byte_subrange(1..) if variable?
 

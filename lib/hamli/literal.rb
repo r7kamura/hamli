@@ -5,15 +5,36 @@ require 'prism'
 module Hamli
   module Literal
     DYNAMIC = Object.new.freeze
+    Analysis = Struct.new(:node, :trailing_comment)
+    UNKNOWN_ANALYSIS = Analysis.new(nil, nil)
 
     def self.parse(source)
-      return unless source.match?(/\A(?:["':\d]|-\d|true\b|false\b|nil\b)/)
-      return if source.include?("\n")
+      analyze(source).node
+    end
+
+    def self.analyze(source)
+      return UNKNOWN_ANALYSIS unless source.match?(/\A(?:["':\d]|-\d|true\b|false\b|nil\b)/)
+      return UNKNOWN_ANALYSIS if source.include?("\n")
 
       result = Prism.parse(source)
+      Analysis.new(parsed_node(source, result), trailing_comment_for(source, result))
+    end
+
+    def self.parsed_node(source, result)
       body = result.value.statements.body
       body.first if result.success? && body.one? && body.first.slice == source
     end
+    private_class_method :parsed_node
+
+    def self.trailing_comment_for(source, result)
+      return unless result.success?
+
+      comment = result.comments.last
+      return false unless comment
+
+      source.byteslice(comment.location.end_offset..).match?(/\A\s*\z/)
+    end
+    private_class_method :trailing_comment_for
 
     def self.value(node)
       case node

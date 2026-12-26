@@ -16,14 +16,17 @@ module Hamli
           next
         end
 
-        length = RubyScanner.interpolation_bytesize(text, opening)
+        length, trailing_comment = RubyScanner.interpolation_scan(text, opening)
         unless length
           errors << Diagnostic.new(span.byte_subrange(opening..), 'unclosed interpolation')
           break
         end
 
         offset = opening + length
-        nodes << InterpolationNode.new(span.byte_subrange(opening...offset))
+        nodes << InterpolationNode.new(
+          span.byte_subrange(opening...offset),
+          trailing_comment:
+        )
       end
       nodes.freeze
     end
