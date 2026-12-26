@@ -27,6 +27,17 @@ RSpec.describe 'Hamli::Parser' do
     end
   end
 
+  ['-', '='].each do |operator|
+    it "joins a pipe continuation separated from #{operator} by a tab" do
+      result = Hamli.parse("#{operator}\t|\n  value |\n%footer")
+      script, sibling = result.document.body
+
+      expect(result.errors).to be_empty
+      expect(script.ruby_source).to eq('value')
+      expect(sibling.name).to eq('footer')
+    end
+  end
+
   it 'locates an orphan else after a silent comment' do
     error = Hamli.parse("%p\r\n  -# note\r\n  - else").errors.first
 

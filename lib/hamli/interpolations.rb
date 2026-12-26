@@ -7,6 +7,34 @@ module Hamli
     VARIABLE = /#(?:@[A-Za-z_]\w*|\$(?:[A-Za-z_]\w*|0|[1-9]\d*))(?!\w)/
     OPENING = /\#{|#{VARIABLE}/
 
+    def self.parse(span, errors:, text: span.slice)
+      nodes = []
+      offset = 0
+      while (opening = text.byteindex(Interpolations::OPENING, offset))
+        if escaped?(text, opening)
+          offset = opening + 2
+          next
+        end
+
+        length = RubyScanner.interpolation_bytesize(text, opening)
+        unless length
+          errors << Diagnostic.new(span.byte_subrange(opening..), 'unclosed interpolation')
+          break
+        end
+
+        offset = opening + length
+        nodes << InterpolationNode.new(span.byte_subrange(opening...offset))
+      end
+      nodes.freeze
+    end
+
+    def self.escaped?(text, opening)
+      backslashes = 0
+      backslashes += 1 while opening > backslashes && text.getbyte(opening - backslashes - 1) == '\\'.ord
+      backslashes.odd?
+    end
+    private_class_method :escaped?
+
     def self.unescape(text, before_interpolation: false)
       text = text.gsub(BACKSLASHES_BEFORE_MARKER) { |backslashes| halve(backslashes) }
       before_interpolation ? text.sub(/\\+\z/) { |backslashes| halve(backslashes) } : text
