@@ -21,6 +21,8 @@ Document
   Tag "div"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -52,6 +54,8 @@ Document
     Tag "div"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -67,6 +71,8 @@ Document
     Tag "h2"
       Text "Hello"
 ```
+
+---
 
 Haml
 
@@ -105,6 +111,8 @@ Document
   Tag "br"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -117,6 +125,8 @@ Syntax tree
 Document
   Tag "br"
 ```
+
+---
 
 Haml
 
@@ -152,6 +162,8 @@ Document
     Id "#notifications"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -170,6 +182,8 @@ HTML
 ```html
 <svg:path></svg:path>
 ```
+
+---
 
 Haml
 
@@ -204,6 +218,8 @@ Syntax tree
 Document
   Doctype "!!!"
 ```
+
+---
 
 Haml
 
@@ -241,6 +257,8 @@ Document
   Text "Hello"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -270,6 +288,8 @@ Document
   Text "%article"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -282,6 +302,8 @@ Syntax tree
 Document
   Text "= total"
 ```
+
+---
 
 Haml
 
@@ -311,6 +333,8 @@ Document
   HtmlComment "/ Main navigation"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -326,6 +350,8 @@ Document
     Tag "div"
       Text "Preview"
 ```
+
+---
 
 Haml
 
@@ -350,6 +376,8 @@ HTML
 <div>Legacy browser</div>
 <![endif]-->
 ```
+
+---
 
 Haml
 
@@ -381,6 +409,8 @@ Document
   HamlComment "-# Internal note"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -395,6 +425,8 @@ Document
   Tag "div"
     HamlComment "-# Hidden note"
 ```
+
+---
 
 Haml
 
@@ -445,6 +477,8 @@ Document
     Class ".card"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -458,6 +492,8 @@ Document
   Tag "div"
     Id "#navigation"
 ```
+
+---
 
 Haml
 
@@ -473,6 +509,8 @@ Document
     Class ".notice"
     Text "Hello"
 ```
+
+---
 
 Haml
 
@@ -506,6 +544,8 @@ Document
     Class ".featured"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -521,6 +561,8 @@ Document
     Class ".card"
     Class ".featured"
 ```
+
+---
 
 Haml
 
@@ -567,6 +609,8 @@ HTML
 <article id="published"></article>
 ```
 
+---
+
 Haml
 
 ```haml
@@ -608,6 +652,8 @@ Document
         String "\"/docs\""
 ```
 
+---
+
 Haml
 
 ```haml
@@ -636,6 +682,8 @@ HTML
 <a href='/docs'></a>
 ```
 
+---
+
 Haml
 
 ```haml
@@ -651,6 +699,8 @@ Document
       HtmlAttribute "href"
         RubyExpression "url"
 ```
+
+---
 
 Haml
 
@@ -669,6 +719,8 @@ Document
       HtmlAttribute "title"
         RubyExpression "label"
 ```
+
+---
 
 Haml
 
@@ -705,6 +757,8 @@ Document
     HashAttributes "{ :href => url }"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -719,6 +773,8 @@ Document
   Tag "a"
     HashAttributes "{ :href => url,\n    :title => label }"
 ```
+
+---
 
 Haml
 
@@ -737,6 +793,8 @@ Document
     HashAttributes "{title: \"Read the guide\"}"
     Text "Help"
 ```
+
+---
 
 Haml
 
@@ -783,6 +841,8 @@ HTML
 ```html
 <p #foo="&lt;&amp;"></p>
 ```
+
+---
 
 Haml
 
@@ -880,6 +940,8 @@ Document
       HtmlAttribute "custom"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -894,6 +956,8 @@ Document
     HtmlAttributes "(disabled)"
       HtmlAttribute "disabled"
 ```
+
+---
 
 Haml
 
@@ -910,6 +974,8 @@ Document
       HtmlAttribute "checked"
         RubyExpression "selected"
 ```
+
+---
 
 Haml
 
@@ -929,6 +995,8 @@ Document
         RubyExpression "true"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -946,6 +1014,8 @@ Document
       HtmlAttribute "checked"
         RubyExpression "false"
 ```
+
+---
 
 Haml
 
@@ -966,6 +1036,8 @@ HTML
 ```html
 <div custom="false" nomodule="false"></div>
 ```
+
+---
 
 Haml
 
@@ -998,6 +1070,8 @@ Document
     HashAttributes "{ :data => { key => value } }"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -1013,6 +1087,8 @@ Document
     Text "Help"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -1027,6 +1103,8 @@ Document
     HashAttributes "{aria: {expanded: false}, data: {loading: false}}"
     Text "Details"
 ```
+
+---
 
 Haml
 
@@ -1072,6 +1150,8 @@ Document
     Output "= label"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -1107,6 +1187,8 @@ Document
         String "\"featured\""
 ```
 
+---
+
 Haml
 
 ```haml
@@ -1121,6 +1203,8 @@ Document
     Id "#post"
     HashAttributes "{id: 42}"
 ```
+
+---
 
 Haml
 
@@ -1156,6 +1240,8 @@ Document
     HashAttributes "{class: [\"card\", featured && \"featured\"]}"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -1169,6 +1255,8 @@ Document
   Tag "article"
     HashAttributes "{id: [\"post\", number]}"
 ```
+
+---
 
 Haml
 
@@ -1189,6 +1277,8 @@ HTML
 ```html
 <p class="" id=""></p>
 ```
+
+---
 
 Haml
 
@@ -1234,6 +1324,8 @@ Document
   Tag "div"
     ObjectReference "[user]"
 ```
+
+---
 
 Haml
 
@@ -1294,6 +1386,8 @@ Document
   Output "= greeting"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -1307,6 +1401,8 @@ Document
   Tag "div"
     Output "= title"
 ```
+
+---
 
 Haml
 
@@ -1338,6 +1434,8 @@ Document
     Output "= greeting"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -1351,6 +1449,8 @@ Document
   Output "&= title"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -1363,6 +1463,8 @@ Syntax tree
 Document
   Output "!= title"
 ```
+
+---
 
 Haml
 
@@ -1378,6 +1480,8 @@ Document
     Output "&= title"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -1391,6 +1495,8 @@ Document
   Tag "p"
     Output "!= title"
 ```
+
+---
 
 Haml
 
@@ -1410,6 +1516,8 @@ HTML
 ```html
 &#39;&gt;&quot;
 ```
+
+---
 
 Haml
 
@@ -1440,6 +1548,8 @@ Document
   Text "Hello"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -1460,6 +1570,8 @@ HTML
 <p>Hello</p>
 ```
 
+---
+
 Haml
 
 ```haml
@@ -1475,6 +1587,8 @@ Document
       Interpolation "\#{name}"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -1488,6 +1602,8 @@ Document
   InterpolatedText "\#{greeting} Ruby"
     Interpolation "\#{greeting}"
 ```
+
+---
 
 Haml
 
@@ -1520,6 +1636,8 @@ Document
   Tag "p"
     InterpolatedText "Hello \\\#{name}"
 ```
+
+---
 
 Haml
 
@@ -1566,6 +1684,8 @@ Document
           Interpolation "\#{name}"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -1583,6 +1703,8 @@ Document
           Interpolation "\#{name}"
     HashAttributes "{alt: 'Hi \#{name}'}"
 ```
+
+---
 
 Haml
 
@@ -1655,6 +1777,8 @@ Document
     Text "Try again"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -1673,6 +1797,8 @@ Document
           String "\"/login\""
       Text "Sign in"
 ```
+
+---
 
 Haml
 
@@ -1719,6 +1845,8 @@ Document
         Output "= fruit"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -1738,6 +1866,8 @@ Document
         HashAttributes "{title: item}"
         Output "= item"
 ```
+
+---
 
 Haml
 
@@ -1849,6 +1979,8 @@ Document
     Text "!"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -1868,6 +2000,8 @@ Document
   Tag "span"
     Text "!"
 ```
+
+---
 
 Haml
 
@@ -1909,6 +2043,8 @@ Document
     Text "Ruby"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -1926,6 +2062,8 @@ Document
     Text "Ruby"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -1940,6 +2078,8 @@ Document
   Tag "p"
     Output "= greeting"
 ```
+
+---
 
 Haml
 
@@ -2002,6 +2142,8 @@ HTML
 second&lt;/pre&gt;
 ```
 
+---
+
 Haml
 
 ```haml
@@ -2026,6 +2168,8 @@ HTML
 b</code>
 ```
 
+---
+
 Haml
 
 ```haml
@@ -2038,6 +2182,8 @@ Syntax tree
 Document
   Output "= snippet"
 ```
+
+---
 
 Haml
 
@@ -2083,6 +2229,8 @@ HTML
 a<br>c
 ```
 
+---
+
 Haml
 
 ```haml
@@ -2108,6 +2256,8 @@ HTML
 ```html
 A
 ```
+
+---
 
 Haml
 
@@ -2168,6 +2318,8 @@ HTML
 BC</pre>
 ```
 
+---
+
 Haml
 
 ```haml
@@ -2197,6 +2349,8 @@ HTML
 <textarea>B
 C</textarea>
 ```
+
+---
 
 Haml
 
@@ -2262,6 +2416,8 @@ HTML
 <pre><i>B</i><i>B</i>C</pre>
 ```
 
+---
+
 Haml
 
 ```haml
@@ -2309,6 +2465,8 @@ Document
     Text "a |\n  b |"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -2324,6 +2482,8 @@ Document
   Control "- total = subtotal + tax"
   Output "= total"
 ```
+
+---
 
 Haml
 
@@ -2341,6 +2501,8 @@ Document
   Output "= 'a' +  'b' + 'c'"
   Text "'d'"
 ```
+
+---
 
 Haml
 
@@ -2396,6 +2558,8 @@ HTML
 world &lt;&amp;"></div>
 ```
 
+---
+
 Haml
 
 ```haml
@@ -2413,6 +2577,8 @@ Document
     HashAttributes "{ |\n  type: \"checkbox\" |\n}"
   Tag "hr"
 ```
+
+---
 
 Hamli accepts this block parameter list. Haml 7.5.2 raises a Ruby syntax error.
 
@@ -2437,6 +2603,8 @@ HTML
 ```html
 <p title="3"></p>
 ```
+
+---
 
 Haml
 
@@ -2500,6 +2668,8 @@ Document
   Filter "plain"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -2513,6 +2683,8 @@ Syntax tree
 Document
   Filter "escaped"
 ```
+
+---
 
 Haml
 
@@ -2545,6 +2717,8 @@ Document
   Filter "javascript"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -2558,6 +2732,8 @@ Syntax tree
 Document
   Filter "css"
 ```
+
+---
 
 Haml
 
@@ -2588,6 +2764,8 @@ Syntax tree
 Document
   Filter "erb"
 ```
+
+---
 
 Haml
 
@@ -2650,6 +2828,8 @@ HTML
 </div>
 ```
 
+---
+
 Haml
 
 ```haml
@@ -2706,6 +2886,8 @@ HTML
 </script>
 ```
 
+---
+
 Haml
 
 ```haml
@@ -2727,6 +2909,8 @@ HTML
 ```html
 &lt;1&amp;2&gt;
 ```
+
+---
 
 Haml
 
@@ -2777,6 +2961,8 @@ a4b
 
 4
 ```
+
+---
 
 Hamli reports the original line numbers inside the filters. Haml 7.5.2 reports 1 and 5 instead of 3 and 6.
 
@@ -2838,6 +3024,8 @@ HTML
 Bar
 ```
 
+---
+
 Haml
 
 ```haml
@@ -2864,6 +3052,8 @@ HTML
 
 Bar</pre>
 ```
+
+---
 
 Haml
 
@@ -2907,6 +3097,8 @@ Parse errors
 unexpected indentation
 ```
 
+---
+
 Haml (no trailing newline)
 
 ```haml
@@ -2921,6 +3113,8 @@ Parse errors
 ```text
 unexpected indentation
 ```
+
+---
 
 Haml (no trailing newline)
 
@@ -2953,6 +3147,8 @@ Parse errors
 unexpected indentation
 ```
 
+---
+
 Haml
 
 ```haml
@@ -2971,6 +3167,8 @@ Document
       Text "Ruby"
 ```
 
+---
+
 Haml
 
 ```haml
@@ -2982,6 +3180,8 @@ Parse errors
 ```text
 self-closing tag cannot have content
 ```
+
+---
 
 Haml (no trailing newline)
 
@@ -2996,6 +3196,8 @@ Parse errors
 ```text
 unexpected indentation
 ```
+
+---
 
 Hamli rejects the nested tag during parsing. Haml 7.5.2 generates Ruby that raises a `SyntaxError`.
 
@@ -3026,6 +3228,8 @@ Parse errors
 unsupported syntax
 ```
 
+---
+
 Haml
 
 ```haml
@@ -3052,6 +3256,8 @@ Parse errors
 unclosed attribute hash
 ```
 
+---
+
 Hamli reports the missing closing parenthesis. Haml 7.5.2 renders `<a href="/help">-#</a>` instead.
 
 Haml
@@ -3065,6 +3271,8 @@ Parse errors
 ```text
 unclosed attribute list
 ```
+
+---
 
 Haml
 
@@ -3091,6 +3299,8 @@ Parse errors
 ```text
 unclosed object reference
 ```
+
+---
 
 Hamli reports the missing closing brace. Haml 7.5.2 raises a `NoMethodError`.
 
@@ -3120,6 +3330,8 @@ Parse errors
 ```text
 unexpected else
 ```
+
+---
 
 Haml
 
@@ -3656,6 +3868,8 @@ Interpolations
 [["#@foo","@foo"]]
 ```
 
+---
+
 Haml (no trailing newline)
 
 ```haml
@@ -3667,6 +3881,8 @@ Interpolations
 ```json
 [["#@foo","@foo"]]
 ```
+
+---
 
 Haml (no trailing newline)
 
@@ -3680,6 +3896,8 @@ Interpolations
 [["#@foo","@foo"]]
 ```
 
+---
+
 Haml (no trailing newline)
 
 ```haml
@@ -3691,6 +3909,8 @@ Interpolations
 ```json
 [["#@foo","@foo"]]
 ```
+
+---
 
 Haml (no trailing newline)
 
@@ -3704,6 +3924,8 @@ Interpolations
 [["#$PROGRAM_NAME","$PROGRAM_NAME"]]
 ```
 
+---
+
 Haml (no trailing newline)
 
 ```haml
@@ -3715,6 +3937,8 @@ Interpolations
 ```json
 [["#$0","$0"],["#$1","$1"]]
 ```
+
+---
 
 Haml (no trailing newline)
 
@@ -3728,6 +3952,8 @@ Interpolations
 [["#@foo","@foo"],["#{1 + 1}","1 + 1"],["#$PROGRAM_NAME","$PROGRAM_NAME"]]
 ```
 
+---
+
 Haml (no trailing newline)
 
 ```haml
@@ -3739,6 +3965,8 @@ Interpolations
 ```json
 [["#@foo","@foo"]]
 ```
+
+---
 
 Haml (no trailing newline)
 
@@ -3752,6 +3980,8 @@ Interpolations
 [["#@foo","@foo"]]
 ```
 
+---
+
 Haml (no trailing newline)
 
 ```haml
@@ -3763,6 +3993,8 @@ Interpolations
 ```json
 [["#@foo","@foo"]]
 ```
+
+---
 
 Haml (no trailing newline)
 
@@ -3776,6 +4008,8 @@ Interpolations
 [["#@foo","@foo"]]
 ```
 
+---
+
 Haml (no trailing newline)
 
 ```haml
@@ -3787,6 +4021,8 @@ Interpolations
 ```json
 [["#@foo","@foo"]]
 ```
+
+---
 
 Haml (no trailing newline)
 
@@ -3800,6 +4036,8 @@ Interpolations
 [["#@foo","@foo"]]
 ```
 
+---
+
 Haml (no trailing newline)
 
 ```haml
@@ -3811,6 +4049,8 @@ Interpolations
 ```json
 [["#@foo","@foo"]]
 ```
+
+---
 
 Haml (no trailing newline)
 
@@ -3825,6 +4065,8 @@ Interpolations
 [["#@foo","@foo"]]
 ```
 
+---
+
 Haml (no trailing newline)
 
 ```haml
@@ -3836,6 +4078,8 @@ Interpolations
 ```json
 [["#@foo","@foo"]]
 ```
+
+---
 
 Haml (no trailing newline)
 
@@ -3849,6 +4093,8 @@ Interpolations
 [["#@foo","@foo"]]
 ```
 
+---
+
 Haml (no trailing newline)
 
 ```haml
@@ -3860,6 +4106,8 @@ Interpolations
 ```json
 [["#{1 + 1}","1 + 1"]]
 ```
+
+---
 
 Haml (no trailing newline)
 
@@ -3873,6 +4121,8 @@ Interpolations
 [["#{1 + 1}","1 + 1"]]
 ```
 
+---
+
 Haml (no trailing newline)
 
 ```haml
@@ -3884,6 +4134,8 @@ Interpolations
 ```json
 [["#{1 + 1}","1 + 1"]]
 ```
+
+---
 
 Haml (no trailing newline)
 
@@ -3912,6 +4164,8 @@ Interpolations
 [["#@foo","@foo"]]
 ```
 
+---
+
 Haml (no trailing newline)
 
 ```haml
@@ -3924,6 +4178,8 @@ Interpolations
 ```json
 [["#@foo","@foo"]]
 ```
+
+---
 
 Haml (no trailing newline)
 
@@ -3938,6 +4194,8 @@ Interpolations
 [["#@foo","@foo"]]
 ```
 
+---
+
 Haml (no trailing newline)
 
 ```haml
@@ -3950,6 +4208,8 @@ Interpolations
 ```json
 [["#@foo","@foo"]]
 ```
+
+---
 
 Haml (no trailing newline)
 
@@ -3964,6 +4224,8 @@ Interpolations
 [["#@foo","@foo"]]
 ```
 
+---
+
 Haml (no trailing newline)
 
 ```haml
@@ -3976,6 +4238,8 @@ Interpolations
 ```json
 [["#@foo","@foo"]]
 ```
+
+---
 
 Haml (no trailing newline)
 
@@ -4004,6 +4268,8 @@ Interpolations
 []
 ```
 
+---
+
 Haml (no trailing newline)
 
 ```haml
@@ -4015,6 +4281,8 @@ Interpolations
 ```json
 []
 ```
+
+---
 
 Haml (no trailing newline)
 
@@ -4028,6 +4296,8 @@ Interpolations
 []
 ```
 
+---
+
 Haml (no trailing newline)
 
 ```haml
@@ -4039,6 +4309,8 @@ Interpolations
 ```json
 []
 ```
+
+---
 
 Haml (no trailing newline)
 
@@ -4052,6 +4324,8 @@ Interpolations
 []
 ```
 
+---
+
 Haml (no trailing newline)
 
 ```haml
@@ -4063,6 +4337,8 @@ Interpolations
 ```json
 []
 ```
+
+---
 
 Haml (no trailing newline)
 
@@ -4076,6 +4352,8 @@ Interpolations
 []
 ```
 
+---
+
 Haml (no trailing newline)
 
 ```haml
@@ -4087,6 +4365,8 @@ Interpolations
 ```json
 []
 ```
+
+---
 
 Haml (no trailing newline)
 
@@ -4100,6 +4380,8 @@ Interpolations
 []
 ```
 
+---
+
 Haml (no trailing newline)
 
 ```haml
@@ -4111,6 +4393,8 @@ Interpolations
 ```json
 []
 ```
+
+---
 
 Haml (no trailing newline)
 
@@ -4124,6 +4408,8 @@ Interpolations
 []
 ```
 
+---
+
 Haml (no trailing newline)
 
 ```haml
@@ -4135,6 +4421,8 @@ Interpolations
 ```json
 []
 ```
+
+---
 
 Haml (no trailing newline)
 
@@ -4149,6 +4437,8 @@ Interpolations
 []
 ```
 
+---
+
 Haml (no trailing newline)
 
 ```haml
@@ -4161,6 +4451,8 @@ Interpolations
 ```json
 []
 ```
+
+---
 
 Haml (no trailing newline)
 
