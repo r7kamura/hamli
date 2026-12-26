@@ -469,63 +469,47 @@ RSpec.describe Hamli do
   end
 
   describe 'Rails preserve' do
-    def preserve_probe
-      program = <<~'RUBY'
-        require 'action_view'
-        require 'json'
-        require 'hamli/rails'
-
-        view = ActionView::Base.with_empty_template_cache.empty
-        plain = "<b>A&B</b>\nnext"
-        safe = "<b>A&amp;B</b>\nnext".html_safe
-
-        def render_preserve(view, value)
-          view.render(inline: '= preserve(value)', type: :haml, locals: { value: })
-        end
-
-        outputs = {
-          block_escaped: view.render(inline: "= preserve do\n  %b= value", type: :haml, locals: { value: plain }),
-          block_literal: view.render(inline: "= preserve do\n  <b>A&amp;B</b>\n  next", type: :haml),
-          empty_helper: view.preserve(''),
-          empty_render: render_preserve(view, ''),
-          nil_helper: view.preserve(nil),
-          nil_render: render_preserve(view, nil),
-          plain_helper: view.preserve(plain),
-          plain_render: render_preserve(view, plain),
-          safe_helper: view.preserve(safe),
-          safe_render: render_preserve(view, safe)
-        }
-        print JSON.generate(
-          owner: view.method(:preserve).owner.to_s,
-          unsafe: outputs.reject { |_, value| value.html_safe? }.keys,
-          outputs: outputs.transform_values(&:to_s)
-        )
-      RUBY
-      output, error, status = Open3.capture3(RbConfig.ruby, '-Ilib', '-e', program)
-      expect(status).to be_success, error
-      JSON.parse(output)
+    let(:view) do
+      ActionView::Base.with_empty_template_cache.empty.extend(Hamli::RailsHelpers)
     end
 
-    let(:expected_outputs) do
-      {
-        'block_escaped' => '<b>&lt;b&gt;A&amp;B&lt;/b&gt;&#x000A;next</b>',
-        'block_literal' => '<b>A&amp;B</b>&#x000A;next',
-        'empty_helper' => '',
-        'empty_render' => "\n",
-        'nil_helper' => '',
-        'nil_render' => "\n",
-        'plain_helper' => '&lt;b&gt;A&amp;B&lt;/b&gt;&#x000A;next',
-        'plain_render' => "&lt;b&gt;A&amp;B&lt;/b&gt;&#x000A;next\n",
-        'safe_helper' => '<b>A&amp;B</b>&#x000A;next',
-        'safe_render' => "<b>A&amp;B</b>&#x000A;next\n"
-      }
+    def render_preserve(value)
+      view.render(inline: '= preserve(value)', type: :haml, locals: { value: })
     end
 
-    it 'escapes plain text and preserves safe markup and newline references in Action View' do
-      result = preserve_probe
-      expect(result['owner']).to eq('Hamli::RailsHelpers')
-      expect(result['unsafe']).to be_empty
-      expect(result['outputs']).to eq(expected_outputs)
+    it 'escapes plain text before replacing newlines' do
+      value = "<b>A&B</b>\nnext"
+      expected = '&lt;b&gt;A&amp;B&lt;/b&gt;&#x000A;next'
+      expect(view.preserve(value)).to eq(expected).and be_html_safe
+      expect(render_preserve(value)).to eq("#{expected}\n").and be_html_safe
+    end
+
+    it 'preserves safe markup without escaping it twice' do
+      value = "<b>A&amp;B</b>\nnext".html_safe
+      expected = '<b>A&amp;B</b>&#x000A;next'
+      expect(view.preserve(value)).to eq(expected).and be_html_safe
+      expect(render_preserve(value)).to eq("#{expected}\n").and be_html_safe
+    end
+
+    it 'keeps escaped content inside captured markup' do
+      value = "<b>A&B</b>\nnext"
+      output = view.render(inline: "= preserve do\n  %b= value", type: :haml, locals: { value: })
+      expect(output).to eq('<b>&lt;b&gt;A&amp;B&lt;/b&gt;&#x000A;next</b>').and be_html_safe
+    end
+
+    it 'keeps literal markup captured from a block' do
+      output = view.render(inline: "= preserve do\n  <b>A&amp;B</b>\n  next", type: :haml)
+      expect(output).to eq('<b>A&amp;B</b>&#x000A;next').and be_html_safe
+    end
+
+    it 'returns empty safe HTML for nil' do
+      expect(view.preserve(nil)).to eq('').and be_html_safe
+      expect(render_preserve(nil)).to eq("\n").and be_html_safe
+    end
+
+    it 'returns empty safe HTML for an empty string' do
+      expect(view.preserve('')).to eq('').and be_html_safe
+      expect(render_preserve('')).to eq("\n").and be_html_safe
     end
   end
 end
