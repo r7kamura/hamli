@@ -8,13 +8,10 @@ on:
 
 jobs:
   rspec:
-    runs-on: ${{ matrix.ruby == '3.3.0' && 'ubuntu-24.04' || 'ubuntu-latest' }}
-    env:
-      BUNDLE_GEMFILE: ${{ matrix.ruby == '3.3.0' && 'gemfiles/ruby_3_3_0.gemfile' || 'Gemfile' }}
+    runs-on: ubuntu-latest
     strategy:
       matrix:
         ruby:
-          - '3.3.0'
           - '3.3'
           - '3.4'
           - '4.0'
