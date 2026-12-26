@@ -16,6 +16,9 @@ module Hamli
     ].freeze
     BOOLEAN_NAMES = BOOLEAN.to_h { |name| [name, true] }.freeze
 
+    MERGED_NAMES = NESTED_PREFIXES.merge(VALUE_METHODS).freeze
+    SPECIAL_NAMES = BOOLEAN_NAMES.merge(NESTED_PREFIXES).freeze
+
     def initialize(escape, quote, xhtml, filename = nil)
       @escape = escape
       @quote = quote
@@ -24,7 +27,7 @@ module Hamli
     end
 
     def self.special?(name)
-      nested_name?(name) || BOOLEAN_NAMES.key?(name)
+      SPECIAL_NAMES.key?(name) || name.start_with?('data-', 'aria-')
     end
 
     def self.nested_name?(name)
@@ -62,7 +65,7 @@ module Hamli
 
         group.each do |key, value|
           name = key.is_a?(::Symbol) ? key.name : key.to_s
-          if NESTED_PREFIXES.key?(name) || VALUE_METHODS.key?(name)
+          if MERGED_NAMES.key?(name)
             (attributes[name] ||= []) << value
           else
             attributes[name] = value
@@ -93,10 +96,11 @@ module Hamli
     end
 
     def merged_value(name, value)
-      return merge_nested_values(value) if NESTED_PREFIXES.key?(name)
-      return value unless VALUE_METHODS.key?(name)
-
-      value.reduce(nil) { |previous, current| merge(name, previous, current) }
+      case name
+      when 'aria', 'data' then merge_nested_values(value)
+      when 'class', 'id' then value.reduce(nil) { |previous, current| merge(name, previous, current) }
+      else value
+      end
     end
 
     def self.merge_classes(previous, value)
