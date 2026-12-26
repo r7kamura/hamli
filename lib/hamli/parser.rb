@@ -3,17 +3,23 @@
 module Hamli
   # document     = lines
   # lines        = { line }
-  # line         = haml_comment | control | filter | html_comment
-  #              | doctype | tag | output | text
+  # line         = doctype
+  #              | haml_comment
+  #              | filter
+  #              | html_comment
+  #              | control
+  #              | tag
+  #              | output
+  #              | text
   #
-  # haml_comment = "-#" ... [ indented text ]
-  # control      = "-"  ... [ indented lines ]
-  # filter       = ":"  ... [ indented text ]
-  # html_comment = "/"  ... [ indented lines ]
-  # doctype      = "!!!" ...
-  # tag          = ( "%" | "." | "#" ) ... [ indented lines ]
+  # doctype      = "!!!"                       ...
+  # haml_comment = "-#"                        ... [ indented text  ]
+  # filter       = ":"                         ... [ indented text  ]
+  # html_comment = "/"                         ... [ indented lines ]
+  # control      = "-"                         ... [ indented lines ]
+  # tag          = ( "%" | "." | "#" )         ... [ indented lines ]
   # output       = [ "!" | "&" ] ( "=" | "~" ) ... [ indented lines ]
-  # text         = ...
+  # text         =                             ...
   class Parser
     def initialize(text)
       @source = Source.new(text)
