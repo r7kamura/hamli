@@ -3650,7 +3650,7 @@ Haml
 - begin
   %i{title: raise}
 - rescue
-  ok⛔
+  ok
 ```
 
 HTML
@@ -3665,7 +3665,7 @@ Haml
 
 ```haml
 = 2.times do
-  inside⛔
+  inside
 ```
 
 HTML
@@ -3681,7 +3681,7 @@ Haml
 ```haml
 a
 - if true
-  %b> c⛔
+  %b> c
 ```
 
 HTML
@@ -3696,7 +3696,7 @@ Haml
 
 ```haml
 :plain
-  hello⛔
+  hello
 ```
 
 HTML
@@ -3713,7 +3713,7 @@ Haml
 :markdown
   hello
   line #{1 +
-    __LINE__}⛔
+    __LINE__}
 ```
 
 HTML
@@ -3729,7 +3729,7 @@ line 5</p>
 Haml
 
 ```haml
-:plain⛔
+:plain
 ```
 
 HTML
@@ -3745,7 +3745,7 @@ Haml
 ```haml
 - xs.each do |i|
   %i= i
-%b> B⛔
+%b> B
 ```
 
 Local variables
@@ -3769,7 +3769,7 @@ Haml
 ```haml
 - unless false
   A
-%b> B⛔
+%b> B
 ```
 
 HTML
@@ -3787,7 +3787,7 @@ Haml
 - if true
   - if true
     A
-%b> B⛔
+%b> B
 ```
 
 HTML
@@ -3803,7 +3803,7 @@ Haml
 ```haml
 one |
   two |
-%b> B⛔
+%b> B
 ```
 
 HTML
@@ -3819,7 +3819,7 @@ Haml
 ```haml
 :plain
   t #{x}
-%b> B⛔
+%b> B
 ```
 
 Local variables
@@ -3842,7 +3842,7 @@ Haml
 ```haml
 A
 -# hidden
-%b> B⛔
+%b> B
 ```
 
 HTML
@@ -3861,7 +3861,7 @@ Each pair shows the full interpolation and the Ruby expression inside it, in sou
 Haml
 
 ```haml
-#@foo⛔
+#@foo
 ```
 
 Interpolations
@@ -3875,7 +3875,7 @@ Interpolations
 Haml
 
 ```haml
-#@foo.bar⛔
+#@foo.bar
 ```
 
 Interpolations
@@ -3889,7 +3889,7 @@ Interpolations
 Haml
 
 ```haml
-#@foo{a: 1}⛔
+#@foo{a: 1}
 ```
 
 Interpolations
@@ -3903,7 +3903,7 @@ Interpolations
 Haml
 
 ```haml
-%p #@foo⛔
+%p #@foo
 ```
 
 Interpolations
@@ -3917,7 +3917,7 @@ Interpolations
 Haml
 
 ```haml
-%p #$PROGRAM_NAME⛔
+%p #$PROGRAM_NAME
 ```
 
 Interpolations
@@ -3931,7 +3931,7 @@ Interpolations
 Haml
 
 ```haml
-%p #$0 #$1⛔
+%p #$0 #$1
 ```
 
 Interpolations
@@ -3945,7 +3945,7 @@ Interpolations
 Haml
 
 ```haml
-%p 日本#@foo語#{1 + 1}#$PROGRAM_NAME⛔
+%p 日本#@foo語#{1 + 1}#$PROGRAM_NAME
 ```
 
 Interpolations
@@ -3959,7 +3959,7 @@ Interpolations
 Haml
 
 ```haml
-%p!#@foo⛔
+%p!#@foo
 ```
 
 Interpolations
@@ -3973,7 +3973,7 @@ Interpolations
 Haml
 
 ```haml
-%p{a: 1}#@foo⛔
+%p{a: 1}#@foo
 ```
 
 Interpolations
@@ -3987,7 +3987,7 @@ Interpolations
 Haml
 
 ```haml
-%p<#@foo⛔
+%p<#@foo
 ```
 
 Interpolations
@@ -4001,7 +4001,7 @@ Interpolations
 Haml
 
 ```haml
-== #@foo⛔
+== #@foo
 ```
 
 Interpolations
@@ -4015,7 +4015,7 @@ Interpolations
 Haml
 
 ```haml
-! #@foo⛔
+! #@foo
 ```
 
 Interpolations
@@ -4029,7 +4029,7 @@ Interpolations
 Haml
 
 ```haml
-!#@foo⛔
+!#@foo
 ```
 
 Interpolations
@@ -4043,7 +4043,7 @@ Interpolations
 Haml
 
 ```haml
-\#@foo⛔
+\#@foo
 ```
 
 Interpolations
@@ -4058,7 +4058,7 @@ Haml
 
 ```haml
 a #@foo |
-  b |⛔
+  b |
 ```
 
 Interpolations
@@ -4072,7 +4072,7 @@ Interpolations
 Haml
 
 ```haml
-/ #@foo⛔
+/ #@foo
 ```
 
 Interpolations
@@ -4086,7 +4086,7 @@ Interpolations
 Haml
 
 ```haml
-%p{a: 1}##@foo⛔
+%p{a: 1}##@foo
 ```
 
 Interpolations
@@ -4100,7 +4100,7 @@ Interpolations
 Haml
 
 ```haml
-%p{a: 1}#{1 + 1}⛔
+%p{a: 1}#{1 + 1}
 ```
 
 Interpolations
@@ -4114,7 +4114,7 @@ Interpolations
 Haml
 
 ```haml
-%p(a)#{1 + 1}⛔
+%p(a)#{1 + 1}
 ```
 
 Interpolations
@@ -4128,7 +4128,7 @@ Interpolations
 Haml
 
 ```haml
-%p<#{1 + 1}⛔
+%p<#{1 + 1}
 ```
 
 Interpolations
@@ -4142,7 +4142,7 @@ Interpolations
 Haml
 
 ```haml
-.a>#{1 + 1}⛔
+.a>#{1 + 1}
 ```
 
 Interpolations
@@ -4157,7 +4157,7 @@ Haml
 
 ```haml
 :cdata
-  #@foo⛔
+  #@foo
 ```
 
 Interpolations
@@ -4172,7 +4172,7 @@ Haml
 
 ```haml
 :coffee
-  a = '#@foo'⛔
+  a = '#@foo'
 ```
 
 Interpolations
@@ -4187,7 +4187,7 @@ Haml
 
 ```haml
 :css
-  #@foo⛔
+  #@foo
 ```
 
 Interpolations
@@ -4202,7 +4202,7 @@ Haml
 
 ```haml
 :escaped
-  #@foo⛔
+  #@foo
 ```
 
 Interpolations
@@ -4217,7 +4217,7 @@ Haml
 
 ```haml
 :javascript
-  #@foo⛔
+  #@foo
 ```
 
 Interpolations
@@ -4232,7 +4232,7 @@ Haml
 
 ```haml
 :plain
-  #@foo⛔
+  #@foo
 ```
 
 Interpolations
@@ -4247,7 +4247,7 @@ Haml
 
 ```haml
 :preserve
-  #@foo⛔
+  #@foo
 ```
 
 Interpolations
@@ -4261,7 +4261,7 @@ Interpolations
 Haml
 
 ```haml
-a \#@foo⛔
+a \#@foo
 ```
 
 Interpolations
@@ -4275,7 +4275,7 @@ Interpolations
 Haml
 
 ```haml
-a \#$PROGRAM_NAME⛔
+a \#$PROGRAM_NAME
 ```
 
 Interpolations
@@ -4289,7 +4289,7 @@ Interpolations
 Haml
 
 ```haml
-a \#@@foo⛔
+a \#@@foo
 ```
 
 Interpolations
@@ -4303,7 +4303,7 @@ Interpolations
 Haml
 
 ```haml
-%div#@foo⛔
+%div#@foo
 ```
 
 Interpolations
@@ -4317,7 +4317,7 @@ Interpolations
 Haml
 
 ```haml
-%div#@foo.bar text⛔
+%div#@foo.bar text
 ```
 
 Interpolations
@@ -4331,7 +4331,7 @@ Interpolations
 Haml
 
 ```haml
-.a#@foo⛔
+.a#@foo
 ```
 
 Interpolations
@@ -4345,7 +4345,7 @@ Interpolations
 Haml
 
 ```haml
-%p(title="#@foo")⛔
+%p(title="#@foo")
 ```
 
 Interpolations
@@ -4359,7 +4359,7 @@ Interpolations
 Haml
 
 ```haml
-%p(title="#$PROGRAM_NAME")⛔
+%p(title="#$PROGRAM_NAME")
 ```
 
 Interpolations
@@ -4373,7 +4373,7 @@ Interpolations
 Haml
 
 ```haml
-%p(title="\#@foo")⛔
+%p(title="\#@foo")
 ```
 
 Interpolations
@@ -4387,7 +4387,7 @@ Interpolations
 Haml
 
 ```haml
-%p(title='#@foo')⛔
+%p(title='#@foo')
 ```
 
 Interpolations
@@ -4401,7 +4401,7 @@ Interpolations
 Haml
 
 ```haml
-%p(title='\#@foo')⛔
+%p(title='\#@foo')
 ```
 
 Interpolations
@@ -4415,7 +4415,7 @@ Interpolations
 Haml
 
 ```haml
-/ \#@foo⛔
+/ \#@foo
 ```
 
 Interpolations
@@ -4430,7 +4430,7 @@ Haml
 
 ```haml
 :erb
-  #@foo⛔
+  #@foo
 ```
 
 Interpolations
@@ -4445,7 +4445,7 @@ Haml
 
 ```haml
 :escaped
-  \#@foo⛔
+  \#@foo
 ```
 
 Interpolations
@@ -4460,7 +4460,7 @@ Haml
 
 ```haml
 :javascript
-  \#@foo⛔
+  \#@foo
 ```
 
 Interpolations
