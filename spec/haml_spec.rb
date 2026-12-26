@@ -29,12 +29,12 @@ module HamlExamples
 
         blocks = {}
         examples[title] = blocks
-      elsif line.start_with?('#### ')
+      elsif LANGUAGES.key?(line.chomp.delete_suffix(' (no trailing newline)'))
         raise "Missing example heading before #{line}" unless blocks
 
-        read_section(lines, blocks, line.chomp.delete_prefix('#### '))
+        read_section(lines, blocks, line.chomp)
       elsif line.start_with?('```')
-        raise "Missing section heading before #{line}"
+        raise "Missing label before #{line}"
       end
     end
     raise "No examples in #{path}" if examples.empty?
@@ -42,21 +42,21 @@ module HamlExamples
     examples
   end
 
-  def self.read_section(lines, blocks, heading)
-    name = heading.delete_suffix(' (no trailing newline)')
+  def self.read_section(lines, blocks, label)
+    name = label.delete_suffix(' (no trailing newline)')
     raise "Duplicate section: #{name}" if blocks.key?(name)
 
     fence = lines.next
     fence = lines.next while fence.strip.empty?
-    raise "Unexpected code fence for #{heading}" unless fence.chomp == "```#{LANGUAGES.fetch(name)}"
+    raise "Unexpected code fence for #{label}" unless fence.chomp == "```#{LANGUAGES.fetch(name)}"
 
     content = +''
     while (line = lines.next).chomp != '```'
       content << line
     end
-    blocks[name] = heading == name ? content : content.delete_suffix("\n")
+    blocks[name] = label == name ? content : content.delete_suffix("\n")
   rescue StopIteration
-    raise "Incomplete section: #{heading}"
+    raise "Incomplete section: #{label}"
   end
 end
 
