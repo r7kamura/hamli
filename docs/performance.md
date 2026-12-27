@@ -164,9 +164,12 @@ Haml rendered all three link templates faster in this run. For example, when the
 
 We repeated the compile and render runs for all templates after seeing higher CPU load during compilation and close results during rendering. The tables use the first parse run and the second compile and render runs. Ratios use unrounded rates. Small differences can change direction across runs.
 
-To repeat the comparison, follow the [benchmark setup](../benchmark/README.md) and run these commands from the repository root with a YJIT-enabled Ruby build.
+To repeat the comparison, run these commands from the repository root with Ruby 4.1.0 and YJIT support. Use the Bundler that ships with Ruby 4.1.0 because Bundler 2.5.23 cannot install this bundle on Ruby 4.1.
 
 ```sh
+export BUNDLE_VERSION=system BUNDLE_FROZEN=true
+bundle install
+
 for phase in parse compile render; do
   bundle exec ruby --disable-yjit "benchmark/$phase.rb"
   bundle exec ruby --yjit "benchmark/$phase.rb"
