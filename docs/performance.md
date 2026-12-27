@@ -2,7 +2,7 @@
 
 These benchmarks compare [Hamli at 7417bba](https://github.com/r7kamura/hamli/tree/7417bba/benchmark) with Haml 7.5.2 on eight [sample templates](../benchmark/templates).
 
-Each bar shows Hamli's throughput relative to Haml (1.00×) with YJIT either off or on for both engines. Higher is faster. Each chart has its own scale. Expand the tables for operations per second.
+Each bar shows Hamli's throughput relative to Haml (1.00×) with YJIT either off or on for both engines. Each chart has its own scale. Expand the tables for operations per second.
 
 On the [post index](../benchmark/templates/typical.haml) with YJIT enabled, Hamli compiled 4.52 times as many templates per second and rendered 1.12 times as many pages from compiled code. The difference matters when a framework caches compiled templates. These timings exclude Rails request handling.
 
@@ -11,6 +11,8 @@ On the [post index](../benchmark/templates/typical.haml) with YJIT enabled, Haml
 Each iteration creates a parser and builds a syntax tree.
 
 ```text
+Throughput (higher is faster)
+
 Template             YJIT Ratio
 Haml                      1.00×  ██████
 
@@ -60,6 +62,8 @@ typical              off  1.65×  ██████████
 Each iteration starts with Haml source and produces Ruby code. This includes parsing and engine initialization.
 
 ```text
+Throughput (higher is faster)
+
 Template             YJIT Ratio
 Haml                      1.00×  █
 
@@ -109,6 +113,8 @@ typical              off  3.21×  ███
 Each template is compiled once. The benchmark checks that both engines produce identical HTML, then times repeated calls to the compiled methods. This includes any sample data created inside the template.
 
 ```text
+Throughput (higher is faster)
+
 Template             YJIT Ratio
 Haml                      1.00×  ██████████
 
