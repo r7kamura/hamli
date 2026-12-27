@@ -25,9 +25,7 @@ See the [Haml guide](docs/haml_guide.md) for syntax and examples.
 
 ## Syntax tree
 
-Hamli tracks the source location of each node. [rubocop-haml](https://github.com/r7kamura/rubocop-haml) uses these locations to inspect and autocorrect Ruby code in Haml templates.
-
-This simplified tree covers the example above starting at `%article`, including the final newline. Each range gives the start and exclusive end offsets in bytes.
+This simplified tree covers the example above starting at `%article`, including the final newline.
 
 ```text
 @ Document (0...45)
@@ -46,6 +44,8 @@ This simplified tree covers the example above starting at `%article`, including 
                     └── @ OutputNode (34...44)
                         └── "@post.body"
 ```
+
+Hamli tracks the source location of each node. [rubocop-haml](https://github.com/r7kamura/rubocop-haml) uses these locations to inspect and autocorrect Ruby code in Haml templates.
 
 ## Performance
 
