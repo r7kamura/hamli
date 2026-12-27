@@ -23,4 +23,38 @@ In Rails, Hamli automatically renders `.haml` views.
 
 See the [Haml guide](docs/haml_guide.md) for syntax and examples.
 
-Hamli tracks the exact source location of each syntax tree node. [rubocop-haml](https://github.com/r7kamura/rubocop-haml) uses this information to inspect and autocorrect Ruby code in Haml templates.
+## Syntax tree
+
+Hamli tracks the source location of each node. [rubocop-haml](https://github.com/r7kamura/rubocop-haml) uses these locations to inspect and autocorrect Ruby code in Haml templates.
+
+This simplified tree covers the example above starting at `%article`, including the final newline. Each range gives the start and exclusive end offsets in bytes.
+
+```text
+@ Document (0...45)
+└── body
+    └── @ TagNode (0...8)
+        ├── name: "article"
+        └── body
+            ├── @ TagNode (11...14)
+            │   ├── name: "h1"
+            │   └── body
+            │       └── @ OutputNode (16...27)
+            │           └── "@post.title"
+            └── @ TagNode (30...32)
+                ├── name: "p"
+                └── body
+                    └── @ OutputNode (34...44)
+                        └── "@post.body"
+```
+
+## Performance
+
+We compared Hamli with Haml 7.5.2 on a [post index template](benchmark/templates/typical.haml) using Ruby 4.1.0 with YJIT enabled. Each bar shows Hamli's throughput relative to Haml (1.00×) for that operation.
+
+```text
+Parse    █████████                1.81×
+Compile  ██████████████████████▋  4.52×
+Render   █████▋                   1.12×
+```
+
+Compilation includes parsing. Rendering uses precompiled templates. See [all eight templates and results with YJIT on and off](docs/performance.md).
