@@ -18,7 +18,7 @@ bundle exec ruby benchmark/compile.rb
 bundle exec ruby benchmark/render.rb
 ```
 
-Each script reads the files in benchmark/templates in name order. Loading those files is outside the measured section. Templates assign their own values, and both engines use their default options. Before measuring, each script checks that both engines accept the same input. render.rb also checks that both engines produce the same output.
+Each script reads the files in benchmark/templates in name order. Loading those files is outside the measured section. Templates assign their own values, and both engines use their default options. Before timing, `parse.rb` checks that both parsers accept each template and `render.rb` checks that both engines produce the same HTML.
 
 ## Measurements
 
@@ -30,5 +30,5 @@ Each script reads the files in benchmark/templates in name order. Loading those 
 
 - simple.haml uses nested tags and a local value.
 - attributes.haml writes attribute keys in the template.
-- dynamic_attributes.haml passes a Hash whose keys are determined at runtime.
+- dynamic_attributes.haml passes the same attributes as a Hash at runtime. Both attribute templates produce the same HTML.
 - control_flow.haml uses a conditional and a loop.

@@ -1,2 +1,4 @@
-- attributes = {href: '/posts/1', title: 'Read more'}
-%a{attributes}= attributes[:title]
+- href = '/posts/1'
+- title = 'Read more'
+- attributes = {href: href, title: title}
+%a{attributes}= title
