@@ -28,7 +28,11 @@ Each script reads the files in benchmark/templates in name order. Loading those 
 
 ## Templates
 
-- simple.haml uses nested tags and a local value.
-- attributes.haml writes attribute keys in the template.
-- dynamic_attributes.haml passes the same attributes as a Hash at runtime. Both attribute templates produce the same HTML.
-- control_flow.haml uses a conditional and a loop.
+- `static.haml` uses only nested tags and literal text.
+- `simple.haml` renders the same article with a local variable.
+- `interpolation.haml` embeds two values in a sentence, including text that needs HTML escaping.
+- `attributes.haml` writes the link attributes on one line.
+- `multiline_attributes.haml` splits the same attributes across lines.
+- `dynamic_attributes.haml` passes the same attributes as a Hash at runtime.
+- `control_flow.haml` uses a conditional and a loop.
+- `typical.haml` renders a post index with navigation, tags, and comment counts. Rendering includes building the sample data.

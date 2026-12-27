@@ -1,0 +1,33 @@
+- author = 'Alice'
+- posts = []
+- posts << {id: 1, title: 'Ruby & Rails', tags: ['Ruby', 'Rails'], comments: 3}
+- posts << {id: 2, title: 'A quiet Sunday', tags: [], comments: 0}
+- page = 1
+%main
+  %header
+    %h1 Posts by #{author}
+    %nav
+      %a{href: '/'} Home
+      %a{href: '/archive'} Archive
+  - if posts.empty?
+    %p No posts yet.
+  - else
+    %section.posts
+      - posts.each do |post|
+        - path = "/posts/#{post[:id]}"
+        %article{id: "post-#{post[:id]}"}
+          %h2
+            %a{href: path}= post[:title]
+          - unless post[:tags].empty?
+            %ul.tags
+              - post[:tags].each do |tag|
+                %li
+                  %a{href: "/tags/#{tag}"}= tag
+          %footer
+            - if post[:comments].positive?
+              %a{href: "#{path}#comments"} #{post[:comments]} comments
+            - else
+              %span No comments yet.
+  %nav.pagination
+    %span Page #{page}
+    %a{href: "/posts?page=#{page + 1}", rel: 'next'} Next
