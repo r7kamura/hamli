@@ -52,6 +52,8 @@ Hamli tracks the source location of each node. [rubocop-haml](https://github.com
 We compared Hamli 1.0.0 with Haml 7.5.2 using a typical Haml template on Ruby 4.1.0 with YJIT enabled.
 
 ```text
+Throughput (higher is faster)
+
 Parse    Haml   ██████                       1.00×
          Hamli  ███████████                  1.81×
 
