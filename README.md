@@ -25,7 +25,7 @@ See the [Haml guide](docs/haml_guide.md) for syntax and examples.
 
 ## Syntax tree
 
-This simplified tree covers the example above starting at `%article`, including the final newline.
+This simplified tree covers the example above starting at `%article`.
 
 ```text
 @ Document (0...45)
@@ -49,12 +49,19 @@ Hamli tracks the source location of each node. [rubocop-haml](https://github.com
 
 ## Performance
 
-We compared Hamli with Haml 7.5.2 on a [post index template](benchmark/templates/typical.haml) using Ruby 4.1.0 with YJIT enabled. Each bar shows Hamli's throughput relative to Haml (1.00×) for that operation.
+We compared a development build of Hamli 1.0.0 with Haml 7.5.2 on a [post index template](benchmark/templates/typical.haml) using Ruby 4.1.0 with YJIT enabled.
+
+Each pair shows throughput relative to Haml for that operation. Higher is faster.
 
 ```text
-Parse    █████████                1.81×
-Compile  ██████████████████████▋  4.52×
-Render   █████▋                   1.12×
+Parse    Haml   █████                    1.00×
+         Hamli  █████████                1.81×
+
+Compile  Haml   █████                    1.00×
+         Hamli  ██████████████████████▋  4.52×
+
+Render   Haml   █████                    1.00×
+         Hamli  █████▋                   1.12×
 ```
 
 Compilation includes parsing. Rendering uses precompiled templates. See [all eight templates and results with YJIT on and off](docs/performance.md).
