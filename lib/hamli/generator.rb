@@ -59,6 +59,12 @@ module Hamli
     end
 
     def append_attribute_assignment(code, line:)
+      if can_assign_before_opening_tag?
+        @source << ("\n" * [line - @line, 0].max) << code << '; '
+        @line = [line, @line].max + code.count("\n")
+        return
+      end
+
       return append_code(code, line:) unless preserve_opening_tag_boundary?
 
       interpolate_attribute("(#{code}; nil)", line:)
@@ -125,6 +131,13 @@ module Hamli
       else
         @state = :buffer_assignment_open
       end
+    end
+
+    def can_assign_before_opening_tag?
+      @state == :after_code &&
+        !@pending_text.include?("\n") &&
+        !@output.preserve_opening_tag_boundary? &&
+        @prefixes.size == 1
     end
 
     def preserve_opening_tag_boundary?

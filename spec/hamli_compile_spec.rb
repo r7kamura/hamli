@@ -58,6 +58,24 @@ RSpec.describe Hamli, '.compile' do
     end
   end
 
+  context 'with multiple dynamic attributes after silent code' do
+    let(:haml) do
+      <<~HAML
+        - values = [1, 2]
+        %a{title: values.shift,
+           href: values.shift}= __LINE__
+      HAML
+    end
+
+    it 'assigns the values before appending the opening tag' do
+      expect(described_class.compile(haml)).to match(/_hamli_attribute_0, _hamli_attribute_1 = .*_buf << \("<a/m)
+    end
+
+    it 'evaluates attributes in source order and preserves the body line number' do
+      expect(render(haml)).to eq(%(<a href="2" title="1">3</a>\n))
+    end
+  end
+
   context 'with a local named like the output buffer' do
     let(:haml) do
       <<~HAML.chomp
